@@ -604,7 +604,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 #### 相關文件
 
-- [暫停機制範本](./coding_templates.md#暫停機制標準範本) - 完整實作範例
+- [暫停機制範本](./coding_templates.md#-暫停機制標準範本-zendriver-專用) - 完整實作範例
 - [暫停機制開發規範](./development_guide.md#暫停機制開發規範) - 開發原則與檢查清單
 
 ---

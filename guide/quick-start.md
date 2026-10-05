@@ -74,7 +74,7 @@ python settings.py
 ```
 瀏覽器會自動開啟網頁介面：`http://127.0.0.1:16888/`
 
-> 💡 若 Port 被佔用無法開啟，請參考[設定介面 Port 說明](settings-guide.md#設定介面-portserver_port-v202512-新增)
+> 💡 若 Port 被佔用無法開啟，請參考[設定介面 Port 說明](settings-guide.md#設定介面-portserver_port)
 
 ---
 
