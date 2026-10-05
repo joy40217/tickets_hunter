@@ -735,6 +735,11 @@ class SaveJsonHandler(LocalOnlyHandler):
                 error_code = 1002
                 pass
 
+        if is_pass_check and not isinstance(_body, dict):
+            is_pass_check = False
+            error_message = "wrong json format"
+            error_code = 1002
+
         profile_name = self.get_query_argument("profile", "")
         if is_pass_check and profile_name and not is_valid_profile_name(profile_name):
             is_pass_check = False
@@ -744,26 +749,31 @@ class SaveJsonHandler(LocalOnlyHandler):
         if is_pass_check:
             config_filepath = get_profile_filepath(profile_name)
             os.makedirs(os.path.dirname(config_filepath), exist_ok=True)
-            config_dict = _body
+            # Fill missing sections and keys from the defaults, so the checks
+            # below never index into something the payload left out.
+            config_dict = migrate_config(_body)
 
-            if config_dict["kktix"]["max_dwell_time"] > 0:
-                if config_dict["kktix"]["max_dwell_time"] < 15:
-                    # min value is 15 seconds.
-                    config_dict["kktix"]["max_dwell_time"] = 15
+            def is_number(value):
+                return isinstance(value, (int, float)) and not isinstance(value, bool)
 
-            if config_dict["advanced"]["reset_browser_interval"] > 0:
-                if config_dict["advanced"]["reset_browser_interval"] < 20:
-                    # min value is 20 seconds.
-                    config_dict["advanced"]["reset_browser_interval"] = 20
+            max_dwell_time = config_dict["kktix"]["max_dwell_time"]
+            if is_number(max_dwell_time) and 0 < max_dwell_time < 15:
+                # min value is 15 seconds.
+                config_dict["kktix"]["max_dwell_time"] = 15
+
+            reset_browser_interval = config_dict["advanced"]["reset_browser_interval"]
+            if is_number(reset_browser_interval) and 0 < reset_browser_interval < 20:
+                # min value is 20 seconds.
+                config_dict["advanced"]["reset_browser_interval"] = 20
 
             # due to cloudflare.
-            if ".cityline.com" in config_dict["homepage"]:
+            if ".cityline.com" in str(config_dict["homepage"]):
                 config_dict["webdriver_type"] = CONST_WEBDRIVER_TYPE_NODRIVER
 
             util.save_json(config_dict, config_filepath)
 
         if not is_pass_check:
-            self.set_status(401)
+            self.set_status(400)
             self.write(dict(error=dict(message=error_message,code=error_code)))
 
         self.finish()
