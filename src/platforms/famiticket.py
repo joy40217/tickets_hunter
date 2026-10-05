@@ -748,8 +748,8 @@ async def nodriver_famiticket_main(tab, url, config_dict):
             return True
 
         if '/Home/User/SignIn' in url and '/SignInCheck' not in url:
-            fami_account = config_dict["advanced"].get("fami_account", "")
-            if len(fami_account) > 4:
+            fami_account = config_dict["accounts"].get("fami_account", "").strip()
+            if len(fami_account) >= 4:
                 result = await nodriver_fami_login(tab, config_dict)
 
         elif '/Home/Activity/Info/' in url:
