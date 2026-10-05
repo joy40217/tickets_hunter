@@ -847,8 +847,7 @@ async def nodriver_fansigo_main(tab, url, config_dict):
     if page_type == "checkout" or page_type == "order_result":
         if not _state["played_sound_ticket"]:
             debug.log("[FANSIGO] Checkout page reached, automation stopped")
-            play_mp3 = config_dict.get("advanced", {}).get("play_ticket_sound", True)
-            if play_mp3:
+            if config_dict["advanced"]["play_sound"]["order"]:
                 play_sound_while_ordering(config_dict)
             _state["played_sound_ticket"] = True
         return tab
