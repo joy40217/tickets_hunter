@@ -1071,7 +1071,8 @@ async def main_server():
         print(f"[WARNING] Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
         server_port = CONST_SERVER_PORT
 
-    app.listen(server_port)
+    # Loopback only: /load returns the whole settings.json, credentials included.
+    app.listen(server_port, address="127.0.0.1")
     print("server running on port:", server_port)
 
     url = "http://127.0.0.1:" + str(server_port) + "/settings.html"
