@@ -4229,7 +4229,7 @@ async def nodriver_udn_seat_auto_select(tab, config_dict):
                     if (style.includes('icon_chair_empty_1.gif')) {{
                         const title = seat.getAttribute('title');
                         if (title && title.includes('排') && title.includes('號')) {{
-                            // Parse seat info: {區域}-{排號}排-{座號}號
+                            // Parse seat info: {{區域}}-{{排號}}排-{{座號}}號
                             const parts = title.split('-');
                             if (parts.length >= 3) {{
                                 const areaName = parts[0];
