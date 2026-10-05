@@ -837,10 +837,6 @@ class ProfilesHandler(LocalOnlyHandler):
 
 class SendkeyHandler(LocalOnlyHandler):
     def post(self):
-        self.set_header("Access-Control-Allow-Origin", "*")
-        self.set_header("Access-Control-Allow-Headers", "x-requested-with")
-        self.set_header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-
         _body = None
         is_pass_check = True
         errorMessage = ""
@@ -856,12 +852,17 @@ class SendkeyHandler(LocalOnlyHandler):
                 errorCode = 1001
                 pass
 
-        if is_pass_check:
+        if is_pass_check and isinstance(_body, dict) and "token" in _body:
+            # The token becomes a filename: hold it to the profile-name
+            # alphabet so it cannot carry a path.
+            token = _body["token"]
+            if not isinstance(token, str) or not is_valid_profile_name(token):
+                self.set_status(400)
+                self.write({"return": False, "error": "invalid token"})
+                return
             app_root = util.get_app_root()
-            if "token" in _body:
-                tmp_file = _body["token"] + ".tmp"
-                config_filepath = os.path.join(app_root, tmp_file)
-                util.save_json(_body, config_filepath)
+            config_filepath = os.path.join(app_root, token + ".tmp")
+            util.save_json(_body, config_filepath)
 
         self.write({"return": True})
 
@@ -992,10 +993,6 @@ class OcrHandler(LocalOnlyHandler):
         self.write({"answer": "1234"})
 
     def post(self):
-        self.set_header("Access-Control-Allow-Origin", "*")
-        self.set_header("Access-Control-Allow-Headers", "x-requested-with")
-        self.set_header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-
         _body = None
         is_pass_check = True
         errorMessage = ""
