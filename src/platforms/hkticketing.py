@@ -706,7 +706,6 @@ async def nodriver_hkticketing_area_auto_select(tab, config_dict, area_keyword_i
 
     # Filter available areas - get all info in one JS call
     formated_area_list = []  # List of (element, text) tuples for NoDriver
-    import json
     try:
         # Get all area info in single JavaScript call
         all_areas_info = await tab.evaluate('''
@@ -1334,7 +1333,6 @@ async def nodriver_hkticketing_type02_login(tab, config_dict):
     print("[HKTICKETING TYPE02] Waiting for login to complete (max 180 seconds)...")
 
     # Step 4: Wait for login to complete - simply check URL change
-    import time
     timeout = 180  # 3 minutes
     start_time = time.time()
     check_interval = 2
