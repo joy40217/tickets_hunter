@@ -265,13 +265,8 @@ def save_json(config_dict, target_path):
         pass
 
 def write_string_to_file(filename, data):
-    outfile = None
-    if platform.system() == 'Windows':
-        outfile = open(filename, 'w', encoding='UTF-8')
-    else:
-        outfile = open(filename, 'w')
-
-    if not outfile is None:
+    encoding = 'UTF-8' if platform.system() == 'Windows' else None
+    with open(filename, 'w', encoding=encoding) as outfile:
         outfile.write("%s" % data)
 
 
