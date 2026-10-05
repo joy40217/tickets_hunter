@@ -568,7 +568,7 @@ async def nodriver_hkticketing_date_password_input(tab, config_dict, fail_list):
             for answer_item in answer_list:
                 answer_item = answer_item.strip()
                 if answer_item in fail_list:
-                    debug.log("[HKTICKETING PASSWORD] Skip failed password:", answer_item)
+                    debug.log(f"[HKTICKETING PASSWORD] Skip failed password (length: {len(answer_item)})")
                     continue
 
                 # Try this password
@@ -578,7 +578,7 @@ async def nodriver_hkticketing_date_password_input(tab, config_dict, fail_list):
                     await tab.send(cdp.input_.dispatch_key_event("keyDown", code="Enter", key="Enter", text="\r", windows_virtual_key_code=13))
                     await tab.send(cdp.input_.dispatch_key_event("keyUp", code="Enter", key="Enter", text="\r", windows_virtual_key_code=13))
 
-                    debug.log("[HKTICKETING PASSWORD] Tried password:", answer_item)
+                    debug.log(f"[HKTICKETING PASSWORD] Tried password (length: {len(answer_item)})")
 
                     # Add to fail list (will be removed if successful)
                     if answer_item not in fail_list:
