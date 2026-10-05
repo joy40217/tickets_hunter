@@ -91,7 +91,7 @@ debug.log("[TAG] message")
 ### 優先順序 1：ZenDriver（推薦）
 - **特色**：最強反偵測，進階規避能力
 - **適用**：所有票務網站（推薦預設選擇）
-- **要求**：Python 3.10+，async/await
+- **要求**：Python 3.10–3.11（建議 3.11.9），async/await
 - **維護狀態**：✅ 積極開發，接受新功能與 Bug 修復
 - **備注**：zendriver 是 nodriver 的活躍 fork，設定值 `webdriver_type: "nodriver"` 保持不變
 

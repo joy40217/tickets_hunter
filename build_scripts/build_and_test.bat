@@ -31,7 +31,7 @@ echo Working directory: %CD%
 echo.
 echo This script will:
 echo   [1] Check environment and install dependencies
-echo   [2] Build 3 executables with PyInstaller
+echo   [2] Build 2 executables with PyInstaller
 echo   [3] Create unified ZIP package
 echo   [4] Run automated tests
 echo   [5] Generate test report
@@ -64,7 +64,7 @@ echo [1.1] Checking Python installation...
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
     echo [ERROR] Python is not installed or not in PATH
-    echo Please install Python 3.10+ from https://www.python.org/
+    echo Please install Python 3.10 or 3.11 (3.11.9 recommended) from https://www.python.org/
     goto :error_exit
 )
 for /f "tokens=2" %%v in ('python --version 2^>^&1') do set PYTHON_VERSION=%%v
