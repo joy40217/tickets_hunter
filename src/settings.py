@@ -544,7 +544,47 @@ class NoCacheStaticFileHandler(StaticFileHandler):
             self.set_header('Pragma', 'no-cache')
             self.set_header('Expires', '0')
 
-class QuestionHandler(tornado.web.RequestHandler):
+# Hosts the settings page can legitimately be opened on. The server binds to
+# loopback only, so anything else in a Host header is a rebinding attempt.
+CONST_LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+
+def is_local_same_origin_request(request):
+    """True when a request comes from the settings page itself or a local tool.
+
+    Binding to loopback keeps other machines out, but any web page open in the
+    user's browser can still send requests here. Three checks, all on headers a
+    page script cannot set:
+      - Host must name a loopback address (stops DNS rebinding).
+      - Origin, when sent, must be this server.
+      - Sec-Fetch-Site, when sent, must be same-origin or none. This covers
+        cross-site GETs such as <img src=...>, which carry no Origin.
+    Non-browser clients send neither of the last two and are let through.
+    """
+    host = (request.headers.get("Host") or "").strip().lower()
+    if host.startswith("["):
+        hostname = host[:host.find("]") + 1]
+    else:
+        hostname = host.split(":")[0]
+    if hostname not in CONST_LOOPBACK_HOSTS:
+        return False
+
+    origin = request.headers.get("Origin")
+    if origin is not None and origin.strip().lower() != "http://" + host:
+        return False
+
+    fetch_site = request.headers.get("Sec-Fetch-Site")
+    if fetch_site is not None and fetch_site.strip().lower() not in ("same-origin", "none"):
+        return False
+
+    return True
+
+class LocalOnlyHandler(tornado.web.RequestHandler):
+    """Base class for every settings API endpoint; see is_local_same_origin_request."""
+    def prepare(self):
+        if not is_local_same_origin_request(self.request):
+            raise tornado.web.HTTPError(403)
+
+class QuestionHandler(LocalOnlyHandler):
     def get(self):
         """Read the instance's MAXBOT_QUESTION.txt and return its content"""
         profile_name = self.get_query_argument("profile", "")
@@ -569,17 +609,17 @@ class QuestionHandler(tornado.web.RequestHandler):
             "question": question_text
         })
 
-class VersionHandler(tornado.web.RequestHandler):
+class VersionHandler(LocalOnlyHandler):
     def get(self):
         self.write({"version":self.application.version})
 
-class ShutdownHandler(tornado.web.RequestHandler):
+class ShutdownHandler(LocalOnlyHandler):
     def get(self):
         global GLOBAL_SERVER_SHUTDOWN
         GLOBAL_SERVER_SHUTDOWN = True
         self.write({"showdown": GLOBAL_SERVER_SHUTDOWN})
 
-class StatusHandler(tornado.web.RequestHandler):
+class StatusHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -591,7 +631,7 @@ class StatusHandler(tornado.web.RequestHandler):
         url = read_last_url_from_file(profile_name)
         self.write({"status": not is_paused, "last_url": url})
 
-class InstancesHandler(tornado.web.RequestHandler):
+class InstancesHandler(LocalOnlyHandler):
     """Multi-instance overview: one row per instance with liveness, pause
     state and last URL. The dashboard polls this; per-instance pause/resume
     and 'pause all' reuse the existing /pause /resume endpoints per id."""
@@ -599,7 +639,7 @@ class InstancesHandler(tornado.web.RequestHandler):
         instances = [get_instance_status(name) for name in list_instance_ids()]
         self.write({"instances": instances})
 
-class PauseHandler(tornado.web.RequestHandler):
+class PauseHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -609,7 +649,7 @@ class PauseHandler(tornado.web.RequestHandler):
         maxbot_idle(profile_name)
         self.write({"pause": True})
 
-class ResumeHandler(tornado.web.RequestHandler):
+class ResumeHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -619,7 +659,7 @@ class ResumeHandler(tornado.web.RequestHandler):
         maxbot_resume(profile_name)
         self.write({"resume": True})
 
-class StopHandler(tornado.web.RequestHandler):
+class StopHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -629,7 +669,7 @@ class StopHandler(tornado.web.RequestHandler):
         maxbot_stop(profile_name)
         self.write({"stop": True})
 
-class RunHandler(tornado.web.RequestHandler):
+class RunHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -648,7 +688,7 @@ class RunHandler(tornado.web.RequestHandler):
         launch_maxbot(profile_name, instance_override)
         self.write({"run": True, "profile": display_name})
 
-class LoadJsonHandler(tornado.web.RequestHandler):
+class LoadJsonHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -665,7 +705,7 @@ class LoadJsonHandler(tornado.web.RequestHandler):
 
         self.write(config_dict)
 
-class ResetJsonHandler(tornado.web.RequestHandler):
+class ResetJsonHandler(LocalOnlyHandler):
     def get(self):
         # Reset only applies to the default profile; named profiles are
         # managed via /profiles (delete and recreate instead).
@@ -678,7 +718,7 @@ class ResetJsonHandler(tornado.web.RequestHandler):
         util.save_json(config_dict, config_filepath)
         self.write(config_dict)
 
-class SaveJsonHandler(tornado.web.RequestHandler):
+class SaveJsonHandler(LocalOnlyHandler):
     def post(self):
         _body = None
         is_pass_check = True
@@ -728,7 +768,7 @@ class SaveJsonHandler(tornado.web.RequestHandler):
 
         self.finish()
 
-class ProfilesHandler(tornado.web.RequestHandler):
+class ProfilesHandler(LocalOnlyHandler):
     """Manage instance profiles (full settings.json copies under profiles/)."""
 
     def get(self):
@@ -795,7 +835,7 @@ class ProfilesHandler(tornado.web.RequestHandler):
             return
         self.write({"success": True})
 
-class SendkeyHandler(tornado.web.RequestHandler):
+class SendkeyHandler(LocalOnlyHandler):
     def post(self):
         self.set_header("Access-Control-Allow-Origin", "*")
         self.set_header("Access-Control-Allow-Headers", "x-requested-with")
@@ -825,7 +865,7 @@ class SendkeyHandler(tornado.web.RequestHandler):
 
         self.write({"return": True})
 
-class TestDiscordWebhookHandler(tornado.web.RequestHandler):
+class TestDiscordWebhookHandler(LocalOnlyHandler):
     ALLOWED_HOSTS = ("discord.com", "discordapp.com")
 
     def post(self):
@@ -880,7 +920,7 @@ class TestDiscordWebhookHandler(tornado.web.RequestHandler):
             debug.log("[Discord Webhook] Test failed: %s" % str(exc))
             self.write({"success": False, "message": str(exc)})
 
-class TestTelegramHandler(tornado.web.RequestHandler):
+class TestTelegramHandler(LocalOnlyHandler):
     def post(self):
         try:
             body = json.loads(self.request.body)
@@ -947,7 +987,7 @@ class TestTelegramHandler(tornado.web.RequestHandler):
             debug.log("[Telegram] Test failed: %s" % msg)
             self.write({"success": False, "message": msg})
 
-class OcrHandler(tornado.web.RequestHandler):
+class OcrHandler(LocalOnlyHandler):
     def get(self):
         self.write({"answer": "1234"})
 
@@ -995,7 +1035,7 @@ class OcrHandler(tornado.web.RequestHandler):
 
         self.write({"answer": ocr_answer})
 
-class QueryHandler(tornado.web.RequestHandler):
+class QueryHandler(LocalOnlyHandler):
     def format_config_keyword_for_json(self, user_input):
         if len(user_input) > 0:
             # Remove any existing quotes first
