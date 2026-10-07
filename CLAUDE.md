@@ -177,8 +177,9 @@ nodriver_tixcraft  ->  platforms/*  ->  nodriver_common  ->  util / settings
   原因：DebugLogger 統一處理 verbose 開關與時間戳。
 
   三個等級：`debug.log()` 只在 verbose 開啟時顯示；`debug.warn()`、`debug.error()` 一律顯示。
-  攔到例外時用 `debug.exception("[TAG] 做什麼失敗:", exc)` 取代 `except Exception: pass`：
+  攔到例外時用 `debug.exception("[TAG] 做什麼失敗:")` 取代 `except Exception: pass`：
   程式本身的錯誤（NameError、TypeError 等）一律顯示並附上位置，其餘照 verbose 開關。
+  函式拿不到 `config_dict` 時改用 `util.create_process_debug_logger()`。
 
 - **`.py` 檔案中禁止使用 emoji。** Windows 主控台預設 cp950，遇到 emoji 會直接編碼失敗。
 

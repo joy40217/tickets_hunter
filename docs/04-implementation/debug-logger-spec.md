@@ -825,7 +825,7 @@ v3.1 只有開和關：`debug.log()` 在 verbose 關閉時完全不輸出，而�
 | `debug.log(*args)` | verbose 開啟時 | 流程細節（既有呼叫不需要改） |
 | `debug.warn(*args)` | 一律 | 使用者該知道、但程式還能繼續的狀況；自動加上 `[WARNING]` |
 | `debug.error(*args)` | 一律 | 這一步做不下去；自動加上 `[ERROR]` |
-| `debug.exception(tag, exc)` | 看例外種類 | 取代 `except Exception: pass` |
+| `debug.exception(tag)` | 看例外種類 | 取代 `except Exception: pass`；在 except 區塊內會自動取得正在處理的例外，也可以明確傳入 `debug.exception(tag, exc)` |
 
 `debug.exception()` 用 `util.is_program_error(exc)` 分類：
 
@@ -837,9 +837,13 @@ v3.1 只有開和關：`debug.log()` 在 verbose 關閉時完全不輸出，而�
 ```python
 try:
     await tab.reload()
-except Exception as exc:
-    debug.exception("[REFRESH] page reload at target time failed:", exc)
+except Exception:
+    debug.exception("[REFRESH] page reload at target time failed:")
 ```
+
+不需要改寫 `except` 那一行，所以既有的 `except:` 可以原樣保留，攔截範圍不變。`debug.exception()` 本身不會丟出例外。
+
+函式沒有收到 `config_dict` 時，用 `util.create_process_debug_logger()` 取得記錄器：它從已安裝的 `OutputRouter` 讀取目前的 verbose 設定。
 
 ### 13.3 OutputRouter：所有輸出的單一出口
 
@@ -859,7 +863,8 @@ except Exception as exc:
 | `[ROUTE] TixCraft -> nodriver_tixcraft_main` | log | 網址改變，列出這個網址會交給哪些處理函式 |
 | `[ROUTE] no platform handler for this URL, ...` | log | 網址改變，但沒有任何平台會處理 |
 | `[WARNING] [ROUTE] homepage is not a supported ticketing site, ...` | warn | 啟動時，設定的網址不屬於任何支援的平台 |
-| `[ERROR] uncaught exception, the program is stopping:` + traceback | 只寫檔 | 例外一路沒被攔下、程式即將結束（視窗上的 traceback 由 Python 自己印出） |
+| `[ERROR] [DISPATCH] platform handler failed, trying again on the next loop: ...` | error | 平台處理函式丟出例外。主迴圈攔下後下一輪照常再試，不再結束程式；完整 traceback 寫進記錄檔，同一個錯誤只寫一次 |
+| `[ERROR] uncaught exception, the program is stopping:` + traceback | 只寫檔 | 分派以外的地方有例外沒被攔下、程式即將結束（視窗上的 traceback 由 Python 自己印出） |
 
 對照表是 `CONST_ROUTE_TABLE`，內容必須與 `main()` 結尾的 `if '...' in url` 判斷一致；新增平台時兩邊一起改。
 
@@ -874,9 +879,21 @@ except Exception as exc:
 
 兩者皆宣告於 `settings.py` 的 `get_default_config()`，沒有介面欄位。
 
-### 13.6 尚未處理
+### 13.6 各模組的套用進度
 
-- 各平台模組內既有的 `except Exception: pass` 與只在 verbose 顯示的例外，尚未改用 `debug.exception()`。
+| 模組 | 無聲的例外（改之前 → 之後） | 說明 |
+|------|---------------------------|------|
+| `platforms/tixcraft.py` | 37 → 7 | 另補 3 則動作與原因訊息 |
+| `platforms/ibon.py` | 32 → 11 | 另補 tour.ibon 三個步驟未執行時的訊息 |
+| `platforms/ticketplus.py` | 11 → 2 | 另補登入、對話框、確認按鈕的訊息 |
+| `platforms/kktix.py` | 17 → 2 | 另補活動頁購票按鈕、訪客視窗的訊息 |
+
+刻意保留無聲的有三類：失敗本來就是常態的地方（預期中的逾時、沒有對話框可關、關鍵字不是 JSON 格式時的後備解析）、清理用的呼叫，以及驗證碼與驗證問題相關的函式。
+
+尚未處理：
+
+- 其餘模組（`kham`、`famiticket`、`cityline`、`hkticketing`、`fansigo`、`funone`、`nodriver_common`、`util`）。
+- 只在 verbose 顯示的例外（四個模組共 141 處）仍用 `debug.log()`，verbose 關閉時程式錯誤一樣看不到。
 - 訊息標籤尚未統一。
 
 ---
