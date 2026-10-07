@@ -15,8 +15,8 @@ const HELP_CONTENT = {
           <tr><td>TixCraft</td><td><code>https://tixcraft.com/activity/detail/...</code></td></tr>
           <tr><td>KKTIX</td><td><code>https://kktix.com/events/...</code></td></tr>
           <tr><td>TicketPlus</td><td><code>https://ticketplus.com.tw/activity/...</code></td></tr>
-          <tr><td>iBon</td><td><code>https://tickets.ibon.com.tw/event/...</code></td></tr>
-          <tr><td>FamiTicket</td><td><code>https://ticket.Family.com.tw/...</code></td></tr>
+          <tr><td>iBon</td><td><code>https://ticket.ibon.com.tw/...</code></td></tr>
+          <tr><td>FamiTicket</td><td><code>https://www.famiticket.com.tw/...</code></td></tr>
         </tbody>
       </table>
       <p class="mb-0 text-muted small">提示：直接從瀏覽器網址列複製活動頁面 URL 貼入即可。</p>`,
@@ -133,19 +133,10 @@ const HELP_CONTENT = {
 
   max_dwell_time: {
     title: 'KKTIX 購票最長停留',
-    short: '在 KKTIX 訂單頁面的最大停留秒數（預設：90 秒）',
+    short: '尚未實作：目前填入任何數值都沒有作用',
     detail: `
-      <p>設定程式在 KKTIX 訂單填寫頁面的最長等待時間（單位：秒）。</p>
-      <p>超過此時間後，程式會自動送出訂單，避免因頁面逾時而失去搶到的票。</p>
-      <table class="table table-sm table-bordered">
-        <thead><tr><th>值</th><th>說明</th></tr></thead>
-        <tbody>
-          <tr><td><code>90</code>（預設）</td><td>90 秒後自動送出</td></tr>
-          <tr><td>較大值</td><td>給更多時間人工確認訂單資訊</td></tr>
-          <tr><td>較小值</td><td>更快送出，但可能在未填完前送出</td></tr>
-        </tbody>
-      </table>
-      <p class="text-muted small mb-0">僅適用 KKTIX 平台。若有自動填寫功能，30-60 秒通常已足夠。</p>`,
+      <p class="text-warning-emphasis"><strong>尚未實作：</strong>設定介面可以儲存這個數值，但目前搶票程式不會讀取它。</p>
+      <p class="mb-0">原本規劃的用途是：在 KKTIX 訂單頁面停留超過這個秒數時自動送出訂單，避免頁面逾時。</p>`,
     link: null
   },
 
@@ -216,7 +207,7 @@ const HELP_CONTENT = {
 
   ocr_model_path: {
     title: '自訂 OCR 模型',
-    short: '指定自訓練 OCR 模型的資料夾路徑（目前僅支援 Ticketmaster）',
+    short: '指定自訓練 OCR 模型的資料夾路徑（所有平台適用，修改後需重新啟動）',
     detail: `
       <p>填入包含自訓練 OCR 模型的資料夾路徑。</p>
       <p><strong>資料夾內需包含：</strong></p>
@@ -228,11 +219,12 @@ const HELP_CONTENT = {
       <table class="table table-sm table-bordered">
         <thead><tr><th>狀況</th><th>行為</th></tr></thead>
         <tbody>
-          <tr><td>路徑未設定</td><td>使用預設 ddddocr 模型</td></tr>
-          <tr><td>檔案不存在</td><td>顯示警告，自動改用預設模型</td></tr>
+          <tr><td>維持預設值</td><td>拓元、Indievox、Ticketmaster 使用內建的專用模型，其他平台使用內建通用模型</td></tr>
+          <tr><td>填入其他路徑</td><td>所有平台都改用您指定的模型</td></tr>
+          <tr><td>找不到模型檔</td><td>改用 ddddocr 官方模型</td></tr>
         </tbody>
       </table>
-      <p class="text-warning-emphasis small mb-0"><strong>注意：</strong>目前僅 Ticketmaster 平台支援此設定。</p>`,
+      <p class="text-warning-emphasis small mb-0"><strong>注意：</strong>模型只在程式啟動時載入，修改後要重新啟動才會生效。</p>`,
     link: null
   },
 
@@ -268,9 +260,9 @@ const HELP_CONTENT = {
       <p>填入後程式可跳過 ibon 售票網登入流程。</p>
       <p><strong>取得步驟（Chrome）：</strong></p>
       <ol>
-        <li>在瀏覽器登入 ibon 售票網（tickets.ibon.com.tw）</li>
+        <li>在瀏覽器登入 ibon 售票網（ticket.ibon.com.tw）</li>
         <li>按 <code>F12</code> 開啟開發人員工具</li>
-        <li>點選「Application」→「Cookies」→ 選擇 tickets.ibon.com.tw</li>
+        <li>點選「Application」→「Cookies」→ 選擇 ticket.ibon.com.tw</li>
         <li>找到 <code>ibonqware</code></li>
         <li>複製 Value 欄位的值貼入此處</li>
       </ol>`,
@@ -435,18 +427,18 @@ const HELP_CONTENT = {
 
   verbose: {
     title: '輸出除錯訊息',
-    short: '在輸出視窗顯示詳細操作紀錄（預設：關閉）',
+    short: '在輸出視窗顯示詳細操作紀錄（預設：開啟）',
     detail: `
       <table class="table table-sm table-bordered mb-3">
         <thead><tr><th>狀態</th><th>行為</th></tr></thead>
         <tbody>
           <tr>
-            <td><span class="badge bg-secondary">關閉（預設）</span></td>
+            <td><span class="badge bg-secondary">關閉</span></td>
             <td>只顯示重要訊息（搶票成功、錯誤等）</td>
           </tr>
           <tr>
-            <td><span class="badge bg-info text-dark">開啟</span></td>
-            <td>輸出每個操作步驟的詳細資訊，含時間戳</td>
+            <td><span class="badge bg-info text-dark">開啟（預設）</span></td>
+            <td>輸出每個操作步驟的詳細資訊</td>
           </tr>
         </tbody>
       </table>
@@ -521,16 +513,17 @@ const HELP_CONTENT = {
 
   ocr_captcha_enable: {
     title: 'OCR 驗證碼辨識',
-    short: '啟用 OCR 自動辨識文字驗證碼（預設：關閉）',
+    short: '由程式自動辨識文字驗證碼並填入答案（預設：開啟）',
     detail: `
-      <p>開啟後，程式會使用 OCR 模型自動辨識文字驗證碼，並自動填入答案。</p>
+      <p>決定遇到圖形驗證碼時，由程式還是由您來輸入。預設為開啟，程式會自己辨識圖片上的文字並填入。</p>
       <table class="table table-sm table-bordered">
         <thead><tr><th>狀態</th><th>行為</th></tr></thead>
         <tbody>
-          <tr><td><span class="badge bg-secondary">關閉</span></td><td>遇到驗證碼時暫停，等待人工輸入</td></tr>
-          <tr><td><span class="badge bg-success">開啟</span></td><td>自動辨識並填入驗證碼</td></tr>
+          <tr><td><span class="badge bg-secondary">關閉</span></td><td>程式不處理驗證碼，停在該頁等您手動輸入</td></tr>
+          <tr><td><span class="badge bg-success">開啟（預設）</span></td><td>自動辨識並填入驗證碼；填完後是否自動送出，由「OCR 自動送出」決定</td></tr>
         </tbody>
       </table>
+      <p class="text-muted small">程式啟動時若為關閉，之後才開啟，需要重新啟動才會生效。</p>
       <p class="text-muted small mb-0">目前支援 TixCraft、iBon、KHAM 等平台的文字驗證碼。</p>`,
     faq: [
       {
@@ -543,17 +536,17 @@ const HELP_CONTENT = {
 
   ocr_captcha_force_submit: {
     title: 'OCR 自動送出',
-    short: 'OCR 辨識後不等待確認直接送出（預設：關閉）',
+    short: 'OCR 填入答案後直接送出，不等您確認（預設：開啟）',
     detail: `
       <table class="table table-sm table-bordered mb-3">
         <thead><tr><th>狀態</th><th>行為</th></tr></thead>
         <tbody>
           <tr>
-            <td><span class="badge bg-secondary">關閉（預設）</span></td>
+            <td><span class="badge bg-secondary">關閉</span></td>
             <td>OCR 辨識後填入答案，仍等待人工確認後送出</td>
           </tr>
           <tr>
-            <td><span class="badge bg-warning text-dark">開啟</span></td>
+            <td><span class="badge bg-warning text-dark">開啟（預設）</span></td>
             <td>辨識完成立即自動送出，不等待任何確認</td>
           </tr>
         </tbody>
@@ -731,11 +724,11 @@ const HELP_CONTENT = {
         <thead><tr><th>狀態</th><th>輸出格式</th></tr></thead>
         <tbody>
           <tr>
-            <td><span class="badge bg-secondary">關閉（預設）</span></td>
+            <td><span class="badge bg-secondary">關閉</span></td>
             <td><code>[DATE] found: 2024-12-31</code></td>
           </tr>
           <tr>
-            <td><span class="badge bg-success">開啟</span></td>
+            <td><span class="badge bg-success">開啟（預設）</span></td>
             <td><code>[09:30:15] [DATE] found: 2024-12-31</code></td>
           </tr>
         </tbody>
@@ -871,11 +864,11 @@ const HELP_CONTENT = {
           </tr>
           <tr>
             <td><code>NonBrowser</code></td>
-            <td>啟動獨立的 NonBrowser 視窗來取得驗證碼（需搭配外部驗證碼工具使用）。</td>
+            <td>不經過瀏覽器畫面，由程式在背景直接向售票網站下載驗證碼圖片。目前不會帶入瀏覽器的登入狀態，不建議使用。</td>
           </tr>
         </tbody>
       </table>
-      <p class="mb-0 text-muted small">一般情況保持 <code>canvas</code> 即可，若主瀏覽器無法正確擷取驗證碼才考慮切換為 <code>NonBrowser</code>。</p>`,
+      <p class="mb-0 text-muted small">這個設定只有拓元家族（拓元、添翼、Indievox、Ticketmaster）會使用，建議保持 <code>canvas</code>。</p>`,
     link: 'https://github.com/bouob/tickets_hunter/blob/main/guide/settings-guide.md#ocr圖片取得方式image_source'
   },
 
@@ -889,7 +882,7 @@ const HELP_CONTENT = {
         <tbody>
           <tr>
             <td><span class="badge bg-success">啟用（預設）</span></td>
-            <td>通用自訓模型（<code>assets/model/universal/</code>）</td>
+            <td>內建自訓模型：拓元、Indievox、Ticketmaster 用專用模型，其他平台用通用模型（<code>assets/model/universal/</code>）</td>
             <td>99%+</td>
           </tr>
           <tr>
@@ -930,8 +923,8 @@ const HELP_CONTENT_EN_META = {
           <tr><td>TixCraft</td><td><code>https://tixcraft.com/activity/detail/...</code></td></tr>
           <tr><td>KKTIX</td><td><code>https://kktix.com/events/...</code></td></tr>
           <tr><td>TicketPlus</td><td><code>https://ticketplus.com.tw/activity/...</code></td></tr>
-          <tr><td>iBon</td><td><code>https://tickets.ibon.com.tw/event/...</code></td></tr>
-          <tr><td>FamiTicket</td><td><code>https://ticket.Family.com.tw/...</code></td></tr>
+          <tr><td>iBon</td><td><code>https://ticket.ibon.com.tw/...</code></td></tr>
+          <tr><td>FamiTicket</td><td><code>https://www.famiticket.com.tw/...</code></td></tr>
         </tbody>
       </table>
       <p class="mb-0 text-muted small">Tip: copy the event page URL directly from your browser address bar and paste it here.</p>`,
@@ -1036,19 +1029,10 @@ const HELP_CONTENT_EN_META = {
   },
   max_dwell_time: {
     title: 'KKTIX max dwell time',
-    short: 'Maximum time to stay on the KKTIX order page, in seconds. Default: 90.',
+    short: 'Not implemented yet: this value currently has no effect.',
     detailHtml: `
-      <p>Set the maximum time that the bot stays on the KKTIX order form page before submitting automatically.</p>
-      <p>After this time is reached, the order is submitted automatically to reduce the chance of losing the tickets because the page times out.</p>
-      <table class="table table-sm table-bordered">
-        <thead><tr><th>Value</th><th>Description</th></tr></thead>
-        <tbody>
-          <tr><td><code>90</code> (default)</td><td>Submit automatically after 90 seconds</td></tr>
-          <tr><td>Higher value</td><td>Allow more time for manual review of order details</td></tr>
-          <tr><td>Lower value</td><td>Submit faster, but may submit before you finish checking the form</td></tr>
-        </tbody>
-      </table>
-      <p class="text-muted small mb-0">KKTIX only. If autofill is configured, 30-60 seconds is usually enough.</p>`,
+      <p class="text-warning-emphasis"><strong>Not implemented yet:</strong> the settings page saves this value, but the bot does not read it.</p>
+      <p class="mb-0">The planned behavior is to submit the order automatically once the bot has stayed on the KKTIX order page for this many seconds, so that the page does not time out.</p>`,
   },
   play_ticket_sound: {
     title: 'Play sound when tickets are found',
@@ -1107,7 +1091,7 @@ const HELP_CONTENT_EN_META = {
   },
   ocr_model_path: {
     title: 'Custom OCR model',
-    short: 'Path to a self-trained OCR model folder. Currently supported only on Ticketmaster.',
+    short: 'Path to a self-trained OCR model folder. Applies to every platform; restart required after changing it.',
     detailHtml: `
       <p>Enter the folder path that contains your self-trained OCR model.</p>
       <p><strong>The folder must include:</strong></p>
@@ -1119,11 +1103,12 @@ const HELP_CONTENT_EN_META = {
       <table class="table table-sm table-bordered">
         <thead><tr><th>Condition</th><th>Behavior</th></tr></thead>
         <tbody>
-          <tr><td>Path not set</td><td>Use the default ddddocr model</td></tr>
-          <tr><td>Files missing</td><td>Show a warning and automatically fall back to the default model</td></tr>
+          <tr><td>Default value kept</td><td>TixCraft, Indievox and Ticketmaster use the built-in dedicated model; other platforms use the built-in universal model</td></tr>
+          <tr><td>Another path entered</td><td>Every platform uses the model you specified</td></tr>
+          <tr><td>Model files missing</td><td>Fall back to the official ddddocr model</td></tr>
         </tbody>
       </table>
-      <p class="text-warning-emphasis small mb-0"><strong>Note:</strong> This setting is currently supported only on Ticketmaster.</p>`,
+      <p class="text-warning-emphasis small mb-0"><strong>Note:</strong> The model is loaded only when the bot starts. Restart after changing this setting.</p>`,
   },
   tixcraft_sid: {
     title: 'TixCraft family cookie',
@@ -1153,9 +1138,9 @@ const HELP_CONTENT_EN_META = {
       <p>With this cookie, the bot can skip the iBon login flow.</p>
       <p><strong>How to get it in Chrome:</strong></p>
       <ol>
-        <li>Log in to the iBon ticketing site (<code>tickets.ibon.com.tw</code>).</li>
+        <li>Log in to the iBon ticketing site (<code>ticket.ibon.com.tw</code>).</li>
         <li>Press <code>F12</code> to open Developer Tools.</li>
-        <li>Open "Application" -> "Cookies" -> select <code>tickets.ibon.com.tw</code>.</li>
+        <li>Open "Application" -> "Cookies" -> select <code>ticket.ibon.com.tw</code>.</li>
         <li>Find <code>ibonqware</code>.</li>
         <li>Copy the Value field and paste it here.</li>
       </ol>`,
@@ -1296,18 +1281,18 @@ const HELP_CONTENT_EN_META = {
   },
   verbose: {
     title: 'Verbose logs',
-    short: 'Show detailed runtime logs in the output window. Default: off.',
+    short: 'Show detailed runtime logs in the output window. Default: on.',
     detailHtml: `
       <table class="table table-sm table-bordered mb-3">
         <thead><tr><th>Status</th><th>Behavior</th></tr></thead>
         <tbody>
           <tr>
-            <td><span class="badge bg-secondary">Off (default)</span></td>
+            <td><span class="badge bg-secondary">Off</span></td>
             <td>Show only important messages such as success and errors</td>
           </tr>
           <tr>
-            <td><span class="badge bg-info text-dark">On</span></td>
-            <td>Print detailed information for each step, including timestamps</td>
+            <td><span class="badge bg-info text-dark">On (default)</span></td>
+            <td>Print detailed information for each step</td>
           </tr>
         </tbody>
       </table>
@@ -1372,16 +1357,17 @@ const HELP_CONTENT_EN_META = {
   },
   ocr_captcha_enable: {
     title: 'OCR captcha recognition',
-    short: 'Enable OCR-based text captcha recognition. Default: off.',
+    short: 'Let the bot recognize text captchas and fill in the answer. Default: on.',
     detailHtml: `
-      <p>When enabled, the bot uses an OCR model to recognize text captchas automatically and fill in the answer.</p>
+      <p>Decides whether the bot or you enters the captcha. It is on by default: the bot reads the text in the image and fills it in.</p>
       <table class="table table-sm table-bordered">
         <thead><tr><th>Status</th><th>Behavior</th></tr></thead>
         <tbody>
-          <tr><td><span class="badge bg-secondary">Off</span></td><td>Pause on captcha and wait for manual input</td></tr>
-          <tr><td><span class="badge bg-success">On</span></td><td>Recognize the captcha and fill it automatically</td></tr>
+          <tr><td><span class="badge bg-secondary">Off</span></td><td>The bot leaves the captcha alone and waits on that page for you to type it</td></tr>
+          <tr><td><span class="badge bg-success">On (default)</span></td><td>Recognize the captcha and fill it automatically; whether it is then submitted is decided by "OCR auto-submit"</td></tr>
         </tbody>
       </table>
+      <p class="text-muted small">If the bot started with this off, turning it on later takes effect only after a restart.</p>
       <p class="text-muted small mb-0">Currently supports text captchas on platforms such as TixCraft, iBon, and KHAM.</p>`,
     faq: [
       {
@@ -1392,17 +1378,17 @@ const HELP_CONTENT_EN_META = {
   },
   ocr_captcha_force_submit: {
     title: 'OCR auto-submit',
-    short: 'Submit immediately after OCR fills the captcha, without waiting for confirmation. Default: off.',
+    short: 'Submit immediately after OCR fills the captcha, without waiting for confirmation. Default: on.',
     detailHtml: `
       <table class="table table-sm table-bordered mb-3">
         <thead><tr><th>Status</th><th>Behavior</th></tr></thead>
         <tbody>
           <tr>
-            <td><span class="badge bg-secondary">Off (default)</span></td>
+            <td><span class="badge bg-secondary">Off</span></td>
             <td>Fill the OCR result, but still wait for manual confirmation before submitting</td>
           </tr>
           <tr>
-            <td><span class="badge bg-warning text-dark">On</span></td>
+            <td><span class="badge bg-warning text-dark">On (default)</span></td>
             <td>Submit immediately after OCR finishes, without waiting for any confirmation</td>
           </tr>
         </tbody>
@@ -1562,11 +1548,11 @@ const HELP_CONTENT_EN_META = {
         <thead><tr><th>Status</th><th>Output format</th></tr></thead>
         <tbody>
           <tr>
-            <td><span class="badge bg-secondary">Off (default)</span></td>
+            <td><span class="badge bg-secondary">Off</span></td>
             <td><code>[DATE] found: 2024-12-31</code></td>
           </tr>
           <tr>
-            <td><span class="badge bg-success">On</span></td>
+            <td><span class="badge bg-success">On (default)</span></td>
             <td><code>[09:30:15] [DATE] found: 2024-12-31</code></td>
           </tr>
         </tbody>
@@ -1688,11 +1674,11 @@ const HELP_CONTENT_EN_META = {
           </tr>
           <tr>
             <td><code>NonBrowser</code></td>
-            <td>Launch a separate NonBrowser window to capture the captcha image. This is intended for use with external captcha tools.</td>
+            <td>Download the captcha image directly from the ticketing site in the background, without going through the browser page. It does not currently carry the browser login session, so it is not recommended.</td>
           </tr>
         </tbody>
       </table>
-      <p class="mb-0 text-muted small">In most cases, keep <code>canvas</code>. Switch to <code>NonBrowser</code> only if the main browser cannot capture the captcha correctly.</p>`,
+      <p class="mb-0 text-muted small">Only the TixCraft family (TixCraft, Teamear, Indievox, Ticketmaster) uses this setting. Keeping <code>canvas</code> is recommended.</p>`,
   },
   ocr_captcha_use_universal: {
     title: 'Use universal OCR model',
@@ -1704,7 +1690,7 @@ const HELP_CONTENT_EN_META = {
         <tbody>
           <tr>
             <td><span class="badge bg-success">Enabled (default)</span></td>
-            <td>Universal self-trained model (<code>assets/model/universal/</code>)</td>
+            <td>Built-in self-trained models: a dedicated model for TixCraft, Indievox and Ticketmaster, and the universal model (<code>assets/model/universal/</code>) for other platforms</td>
             <td>99%+</td>
           </tr>
           <tr>
