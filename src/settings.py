@@ -241,6 +241,10 @@ def get_default_config():
     config_dict["advanced"]["headless"] = False
     config_dict["advanced"]["verbose"] = True
     config_dict["advanced"]["show_timestamp"] = True
+    # Console output is also written to logs/<instance>_<date>.log (kept 7 days).
+    config_dict["advanced"]["log_to_file"] = True
+    # The same line is printed at most once per this many seconds; 0 turns it off.
+    config_dict["advanced"]["log_dedupe_seconds"] = 1
     config_dict["advanced"]["auto_guess_options"] = False
     config_dict["advanced"]["user_guess_string"] = ""
     config_dict["advanced"]["discount_code"] = ""

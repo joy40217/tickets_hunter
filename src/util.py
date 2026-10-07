@@ -8,6 +8,8 @@ import socket
 import subprocess
 import sys
 import threading
+import time
+import traceback
 from datetime import datetime
 from typing import Optional
 
@@ -1264,8 +1266,57 @@ def get_debug_mode(config_dict):
         return False
 
 
+# Exceptions that mean the code itself is wrong, as opposed to the page not
+# being in the state we hoped for. A broad `except Exception` swallows both;
+# DebugLogger.exception() keeps the first kind visible.
+_PROGRAM_ERROR_TYPES = (NameError, ImportError, SyntaxError, NotImplementedError)
+
+
+def is_program_error(exc):
+    """True when a caught exception points at a bug rather than at the page.
+
+    NameError / ImportError / SyntaxError / NotImplementedError always count.
+    AttributeError and TypeError count unless they are about None: touching a
+    missing element ("'NoneType' object has no attribute 'click'") is the
+    normal way a page that has not rendered yet shows up, and is not a bug.
+    """
+    if isinstance(exc, _PROGRAM_ERROR_TYPES):
+        return True
+    if isinstance(exc, (AttributeError, TypeError)):
+        return "NoneType" not in str(exc)
+    return False
+
+
+def describe_exception(exc):
+    """One line for a caught exception: type, message and where it was raised.
+
+    The location is the innermost frame that belongs to this project, so a
+    failure deep inside a library still points at our own line.
+    """
+    text = f"{type(exc).__name__}: {exc}"
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    location = None
+    tb = getattr(exc, "__traceback__", None)
+    while tb is not None:
+        frame_file = os.path.abspath(tb.tb_frame.f_code.co_filename)
+        if location is None or frame_file.startswith(project_dir):
+            location = (os.path.basename(frame_file), tb.tb_lineno, tb.tb_frame.f_code.co_name)
+        tb = tb.tb_next
+    if location:
+        text += f" ({location[0]}:{location[1]} in {location[2]})"
+    return text
+
+
 class DebugLogger:
-    """Unified debug output. Timestamp controlled by show_timestamp setting."""
+    """Unified output with three levels.
+
+    log()   - detail, shown only when "verbose" is on.
+    warn()  - always shown, prefixed with [WARNING].
+    error() - always shown, prefixed with [ERROR].
+
+    Timestamp, instance tag, repeat suppression and the log file are handled
+    by OutputRouter, which every print() goes through.
+    """
 
     def __init__(self, config_dict=None, enabled=None):
         if enabled is not None:
@@ -1281,10 +1332,256 @@ class DebugLogger:
         text = " ".join(str(a) for a in args)
         print(text)
 
+    def _always(self, level, args):
+        if not args:
+            return
+        text = " ".join(str(a) for a in args)
+        if not text.lstrip().startswith(level):
+            text = f"{level} {text}"
+        print(text)
+
+    def warn(self, *args):
+        self._always("[WARNING]", args)
+
+    def error(self, *args):
+        self._always("[ERROR]", args)
+
+    def exception(self, tag, exc):
+        """Report a caught exception without deciding its level at the call site.
+
+        A program error (see is_program_error) is always shown; anything else
+        follows the verbose switch like log(). Use this instead of
+        `except Exception: pass`.
+        """
+        message = f"{tag} {describe_exception(exc)}".strip()
+        if is_program_error(exc):
+            self.error(message)
+        else:
+            self.log(message)
+
 
 def create_debug_logger(config_dict=None, enabled=None):
     """Create DebugLogger instance."""
     return DebugLogger(config_dict, enabled)
+
+
+CONST_LOG_DIR = "logs"
+CONST_LOG_KEEP_DAYS = 7
+CONST_LOG_DEDUPE_SECONDS_DEFAULT = 1
+CONST_LOG_DEDUPE_MAX_ENTRIES = 500
+CONST_LOG_MIN_SECRET_LENGTH = 6
+CONST_LOG_SECRET_ACCOUNT_KEYS = ("tixcraft_sid", "ibonqware", "funone_session_cookie", "fansigo_cookie")
+CONST_LOG_SECRET_ADVANCED_KEYS = ("discord_webhook_url", "telegram_bot_token")
+CONST_LOG_MASK = "***"
+_LOG_FILE_NAME_RE = re.compile(r'^[A-Za-z0-9_-]{1,32}_(\d{8})\.log$')
+_LOG_TOKEN_PATTERNS = (
+    re.compile(r'(discord(?:app)?\.com/api/webhooks/\d+/)[\w-]+'),
+    re.compile(r'(api\.telegram\.org/bot)\d+:[\w-]+'),
+)
+_LOG_SEPARATOR_RE = re.compile(r'^\s*(\[[^\]]*\]\s*)*[=\-*_#~. ]*$')
+
+
+class OutputRouter:
+    """Single exit for everything the bot prints (installed over builtins.print).
+
+    For each line it: masks configured secrets, collapses a line that repeats
+    within `advanced.log_dedupe_seconds` (the main loop runs every 50 ms), adds
+    the optional [HH:MM:SS] timestamp and the [instance] tag, writes it to the
+    console and, when `advanced.log_to_file` is on, appends it to
+    logs/<instance>_<YYYYMMDD>.log next to the program.
+
+    The config dict is read on every call, so both settings follow hot reload.
+    """
+
+    def __init__(self, write, config_dict=None, instance_id=CONST_DEFAULT_INSTANCE_ID,
+                 show_timestamp=False, clock=time.time):
+        self._write = write
+        self._config = config_dict
+        self._instance_id = instance_id
+        self._instance_tag = f"[{instance_id}]"
+        self._show_timestamp = show_timestamp
+        self._clock = clock
+        self._seen = {}        # text -> [last_emit_time, suppressed_count, last_seen_time]
+        self._pending = set()  # texts with suppressed_count > 0
+        self._file = None
+        self._file_day = ""
+        self._file_failed = False
+        self._pruned = False
+        # Notification and sound helpers print from worker threads.
+        self._lock = threading.RLock()
+
+    # ---- settings -------------------------------------------------------
+    def _advanced(self):
+        config = self._config if isinstance(self._config, dict) else {}
+        advanced = config.get("advanced", {})
+        return advanced if isinstance(advanced, dict) else {}
+
+    def _dedupe_seconds(self):
+        value = self._advanced().get("log_dedupe_seconds", CONST_LOG_DEDUPE_SECONDS_DEFAULT)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            return CONST_LOG_DEDUPE_SECONDS_DEFAULT
+        return value
+
+    def _log_to_file(self):
+        return bool(self._advanced().get("log_to_file", True)) and not self._file_failed
+
+    # ---- secrets --------------------------------------------------------
+    def _secrets(self):
+        config = self._config if isinstance(self._config, dict) else {}
+        values = []
+        accounts = config.get("accounts", {})
+        if isinstance(accounts, dict):
+            for key, value in accounts.items():
+                if key.endswith("_password") or key in CONST_LOG_SECRET_ACCOUNT_KEYS:
+                    values.append(value)
+        advanced = self._advanced()
+        for key in CONST_LOG_SECRET_ADVANCED_KEYS:
+            values.append(advanced.get(key, ""))
+        secrets = {v.strip() for v in values if isinstance(v, str) and len(v.strip()) >= CONST_LOG_MIN_SECRET_LENGTH}
+        return sorted(secrets, key=len, reverse=True)
+
+    def _mask(self, text):
+        for secret in self._secrets():
+            if secret in text:
+                text = text.replace(secret, CONST_LOG_MASK)
+        for pattern in _LOG_TOKEN_PATTERNS:
+            text = pattern.sub(r'\1' + CONST_LOG_MASK, text)
+        return text
+
+    # ---- output ---------------------------------------------------------
+    def __call__(self, *args, **kwargs):
+        if kwargs:
+            # end= / sep= / file= / flush=: a caller that formats its own
+            # output; pass it through with the prefix only.
+            self._write(*self._prefix(), *args, **kwargs)
+            return
+        text = self._mask(" ".join(str(a) for a in args))
+        with self._lock:
+            now = self._clock()
+            interval = self._dedupe_seconds()
+            self._flush_stale(now, interval)
+            if interval > 0 and not _LOG_SEPARATOR_RE.match(text):
+                entry = self._seen.get(text)
+                if entry is not None and now - entry[0] < interval:
+                    entry[1] += 1
+                    entry[2] = now
+                    self._pending.add(text)
+                    return
+                repeated = entry[1] if entry is not None else 0
+                self._seen[text] = [now, 0, now]
+                self._pending.discard(text)
+                if len(self._seen) > CONST_LOG_DEDUPE_MAX_ENTRIES:
+                    self._forget_oldest()
+                if repeated:
+                    text = f"{text} (repeated {repeated} more times)"
+            self._emit(text)
+
+    def _prefix(self):
+        parts = []
+        if self._show_timestamp:
+            parts.append(datetime.now().strftime("[%H:%M:%S]"))
+        parts.append(self._instance_tag)
+        return parts
+
+    def _emit(self, text):
+        self._write(*self._prefix(), text)
+        self._write_file(text)
+
+    def _flush_stale(self, now, interval):
+        # A line that stopped repeating still owes its count.
+        for text in list(self._pending):
+            entry = self._seen.get(text)
+            if entry is None:
+                self._pending.discard(text)
+            elif now - entry[2] >= interval:
+                self._pending.discard(text)
+                repeated, entry[1] = entry[1], 0
+                self._emit(f"{text} (repeated {repeated} more times)")
+
+    def _forget_oldest(self):
+        keep = sorted(self._seen.items(), key=lambda item: item[1][2])[len(self._seen) // 2:]
+        dropped = set(self._seen) - {text for text, _ in keep}
+        for text in dropped & self._pending:
+            self._emit(f"{text} (repeated {self._seen[text][1]} more times)")
+        self._pending -= dropped
+        self._seen = dict(keep)
+
+    # ---- log file -------------------------------------------------------
+    def _log_dir(self):
+        return os.path.join(get_app_root(), CONST_LOG_DIR)
+
+    def _prune_old_files(self, log_dir):
+        self._pruned = True
+        today = datetime.now()
+        for name in os.listdir(log_dir):
+            match = _LOG_FILE_NAME_RE.match(name)
+            if not match:
+                continue
+            try:
+                age_days = (today - datetime.strptime(match.group(1), "%Y%m%d")).days
+                if age_days > CONST_LOG_KEEP_DAYS:
+                    os.remove(os.path.join(log_dir, name))
+            except (ValueError, OSError):
+                continue
+
+    def _write_file(self, text):
+        if not self._log_to_file():
+            return
+        stamp = datetime.now()
+        day = stamp.strftime("%Y%m%d")
+        try:
+            if self._file is None or day != self._file_day:
+                if self._file is not None:
+                    self._file.close()
+                log_dir = self._log_dir()
+                os.makedirs(log_dir, exist_ok=True)
+                if not self._pruned:
+                    self._prune_old_files(log_dir)
+                path = os.path.join(log_dir, f"{self._instance_id}_{day}.log")
+                self._file = open(path, "a", encoding="utf-8", errors="backslashreplace", buffering=1)
+                self._file_day = day
+            self._file.write(f"{stamp.strftime('%Y-%m-%d %H:%M:%S')} {self._instance_tag} {text}\n")
+        except OSError as exc:
+            self._file_failed = True
+            self._file = None
+            self._write(*self._prefix(), f"[WARNING] log file disabled, cannot write to {self._log_dir()}: {exc}")
+
+    def write_file_only(self, text):
+        """Record text in the log file without printing it (uncaught tracebacks)."""
+        with self._lock:
+            self._write_file(self._mask(text))
+
+    def flush(self):
+        """Emit pending repeat counts; call before the program exits."""
+        with self._lock:
+            self._flush_stale(float("inf"), 0)
+
+
+def install_output_router(config_dict=None, show_timestamp=False):
+    """Route every print() of this process through an OutputRouter."""
+    import builtins
+    current = builtins.print
+    write = current._write if isinstance(current, OutputRouter) else current
+    router = OutputRouter(write, config_dict, get_instance_id(), show_timestamp)
+    builtins.print = router
+    return router
+
+
+def flush_output_router():
+    """Emit repeat counts still held back; call when the program is about to exit."""
+    import builtins
+    router = builtins.print
+    if isinstance(router, OutputRouter):
+        router.flush()
+
+
+def log_uncaught_exception():
+    """Copy the active traceback into the log file; the console gets it from Python itself."""
+    import builtins
+    router = builtins.print
+    if isinstance(router, OutputRouter):
+        router.flush()
+        router.write_file_only("[ERROR] uncaught exception, the program is stopping:\n" + traceback.format_exc())
 
 
 def parse_keyword_string_to_array(keyword_string):
