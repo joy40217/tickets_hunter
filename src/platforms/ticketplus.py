@@ -331,6 +331,7 @@ async def nodriver_ticketplus_detect_layout_style(tab, config_dict=None):
         }
 
     except Exception as exc:
+        util.create_debug_logger(config_dict).exception("[TICKETPLUS] layout detection failed:")
         return {'style': 0, 'found': False, 'button_enabled': False, 'error': str(exc)}
 
 
@@ -363,6 +364,9 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
             await el_account.apply('function (element) {element.value = ""; } ')
             await el_account.send_keys(ticketplus_account);
             is_account_assigned = True
+            debug.log("[TICKETPLUS SIGNIN] Account entered")
+        else:
+            debug.log("[TICKETPLUS SIGNIN] Account field not found")
     except Exception as exc:
         debug.log(f"[TICKETPLUS SIGNIN] account input error: {exc}")
 
@@ -403,7 +407,7 @@ async def nodriver_ticketplus_is_signin(tab):
                     is_user_signin = True
         cookies = None
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[TICKETPLUS SIGNIN] reading the browser cookies failed:")
 
     return is_user_signin
 
@@ -425,6 +429,7 @@ async def nodriver_ticketplus_account_auto_fill(tab, config_dict):
                     if sign_in_btn:
                         await sign_in_btn.click()
                         is_sign_in_btn_pressed = True
+                        debug.log("[TICKETPLUS AUTOFILL] Clicked the sign-in button")
                         await asyncio.sleep(0.2)
                 except Exception as exc:
                     debug.log(f"[TICKETPLUS AUTOFILL] sign-in button click error: {exc}")
@@ -464,7 +469,7 @@ async def _ticketplus_click_refresh_button(tab, debug):
             debug.log("[REFRESH] Clicked update button (partial refresh)")
             return True
     except Exception:
-        pass
+        debug.exception("[TICKETPLUS] clicking the refresh button failed:")
     return False
 
 
@@ -1342,8 +1347,9 @@ async def nodriver_ticketplus_accept_realname_card(tab):
         if button:
             await button.click()
             is_button_clicked = True
+            util.create_process_debug_logger().log("[TICKETPLUS] Accepted the real-name dialog")
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[TICKETPLUS] accepting the real-name dialog failed:")
     return is_button_clicked
 
 
@@ -1355,8 +1361,9 @@ async def nodriver_ticketplus_accept_other_activity(tab):
         if button:
             await button.click()
             is_button_clicked = True
+            util.create_process_debug_logger().log("[TICKETPLUS] Closed the other-activity dialog")
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[TICKETPLUS] closing the other-activity dialog failed:")
     return is_button_clicked
 
 
@@ -1554,8 +1561,13 @@ async def nodriver_ticketplus_confirm(tab, config_dict):
                 if is_enabled:
                     await confirm_button.click()
                     is_confirm_clicked = True
+                    util.create_debug_logger(config_dict).log("[TICKETPLUS] Clicked the confirm button")
+                else:
+                    util.create_debug_logger(config_dict).log("[TICKETPLUS] Confirm button is disabled or hidden")
+            else:
+                util.create_debug_logger(config_dict).log("[TICKETPLUS] Confirm button not found")
         except Exception as exc:
-            pass
+            util.create_debug_logger(config_dict).exception("[TICKETPLUS] clicking the confirm button failed:")
 
     return is_confirm_clicked
 
@@ -1862,6 +1874,7 @@ async def nodriver_ticketplus_wait_for_vue_ready(tab, max_wait_ms=800):
         return False
 
     except Exception as exc:
+        util.create_process_debug_logger().exception("[VUE WAIT] waiting for the page to be ready failed:")
         return False
 
 
@@ -1895,6 +1908,7 @@ async def nodriver_ticketplus_check_next_button(tab):
         return result.get('enabled', False) if isinstance(result, dict) else False
 
     except Exception as exc:
+        util.create_process_debug_logger().exception("[TICKETPLUS] checking the next button failed:")
         return False
 
 
@@ -2127,7 +2141,7 @@ async def nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser):
             try:
                 await tab.get(config_dict["homepage"])
             except Exception as e:
-                pass
+                debug.exception("[TICKETPLUS] redirect to the homepage failed:")
 
     # https://ticketplus.com.tw/activity/XXX
     if '/activity/' in url.lower():
