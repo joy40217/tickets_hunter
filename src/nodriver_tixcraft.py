@@ -830,6 +830,7 @@ async def main(args):
     cloudflare_checked = False
     cloudflare_fail_count = 0
     last_paused_state = False  # Track pause state changes
+    last_dispatch_error = ""  # write the full traceback to the log file once per distinct failure
 
     ocr = None
     Captcha_Browser = None
@@ -994,97 +995,110 @@ async def main(args):
                     if cloudflare_fail_count >= 3:
                         print("[CLOUDFLARE] Max failures reached, waiting for URL change to retry")
 
-        # for kktix.cc and kktix.com
-        if 'kktix.c' in url:
-            is_quit_bot = await nodriver_kktix_main(tab, url, config_dict)
-            if is_quit_bot:
-                # 不自動暫停：讓多開實例可獨立運作
-                # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
-                is_quit_bot = False
+        # A handler that raises must not end the session in the middle of a
+        # sale: report it (always shown, with its location) and run the same
+        # dispatch again on the next loop. SystemExit and task cancellation are
+        # not Exception subclasses, so sys.exit() inside a handler still exits.
+        try:
+            # for kktix.cc and kktix.com
+            if 'kktix.c' in url:
+                is_quit_bot = await nodriver_kktix_main(tab, url, config_dict)
+                if is_quit_bot:
+                    # 不自動暫停：讓多開實例可獨立運作
+                    # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
+                    is_quit_bot = False
 
-        tixcraft_family = False
-        if 'tixcraft.com' in url:
-            tixcraft_family = True
+            tixcraft_family = False
+            if 'tixcraft.com' in url:
+                tixcraft_family = True
 
-        if 'indievox.com' in url:
-            tixcraft_family = True
+            if 'indievox.com' in url:
+                tixcraft_family = True
 
-        if 'ticketmaster.' in url:
-            tixcraft_family = True
+            if 'ticketmaster.' in url:
+                tixcraft_family = True
 
-        if tixcraft_family:
-            is_quit_bot = await nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser)
-            if is_quit_bot:
-                # 不自動暫停：讓多開實例可獨立運作
-                # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
-                is_quit_bot = False
+            if tixcraft_family:
+                is_quit_bot = await nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser)
+                if is_quit_bot:
+                    # 不自動暫停：讓多開實例可獨立運作
+                    # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
+                    is_quit_bot = False
 
-        if 'famiticket.com' in url:
-            await nodriver_famiticket_main(tab, url, config_dict)
+            if 'famiticket.com' in url:
+                await nodriver_famiticket_main(tab, url, config_dict)
 
-        if 'ibon.com' in url:
-            await nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser)
+            if 'ibon.com' in url:
+                await nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser)
 
-        kham_family = False
-        if 'kham.com.tw' in url:
-            kham_family = True
+            kham_family = False
+            if 'kham.com.tw' in url:
+                kham_family = True
 
-        if is_ticket_com_tw_url(url):
-            kham_family = True
+            if is_ticket_com_tw_url(url):
+                kham_family = True
 
-        if 'tickets.udnfunlife.com' in url:
-            kham_family = True
+            if 'tickets.udnfunlife.com' in url:
+                kham_family = True
 
-        if kham_family:
-            tab = await nodriver_kham_main(tab, url, config_dict, ocr)
+            if kham_family:
+                tab = await nodriver_kham_main(tab, url, config_dict, ocr)
 
-        # https://ticketplus.com.tw/*
-        if 'ticketplus.com' in url and not ticketplus_purchase_done:
-            tp_status = await nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser)
+            # https://ticketplus.com.tw/*
+            if 'ticketplus.com' in url and not ticketplus_purchase_done:
+                tp_status = await nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser)
 
-            if isinstance(tp_status, dict):
-                if tp_status.get("purchase_completed", False):
-                    if not ticketplus_purchase_done:
-                        print("[SUCCESS] TicketPlus purchase completed")
-                        ticketplus_purchase_done = True
-                elif tp_status.get("is_ticket_assigned", False) and '/confirm/' in url.lower():
-                    if not ticketplus_purchase_done:
-                        print("[SUCCESS] TicketPlus on confirmation page, booking successful")
-                        ticketplus_purchase_done = True
+                if isinstance(tp_status, dict):
+                    if tp_status.get("purchase_completed", False):
+                        if not ticketplus_purchase_done:
+                            print("[SUCCESS] TicketPlus purchase completed")
+                            ticketplus_purchase_done = True
+                    elif tp_status.get("is_ticket_assigned", False) and '/confirm/' in url.lower():
+                        if not ticketplus_purchase_done:
+                            print("[SUCCESS] TicketPlus on confirmation page, booking successful")
+                            ticketplus_purchase_done = True
 
-        if 'urbtix.hk' in url:
-            #urbtix_main(driver, url, config_dict)
-            pass
+            if 'urbtix.hk' in url:
+                #urbtix_main(driver, url, config_dict)
+                pass
 
-        if 'cityline.com' in url:
-            tab = await nodriver_cityline_main(tab, url, config_dict)
+            if 'cityline.com' in url:
+                tab = await nodriver_cityline_main(tab, url, config_dict)
 
-        softix_family = False
-        if 'hkticketing.com' in url:
-            softix_family = True
-        if 'galaxymacau.com' in url:
-            softix_family = True
-        if 'ticketek.com' in url:
-            softix_family = True
-        if softix_family:
-            tab = await nodriver_hkticketing_main(tab, url, config_dict)
+            softix_family = False
+            if 'hkticketing.com' in url:
+                softix_family = True
+            if 'galaxymacau.com' in url:
+                softix_family = True
+            if 'ticketek.com' in url:
+                softix_family = True
+            if softix_family:
+                tab = await nodriver_hkticketing_main(tab, url, config_dict)
 
-        # FunOne Tickets
-        if 'tickets.funone.io' in url:
-            tab = await nodriver_funone_main(tab, url, config_dict)
+            # FunOne Tickets
+            if 'tickets.funone.io' in url:
+                tab = await nodriver_funone_main(tab, url, config_dict)
 
-        # FANSI GO
-        if 'go.fansi.me' in url:
-            tab = await nodriver_fansigo_main(tab, url, config_dict)
+            # FANSI GO
+            if 'go.fansi.me' in url:
+                tab = await nodriver_fansigo_main(tab, url, config_dict)
 
-        # FANSI GO Cognito login
-        if FANSIGO_COGNITO_DOMAIN in url:
-            await nodriver_fansigo_signin(tab, url, config_dict)
+            # FANSI GO Cognito login
+            if FANSIGO_COGNITO_DOMAIN in url:
+                await nodriver_fansigo_signin(tab, url, config_dict)
 
-        # for facebook
-        facebook_login_url = 'https://www.facebook.com/login.php?'
-        if url[:len(facebook_login_url)]==facebook_login_url:
-            await nodriver_facebook_main(tab, config_dict)
+            # for facebook
+            facebook_login_url = 'https://www.facebook.com/login.php?'
+            if url[:len(facebook_login_url)]==facebook_login_url:
+                await nodriver_facebook_main(tab, config_dict)
+        except Exception as exc:
+            dispatch_error = util.describe_exception(exc)
+            util.create_debug_logger(config_dict).error(
+                "[DISPATCH] platform handler failed, trying again on the next loop:", dispatch_error)
+            if dispatch_error != last_dispatch_error:
+                last_dispatch_error = dispatch_error
+                util.log_traceback_to_file("[ERROR] [DISPATCH] traceback of the failure above:")
+
 
 def run_ocr_self_test():
     """Load both OCR models and read one rendered image; 0 means OCR works.

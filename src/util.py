@@ -1487,6 +1487,12 @@ class OutputRouter:
         self._write(*self._prefix(), text)
         self._write_file(text)
 
+    @staticmethod
+    def _late_count(text, repeated, last_seen):
+        # Printed after the line stopped repeating, so say when that was:
+        # without it the count reads like a fresh occurrence.
+        return f"{text} (repeated {repeated} more times, last at {datetime.fromtimestamp(last_seen).strftime('%H:%M:%S')})"
+
     def _flush_stale(self, now, interval):
         # A line that stopped repeating still owes its count.
         for text in list(self._pending):
@@ -1496,13 +1502,13 @@ class OutputRouter:
             elif now - entry[2] >= interval:
                 self._pending.discard(text)
                 repeated, entry[1] = entry[1], 0
-                self._emit(f"{text} (repeated {repeated} more times)")
+                self._emit(self._late_count(text, repeated, entry[2]))
 
     def _forget_oldest(self):
         keep = sorted(self._seen.items(), key=lambda item: item[1][2])[len(self._seen) // 2:]
         dropped = set(self._seen) - {text for text, _ in keep}
         for text in dropped & self._pending:
-            self._emit(f"{text} (repeated {self._seen[text][1]} more times)")
+            self._emit(self._late_count(text, self._seen[text][1], self._seen[text][2]))
         self._pending -= dropped
         self._seen = dict(keep)
 
@@ -1575,13 +1581,18 @@ def flush_output_router():
         router.flush()
 
 
-def log_uncaught_exception():
-    """Copy the active traceback into the log file; the console gets it from Python itself."""
+def log_traceback_to_file(header):
+    """Write the traceback of the exception being handled to the log file only."""
     import builtins
     router = builtins.print
     if isinstance(router, OutputRouter):
-        router.flush()
-        router.write_file_only("[ERROR] uncaught exception, the program is stopping:\n" + traceback.format_exc())
+        router.write_file_only(header + "\n" + traceback.format_exc())
+
+
+def log_uncaught_exception():
+    """Copy the active traceback into the log file; the console gets it from Python itself."""
+    flush_output_router()
+    log_traceback_to_file("[ERROR] uncaught exception, the program is stopping:")
 
 
 def parse_keyword_string_to_array(keyword_string):
