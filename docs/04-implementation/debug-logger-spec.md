@@ -1,7 +1,9 @@
 # Debug Logger 統一規格書
 
-**文件說明**：定義 DebugLogger 的時間戳格式、類別架構與全專案遷移規則（v3.1）
-**最後更新**：2026-06-10
+**文件說明**：定義 DebugLogger 的時間戳格式、類別架構與全專案遷移規則（v3.2）
+**最後更新**：2026-10-08
+
+> v3.2 新增輸出等級、重複訊息合併與記錄檔，見[第 13 節](#13-v32-輸出等級重複合併與記錄檔)。第 3、10 節的程式碼是 v3.1 當時的樣子，現況以第 13 節為準。
 
 ---
 
@@ -803,10 +805,79 @@ Debug 輸出規範：
 | 項目 | 原因 |
 |------|------|
 | Python logging 模組整合 | 過度設計，目前 print + 重新導向足夠 |
-| Log level 分層（DEBUG/INFO/WARNING） | 目前只需 on/off，保持簡單 |
-| 記錄檔案輪轉 | 依賴外部 shell 重新導向，不在程式內處理 |
+| ~~Log level 分層（DEBUG/INFO/WARNING）~~ | v3.2 已加入 `warn()` / `error()`，見第 13 節 |
+| ~~記錄檔案輪轉~~ | v3.2 已改為程式內寫檔並保留 7 天，見第 13 節 |
 | 新增 `debug_logger.py` 獨立模組 | 不新增檔案，放 util.py 即可 |
 | `mcp_debug_enabled` 整合 | 獨立體系，不納入 DebugLogger |
+
+---
+
+## 13. [v3.2] 輸出等級、重複合併與記錄檔
+
+### 13.1 為什麼改
+
+v3.1 只有開和關：`debug.log()` 在 verbose 關閉時完全不輸出，而程式裡大量的 `except Exception: pass` 不論開關都不輸出。結果是程式寫錯（例如呼叫了不存在的函式）和頁面還沒載入完，在畫面上看起來一樣，都是「沒有反應」。另外主迴圈約每 50 ms 跑一輪，同一句訊息會重複上百行；輸出也只存在於視窗，關掉就沒了。
+
+### 13.2 DebugLogger 的三個等級
+
+| 方法 | 何時顯示 | 用途 |
+|------|---------|------|
+| `debug.log(*args)` | verbose 開啟時 | 流程細節（既有呼叫不需要改） |
+| `debug.warn(*args)` | 一律 | 使用者該知道、但程式還能繼續的狀況；自動加上 `[WARNING]` |
+| `debug.error(*args)` | 一律 | 這一步做不下去；自動加上 `[ERROR]` |
+| `debug.exception(tag, exc)` | 看例外種類 | 取代 `except Exception: pass` |
+
+`debug.exception()` 用 `util.is_program_error(exc)` 分類：
+
+- **程式錯誤，一律顯示**：`NameError`、`ImportError`、`SyntaxError`、`NotImplementedError`，以及訊息裡沒有 `NoneType` 的 `AttributeError`、`TypeError`。
+- **一般狀況，照 verbose 開關**：其餘全部，包含逾時、連線中斷、`KeyError`、`IndexError`，以及對 `None` 取屬性（元素還沒出現時的常見情形）。
+
+訊息由 `util.describe_exception(exc)` 產生，格式為 `型別: 訊息 (檔名:行號 in 函式)`，位置取的是呼叫堆疊中最靠近出錯點、且屬於本專案的那一層。
+
+```python
+try:
+    await tab.reload()
+except Exception as exc:
+    debug.exception("[REFRESH] page reload at target time failed:", exc)
+```
+
+### 13.3 OutputRouter：所有輸出的單一出口
+
+`nodriver_tixcraft.py` 的 `main()` 以 `util.install_output_router(config_dict, show_timestamp)` 取代原本的 `_prefixed_print`。`util.OutputRouter` 接手 `builtins.print`，每一行依序做：
+
+1. **遮蔽機密**：設定檔中 `accounts.*_password`、`tixcraft_sid`、`ibonqware`、`funone_session_cookie`、`fansigo_cookie`、`advanced.discord_webhook_url`、`advanced.telegram_bot_token` 的值（6 個字元以上），以及符合 Discord Webhook、Telegram Bot 網址格式的權杖，換成 `***`。
+2. **合併重複**：完全相同的一行在 `advanced.log_dedupe_seconds` 秒內只輸出一次，被合併的次數在下次輸出時補上 `(repeated N more times)`。分隔線與空白行不合併；帶 `end=`、`file=` 等參數的 `print()` 原樣放行。
+3. **加前綴**：`[HH:MM:SS]`（`show_timestamp` 啟用時）與 `[實例名稱]`，與 v3.0 相同。
+4. **寫檔**：`advanced.log_to_file` 啟用時，附加到 `<app_root>/logs/<實例>_<YYYYMMDD>.log`，每行帶完整日期時間；超過 7 天的檔案在第一次寫入時清掉；寫入失敗時警告一次後停止寫檔。
+
+兩個設定都是每次輸出時從 `config_dict` 讀取，所以會跟著設定檔即時套用。`show_timestamp` 維持啟動時讀取一次。
+
+### 13.4 主迴圈新增的輸出
+
+| 訊息 | 等級 | 時機 |
+|------|------|------|
+| `[ROUTE] TixCraft -> nodriver_tixcraft_main` | log | 網址改變，列出這個網址會交給哪些處理函式 |
+| `[ROUTE] no platform handler for this URL, ...` | log | 網址改變，但沒有任何平台會處理 |
+| `[WARNING] [ROUTE] homepage is not a supported ticketing site, ...` | warn | 啟動時，設定的網址不屬於任何支援的平台 |
+| `[ERROR] uncaught exception, the program is stopping:` + traceback | 只寫檔 | 例外一路沒被攔下、程式即將結束（視窗上的 traceback 由 Python 自己印出） |
+
+對照表是 `CONST_ROUTE_TABLE`，內容必須與 `main()` 結尾的 `if '...' in url` 判斷一致；新增平台時兩邊一起改。
+
+### 13.5 設定
+
+```json
+"advanced": {
+  "log_to_file": true,
+  "log_dedupe_seconds": 1
+}
+```
+
+兩者皆宣告於 `settings.py` 的 `get_default_config()`，沒有介面欄位。
+
+### 13.6 尚未處理
+
+- 各平台模組內既有的 `except Exception: pass` 與只在 verbose 顯示的例外，尚未改用 `debug.exception()`。
+- 訊息標籤尚未統一。
 
 ---
 
