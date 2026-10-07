@@ -34,7 +34,7 @@
 └─────────────────────────────────────────────────────────────┘
                              ↓
 ┌─────────────────────────────────────────────────────────────┐
-│ 3. 關鍵字優先匹配（Early Return Pattern）                   │
+│ 3. 關鍵字優先比對（Early Return Pattern）                   │
 │    ├─ 嘗試關鍵字 #1 → 成功？[是] → 立即停止 ✓              │
 │    ├─ 嘗試關鍵字 #2 → 成功？[是] → 立即停止 ✓              │
 │    ├─ 嘗試關鍵字 #3 → 成功？[是] → 立即停止 ✓              │
@@ -336,10 +336,10 @@ Vue data 路徑在正式版 Vue 未暴露 `__vue__` 時會回傳 `ready:false`�
 
 **舊邏輯問題**（已棄用）：
 ```python
-# ❌ 舊邏輯：掃描所有關鍵字，收集所有匹配，再選一個
+# ❌ 舊邏輯：掃描所有關鍵字，收集所有相符項，再選一個
 for keyword in ["10/03", "10/04", "10/05"]:
     if keyword matches:
-        matched_list.append(...)  # 可能同時匹配多個
+        matched_list.append(...)  # 可能同時比對到多個
 # 最後從 matched_list 選一個（無法保證優先級）
 ```
 
@@ -367,7 +367,7 @@ for keyword in ["10/03", "10/04", "10/05"]:
 ```python
 if matched_blocks is None or len(matched_blocks) == 0:
     if len(date_keyword) > 0:
-        # 有設定關鍵字，但都沒匹配 → 觸發條件回退
+        # 有設定關鍵字，但都沒比對到 → 觸發條件回退
 ```
 
 **行為**：
@@ -408,7 +408,7 @@ for doc in documents:
 ```
 
 **優勢**：
-- 一次性獲取整個 DOM 結構（包括所有 Shadow DOM）
+- 一次性取得整個 DOM 結構（包括所有 Shadow DOM）
 - 不需要逐層打開 Shadow Root
 - 支援 `closed` 模式的 Shadow DOM
 

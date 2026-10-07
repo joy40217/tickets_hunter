@@ -554,7 +554,7 @@ def filter_sold_out_dates(dates, config_dict):
     return dates
 
 def match_date_by_keyword(dates, keyword):
-    """只負責關鍵字匹配"""
+    """只負責關鍵字比對"""
     for date in dates:
         if keyword in date.text:
             return date
@@ -564,7 +564,7 @@ def match_date_by_keyword(dates, keyword):
 **範例 ❌ 不良**：
 ```python
 def get_and_filter_and_match_dates(driver, config_dict, keyword):
-    """混合了三個職責：取得、過濾、匹配"""
+    """混合了三個職責：取得、過濾、比對"""
     dates = driver.find_elements(By.CSS_SELECTOR, ".date-option")
     if config_dict["tixcraft"]["pass_date_is_sold_out"]:
         dates = [d for d in dates if "售完" not in d.text]
@@ -595,11 +595,11 @@ def tixcraft_date_auto_select(driver, url, config_dict):
     # Step 2: 過濾售完日期
     dates = filter_sold_out_dates(dates, config_dict)
 
-    # Step 3: 優先用關鍵字匹配
+    # Step 3: 優先用關鍵字比對
     keyword = config_dict["date_auto_select"]["date_keyword"]
     target = match_date_by_keyword(dates, keyword)
 
-    # Step 4: 若未匹配，使用 mode 回退
+    # Step 4: 若未比對到，使用 mode 回退
     if not target:
         mode = config_dict["date_auto_select"]["mode"]
         target = fallback_select_by_mode(dates, mode)
@@ -624,15 +624,15 @@ def tixcraft_date_auto_select(driver, url, config_dict):
 ```python
 def match_date_by_keyword(dates: list, keyword: str) -> element:
     """
-    根據關鍵字匹配日期
+    根據關鍵字比對日期
 
     Args:
         dates (list): WebElement 列表，包含所有日期元素
-        keyword (str): 要匹配的關鍵字，例如 "10/03"
+        keyword (str): 要比對的關鍵字，例如 "10/03"
 
     Returns:
-        WebElement: 匹配到的日期元素
-        None: 若未匹配到任何日期
+        WebElement: 比對到的日期元素
+        None: 若未比對到任何日期
 
     Raises:
         ValueError: 若 dates 為空列表

@@ -163,7 +163,7 @@ python nodriver_tixcraft.py --input settings.json --proxy_server 127.0.0.1:8080
 **除錯區域選擇（覆寫設定檔）**：
 ```bash
 cd tickets_hunter/src
-# 測試特定關鍵字匹配
+# 測試特定關鍵字比對
 python nodriver_tixcraft.py --input settings.json --area_keyword "搖滾區"
 
 # 測試不同選擇模式
@@ -283,10 +283,10 @@ powershell Get-Content .temp\test_output.txt -Tail 50
 #### 1. 日期選擇邏輯驗證
 
 ```bash
-# 查看完整日期選擇流程（關鍵字匹配 + 點擊）
+# 查看完整日期選擇流程（關鍵字比對 + 點擊）
 type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"[DATE SELECT]"
 
-# 只看匹配摘要
+# 只看比對摘要
 type .temp\test_output.txt | findstr /C:"Match Summary" /C:"Total dates matched"
 
 # 檢查 AND 邏輯執行情況
@@ -306,7 +306,7 @@ type .temp\test_output.txt | findstr /C:"AND logic" /C:"All AND keywords matched
 # 查看完整區域選擇流程
 type .temp\test_output.txt | findstr /C:"[AREA KEYWORD]"
 
-# 只看匹配摘要
+# 只看比對摘要
 type .temp\test_output.txt | findstr /C:"Total areas matched" /C:"Selected target index"
 ```
 
@@ -530,12 +530,12 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 測試完成後，使用此檢查清單快速驗證：
 
 ```markdown
-□ 日期匹配數量符合預期（`Total dates matched`）
-□ 區域匹配數量符合預期（`Total areas matched`）
-□ AND 邏輯正確執行（所有關鍵字都匹配）
+□ 日期相符數量符合預期（`Total dates matched`）
+□ 區域相符數量符合預期（`Total areas matched`）
+□ AND 邏輯正確執行（所有關鍵字都相符）
 □ 回退機制正確觸發（關鍵字失敗時使用 auto_select_mode）
 □ 點擊成功（`Successfully clicked`）
-□ 頁面跳轉（`URL changed` 或下一階段日誌出現）
+□ 頁面跳轉（`URL changed` 或下一階段的記錄出現）
 □ 座位數驗證正確（如適用）
 ```
 
@@ -732,7 +732,7 @@ type .temp\test2_output.txt | findstr /C:"Total dates matched"
 ### 測試結果自動分析
 
 ```bash
-# 建立測試報告（擷取關鍵日誌標籤）
+# 建立測試報告（擷取關鍵 log 標籤）
 powershell -Command "Get-Content .temp\test_output.txt | Select-String '\[DATE KEYWORD\]','\[AREA KEYWORD\]','Total.*matched','Successfully clicked' | Out-File .temp\test_summary.txt"
 
 # 查看摘要
@@ -769,7 +769,7 @@ goto loop
 
    **日期選擇測試**：
    ```bash
-   # 查看日期匹配摘要
+   # 查看日期比對摘要
    type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"Total dates matched"
 
    # 查看日期選擇執行
@@ -778,13 +778,13 @@ goto loop
 
    **區域選擇測試**：
    ```bash
-   # 查看區域匹配摘要
+   # 查看區域比對摘要
    type .temp\test_output.txt | findstr /C:"[AREA KEYWORD]" /C:"Total areas matched"
    ```
 
    **其他功能**：
    ```bash
-   # 根據測試功能查看對應的日誌標籤
+   # 根據測試功能查看對應的 log 標籤
    # 參考「測試邏輯驗證指南」區塊
    ```
 

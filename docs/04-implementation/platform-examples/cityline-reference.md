@@ -116,7 +116,7 @@ async def nodriver_cityline_press_buy_button(tab, config_dict):
     check_interval = 0.5
 
     for attempt in range(int(max_wait / check_interval)):
-        # 查找購票按鈕
+        # 尋找購票按鈕
         result = await tab.evaluate('''
             (function() {
                 // 多種按鈕選擇器
@@ -176,10 +176,10 @@ async def nodriver_cityline_check_login_modal(tab, config_dict):
 
     result = await tab.evaluate('''
         (function() {
-            // 查找登入模態對話框
+            // 尋找登入模態對話框
             const modal = document.querySelector('.login-modal, .modal-login, #loginModal');
             if (modal && modal.style.display !== 'none') {
-                // 查找登入按鈕（等待啟用）
+                // 尋找登入按鈕（等待啟用）
                 const loginBtn = modal.querySelector('button.login-btn, #loginBtn');
                 if (loginBtn && !loginBtn.disabled) {
                     return { hasModal: true, buttonEnabled: true };

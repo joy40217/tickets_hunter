@@ -728,7 +728,7 @@ keyword_matcher
 │   ├── fuzzy_match(text: str, keyword: str) -> float
 │   │   └── 計算相似度分數
 │   └── score_matches(matches: list) -> list
-│       └── 根據匹配度排序
+│       └── 根據相符度排序
 ├── apply_exclude_filter(items: list, exclude_keywords: str) -> list
 │   └── read_keyword_exclude(config_dict) -> list
 └── select_by_priority(items: list, priority_rules: dict) -> element
@@ -1039,14 +1039,14 @@ def tixcraft_date_auto_select(driver, url, config_dict):
 ```python
 def match_date_by_keyword(dates: list, config_dict: dict) -> element:
     """
-    根據關鍵字匹配日期
+    根據關鍵字比對日期
 
     Args:
         dates (list): 日期元素列表
         config_dict (dict): 設定字典
 
     Returns:
-        element: 匹配到的日期元素，若未匹配則返回 None
+        element: 比對到的日期元素，若未比對到則返回 None
     """
     keyword = config_dict["date_auto_select"]["date_keyword"]
     for date in dates:

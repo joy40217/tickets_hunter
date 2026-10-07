@@ -38,7 +38,7 @@
 2. 從 `config_dict` 讀取 Facebook 帳密
 3. 自動填入帳號（`#email`）與密碼（`#pass`）
 4. 按下 Enter 鍵送出登入表單
-5. 等待 2 秒後由 OAuth 回調返回原平台
+5. 等待 2 秒後由 OAuth 回呼返回原平台
 
 ---
 

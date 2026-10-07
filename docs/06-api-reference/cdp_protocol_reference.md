@@ -273,9 +273,9 @@ document = await tab.send(cdp.dom.get_document(
 **回傳：** `Node` 物件，包含整個 DOM 樹。
 
 **⚠️ 注意 CBOR Stack Overflow**：
-- 使用 `depth=-1` 會遞迴獲取整個 DOM 樹（可能 6000+ 節點）
+- 使用 `depth=-1` 會遞迴取得整個 DOM 樹（可能 6000+ 節點）
 - 在複雜頁面可能導致 `CBOR: stack limit exceeded` 錯誤
-- **建議**：使用 `depth=0` 只獲取根節點，配合 `perform_search()` 按需查詢
+- **建議**：使用 `depth=0` 只取得根節點，配合 `perform_search()` 按需查詢
 
 ##### 2. `perform_search` - 搜尋 Shadow DOM 元素（推薦優先） ⭐
 
@@ -288,7 +288,7 @@ search_id, result_count = await tab.send(cdp.dom.perform_search(
     include_user_agent_shadow_dom=True   # 穿透 Shadow DOM
 ))
 
-# 獲取搜尋結果（node IDs）
+# 取得搜尋結果（node IDs）
 node_ids = await tab.send(cdp.dom.get_search_results(
     search_id=search_id,
     from_index=0,
@@ -322,7 +322,7 @@ await tab.send(cdp.dom.discard_search_results(search_id=search_id))
 ```
 Pierce Method (perform_search):
   - 速度：2-5 秒
-  - 處理節點：1-10 個（只有匹配結果）
+  - 處理節點：1-10 個（只有相符的結果）
   - 記憶體：~5MB（按需查詢）
   - 第一次成功率：95%+
 
@@ -723,7 +723,7 @@ result = await tab.send(cdp.network.set_cookie(
     same_site='None'              # SameSite 屬性: 'Strict', 'Lax', 'None'
 ))
 
-# result.success = True 表示設置成功
+# result.success = True 表示設定成功
 ```
 
 **參數說明：**
@@ -755,7 +755,7 @@ cookie = cdp.network.CookieParam(
     secure=True
 )
 
-# 批次設置多個 Cookie（使用 ZenDriver API）
+# 批次設定多個 Cookie（使用 ZenDriver API）
 cookies = [cookie1, cookie2, cookie3]
 await driver.cookies.set_all(cookies)
 ```
@@ -802,7 +802,7 @@ await tab.send(cdp.network.clear_browser_cookies())
 
 ```python
 async def set_tixcraft_cookie(driver, tixcraft_sid):
-    """設置 TixCraft SID Cookie 實現自動登入"""
+    """設定 TixCraft SID Cookie 實現自動登入"""
     from zendriver import cdp
 
     try:
@@ -830,7 +830,7 @@ async def set_tixcraft_cookie(driver, tixcraft_sid):
             )
             cookies.append(new_cookie)
 
-        # 批次設置所有 Cookie
+        # 批次設定所有 Cookie
         await driver.cookies.set_all(cookies)
 
         print("TixCraft SID cookie set successfully")
@@ -845,7 +845,7 @@ async def set_tixcraft_cookie(driver, tixcraft_sid):
 
 ```python
 async def set_ibon_cookie(tab, ibonqware):
-    """設置 ibon Cookie"""
+    """設定 ibon Cookie"""
     from zendriver import cdp
 
     try:
@@ -1419,8 +1419,8 @@ await tab.send(cdp.input_.dispatch_key_event(
 ```python
 async def auto_login_tixcraft(driver, tixcraft_sid):
     """
-    設置 TixCraft SID Cookie 實現自動登入
-    步驟：取得現有 Cookie → 更新或新增 → 批次設置
+    設定 TixCraft SID Cookie 實現自動登入
+    步驟：取得現有 Cookie → 更新或新增 → 批次設定
     """
     from zendriver import cdp
 
@@ -1451,7 +1451,7 @@ async def auto_login_tixcraft(driver, tixcraft_sid):
             cookies.append(new_cookie)
             print("[COOKIE] Added new SID cookie")
 
-        # 步驟 4：批次設置所有 Cookie
+        # 步驟 4：批次設定所有 Cookie
         await driver.cookies.set_all(cookies)
 
         print("[COOKIE] TixCraft auto-login cookie set successfully")
@@ -1466,7 +1466,7 @@ async def auto_login_tixcraft(driver, tixcraft_sid):
 
 ```python
 async def set_ibon_cookie(tab, ibonqware):
-    """設置 ibon Cookie（使用 CDP 直接設置）"""
+    """設定 ibon Cookie（使用 CDP 直接設定）"""
     from zendriver import cdp
 
     try:

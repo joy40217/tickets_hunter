@@ -809,7 +809,7 @@ function uiText(key, extra = '') {
         'instance_alive': { 'zh-TW': '存活', en: 'Alive' },
         'instance_offline': { 'zh-TW': '離線', en: 'Offline' },
         'instance_paused': { 'zh-TW': '暫停', en: 'Paused' },
-        'instance_running': { 'zh-TW': '運行中', en: 'Running' },
+        'instance_running': { 'zh-TW': '執行中', en: 'Running' },
         'btn_pause': { 'zh-TW': '暫停', en: 'Pause' },
         'btn_resume': { 'zh-TW': '繼續', en: 'Resume' },
         'btn_stop': { 'zh-TW': '停止', en: 'Stop' },
@@ -989,7 +989,7 @@ function create_profile(name, homepage) {
 }
 
 function delete_profile(name) {
-    if (!window.confirm('刪除設定檔「' + name + '」？運行中的實例不會被停止，但設定將無法再熱更新。')) return;
+    if (!window.confirm('刪除設定檔「' + name + '」？執行中的實例不會被停止，但設定將無法再熱更新。')) return;
     $.ajax({
         url: '/profiles?profile=' + encodeURIComponent(name),
         method: 'DELETE'

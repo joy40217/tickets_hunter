@@ -113,7 +113,7 @@
 ├── nodriver_tixcraft_date_auto_select
 ├── nodriver_tixcraft_area_auto_select
 ├── nodriver_get_tixcraft_target_area
-├── nodriver_tixcraft_assign_ticket_number # ✅ (v1.3+ 支援 Indievox 票種關鍵字匹配)
+├── nodriver_tixcraft_assign_ticket_number # ✅ (v1.3+ 支援 Indievox 票種關鍵字比對)
 ├── nodriver_tixcraft_ticket_main
 ├── nodriver_tixcraft_ticket_main_agree
 ├── nodriver_tixcraft_verify
@@ -360,8 +360,8 @@ FunOne Tickets 主流程 (Feature 011)
 ├── nodriver_funone_check_login_status      # platforms/funone.py ✅ (登入狀態檢查)
 ├── nodriver_funone_verify_login            # platforms/funone.py ✅ (驗證登入+重新注入)
 ├── nodriver_funone_close_popup             # platforms/funone.py ✅ (關閉彈窗)
-├── nodriver_funone_date_auto_select        # platforms/funone.py ✅ (場次選擇+關鍵字匹配)
-├── nodriver_funone_area_auto_select        # platforms/funone.py ✅ (票種選擇+關鍵字匹配)
+├── nodriver_funone_date_auto_select        # platforms/funone.py ✅ (場次選擇+關鍵字比對)
+├── nodriver_funone_area_auto_select        # platforms/funone.py ✅ (票種選擇+關鍵字比對)
 ├── nodriver_funone_check_sold_out          # platforms/funone.py ✅ (售罄檢查)
 ├── nodriver_funone_click_refresh_button    # platforms/funone.py ✅ (刷新按鈕)
 ├── nodriver_funone_assign_ticket_number    # platforms/funone.py ✅ (張數設定)
@@ -459,13 +459,13 @@ Debug 輸出
 
 選擇模式與關鍵字處理
 ├── is_text_match_keyword                # ✅ 關鍵字比對核心
-├── get_matched_blocks_by_keyword        # ✅ 區域/日期關鍵字匹配
-├── get_matched_blocks_by_keyword_item_set # ✅ 關鍵字集合匹配
+├── get_matched_blocks_by_keyword        # ✅ 區域/日期關鍵字比對
+├── get_matched_blocks_by_keyword_item_set # ✅ 關鍵字集合比對
 ├── get_target_index_by_mode             # ✅ 選擇模式索引計算
-├── get_target_item_from_matched_list    # ✅ 從匹配列表取得目標項目
+├── get_target_item_from_matched_list    # ✅ 從相符列表取得目標項目
 ├── parse_keyword_string_to_array        # ✅ 統一 JSON 關鍵字解析
-├── is_row_match_keyword                 # ✅ 行匹配檢查
-└── reset_row_text_if_match_keyword_exclude # ✅ 排除關鍵字匹配檢查
+├── is_row_match_keyword                 # ✅ 行比對檢查
+└── reset_row_text_if_match_keyword_exclude # ✅ 排除關鍵字比對檢查
 
 字串處理
 ├── format_keyword_for_display
@@ -537,7 +537,7 @@ KKTIX 專用
 ├── kktix_get_registerStatus
 └── kktix_get_event_code
 
-Cloudflare 模板匹配
+Cloudflare 模板比對
 ├── get_cf_template_paths
 └── verify_cf_with_templates
 

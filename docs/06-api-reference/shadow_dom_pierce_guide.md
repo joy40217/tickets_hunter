@@ -49,7 +49,7 @@
 snapshot = await tab.send(cdp.dom_snapshot.capture_snapshot(
     computed_styles=[]
 ))
-# 處理 6000+ 節點的巨大數據結構...
+# 處理 6000+ 節點的巨大資料結構...
 ```
 
 **效能問題**：
@@ -126,7 +126,7 @@ cdp.dom.perform_search(
 **回傳值**：
 ```python
 (search_id, result_count)
-# search_id: 搜尋會話識別碼（用於後續獲取結果）
+# search_id: 搜尋會話識別碼（用於後續取得結果）
 # result_count: 找到的結果數量
 ```
 
@@ -139,7 +139,7 @@ search_id, result_count = await tab.send(cdp.dom.perform_search(
     include_user_agent_shadow_dom=True
 ))
 
-# Step 2: 獲取搜尋結果（node IDs）
+# Step 2: 取得搜尋結果（node IDs）
 node_ids = await tab.send(cdp.dom.get_search_results(
     search_id=search_id,
     from_index=0,
@@ -220,16 +220,16 @@ for attempt in range(max_attempts):
 - ✅ **適應網速**：快速網路 1.2 秒執行，慢速網路最多等 6.2 秒
 - ✅ **提升成功率**：從 20% → 95%+
 
-#### 階段 2：獲取文件根節點
+#### 階段 2：取得文件根節點
 
 ```python
-# 獲取文檔根節點（使用 depth=0 避免 CBOR 錯誤）
+# 取得文檔根節點（使用 depth=0 避免 CBOR 錯誤）
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 root_node_id = doc_result.node_id
 ```
 
 **技術要點**：
-- `depth=0`：只獲取根節點，避免 CBOR stack overflow
+- `depth=0`：只取得根節點，避免 CBOR stack overflow
 - `pierce=False`：不需要在此階段穿透（`perform_search` 已處理）
 
 #### 階段 3：搜尋購票按鈕
@@ -245,7 +245,7 @@ if result_count == 0:
     await tab.send(cdp.dom.discard_search_results(search_id=search_id))
     return False  # 觸發回退到 DOMSnapshot
 
-# 獲取搜尋結果（node IDs）
+# 取得搜尋結果（node IDs）
 button_node_ids = await tab.send(cdp.dom.get_search_results(
     search_id=search_id,
     from_index=0,
@@ -262,7 +262,7 @@ await tab.send(cdp.dom.discard_search_results(search_id=search_id))
 purchase_buttons = []
 
 for node_id in button_node_ids:
-    # 獲取節點詳細資訊
+    # 取得節點詳細資訊
     node_desc = await tab.send(cdp.dom.describe_node(node_id=node_id))
     node = node_desc if hasattr(node_desc, 'attributes') else node_desc.node
 
@@ -276,10 +276,10 @@ for node_id in button_node_ids:
     button_class = attrs.get('class', '')
     button_disabled = 'disabled' in attrs
 
-    # 向上遍歷父元素，查找包含日期的 .tr 容器
+    # 向上遍歷父元素，尋找包含日期的 .tr 容器
     date_context = ''
 
-    # 獲取按鈕的父元素（從父元素開始遍歷，不是按鈕本身）
+    # 取得按鈕的父元素（從父元素開始遍歷，不是按鈕本身）
     button_desc = await tab.send(cdp.dom.describe_node(node_id=node_id))
     button_node = button_desc if hasattr(button_desc, 'attributes') else button_desc.node
 
@@ -301,7 +301,7 @@ for node_id in button_node_ids:
 
                 parent_class = parent_attrs.get('class', '')
 
-                # 檢查是否為 .tr 容器（靈活匹配）
+                # 檢查是否為 .tr 容器（靈活比對）
                 is_tr_container = (
                     ' tr ' in f' {parent_class} ' or
                     parent_class.endswith(' tr') or
@@ -312,8 +312,8 @@ for node_id in button_node_ids:
                 if is_tr_container:
                     # 找到容器，提取 HTML 作為日期上下文
                     outer_html = await tab.send(cdp.dom.get_outer_html(node_id=current_node_id))
-                    # 使用 HTML 文本作為上下文，支援任意日期格式匹配
-                    # 例如：用戶輸入 "11/30" 可匹配 "2025/11/30"、"2025.11.30"、"2025-11-30"
+                    # 使用 HTML 文本作為上下文，支援任意日期格式比對
+                    # 例如：使用者輸入 "11/30" 可比對到 "2025/11/30"、"2025.11.30"、"2025-11-30"
                     date_context = outer_html[:200]  # 取前 200 字元
                     break
 
@@ -389,7 +389,7 @@ try:
     # 將元素捲動到可視範圍
     await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=target_button['node_id']))
 
-    # 獲取元素位置
+    # 取得元素位置
     box_model = await tab.send(cdp.dom.get_box_model(node_id=target_button['node_id']))
 
     # 計算點擊座標（元素中心）
@@ -423,17 +423,17 @@ except Exception as e:
 
 ### 1. 避免 CBOR Stack Overflow
 
-**問題**：`get_document(depth=-1, pierce=True)` 會遞迴獲取整個 DOM 樹，導致：
+**問題**：`get_document(depth=-1, pierce=True)` 會遞迴取得整個 DOM 樹，導致：
 ```
 Failed to convert response to JSON: CBOR: stack limit exceeded at position 237314
 ```
 
 **解決方案**：
 ```python
-# ❌ 錯誤：遞歸獲取整個樹
+# ❌ 錯誤：遞歸取得整個樹
 doc_result = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 
-# ✅ 正確：只獲取根節點
+# ✅ 正確：只取得根節點
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 ```
 
@@ -763,7 +763,7 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 
 ### Q3: 如何避免 CBOR Stack Overflow 錯誤？
 
-**A**: CBOR 錯誤發生在 `get_document()` 遞迴獲取整個 DOM 樹時。
+**A**: CBOR 錯誤發生在 `get_document()` 遞迴取得整個 DOM 樹時。
 
 **錯誤訊息**：
 ```
@@ -773,19 +773,19 @@ Failed to convert response to JSON: CBOR: stack limit exceeded at position 23731
 **解決方案**：
 
 ```python
-# ❌ 錯誤：遞歸獲取整個樹（depth=-1）
+# ❌ 錯誤：遞歸取得整個樹（depth=-1）
 doc_result = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 # 會導致 CBOR 錯誤，因為 DOM 樹太大（6000+ 節點）
 
-# ✅ 正確：只獲取根節點（depth=0）
+# ✅ 正確：只取得根節點（depth=0）
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 root_node_id = doc_result.node_id
 # 後續使用 perform_search() 搜尋目標元素，無需完整樹結構
 ```
 
 **原理**：
-- `depth=0`：只獲取根節點自身，不遞迴子節點
-- `depth=-1`：遞迴獲取所有子孫節點（會導致巨大資料量）
+- `depth=0`：只取得根節點自身，不遞迴子節點
+- `depth=-1`：遞迴取得所有子孫節點（會導致巨大資料量）
 - Pierce Method 使用搜尋，不需要完整的樹結構
 
 ---

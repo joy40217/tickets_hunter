@@ -207,7 +207,7 @@
 
 ### 快速找到平台文件
 
-1. **我要添加新平台** → 先讀 TixCraft 文件學習基本流程
+1. **我要新增平台** → 先讀 TixCraft 文件學習基本流程
 2. **我要修復特定平台的問題** → 尋找該平台的參考文件
 3. **我要了解平台差異** → 對比不同平台的實作參考
 4. **我要完整了解 12 階段** → 先讀 `docs/03-mechanisms/` 中的機制文件
@@ -225,7 +225,7 @@
 #### 有經驗的開發者
 ```
 1. docs/04-implementation/tixcraft-reference.md  <- 快速複習
-2. docs/02-development/structure.md              <- 查找現有函式
+2. docs/02-development/structure.md              <- 尋找現有函式
 3. docs/03-mechanisms/[related-stage].md         <- 根據需要查看機制文件
 ```
 
@@ -254,7 +254,7 @@
 A：檢視 TixCraft 參考文件了解基本結構，根據該平台的特性進行調整。
 
 **Q：不同平台的選擇器如何維護？**
-A：為每個平台創建獨立的選擇器配置文件，見各平台參考文件。
+A：為每個平台建立獨立的選擇器設定檔，見各平台參考文件。
 
 **Q：如何測試跨平台功能？**
 A：使用 `settings.json` 的 `webdriver_type` 與 URL 來測試不同平台。

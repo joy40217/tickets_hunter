@@ -168,7 +168,7 @@ async def nodriver_hkticketing_type02_check_traffic_overload(tab, config_dict=No
             const hasOverload = overloadKeywords.some(kw => bodyText.includes(kw));
 
             if (hasOverload) {
-                // 查找刷新按鈕
+                // 尋找刷新按鈕
                 const refreshBtn = document.querySelector('button.refresh, .btn-refresh, button[onclick*="refresh"]');
                 if (refreshBtn) {
                     refreshBtn.click();

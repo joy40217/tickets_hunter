@@ -215,8 +215,8 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     ZenDriver 版本日期自動選擇 (推薦使用)
 
     特色:
-        - 非同步查找元素，效能優異
-        - 支援 AND/OR 邏輯關鍵字匹配
+        - 非同步尋找元素，效能優異
+        - 支援 AND/OR 邏輯關鍵字比對
         - 自動過濾售罄日期
         - 支援多種日期格式
     """
@@ -228,7 +228,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     is_date_assigned = False
     matched_blocks = []
 
-    # 查找日期元素 (非同步)
+    # 尋找日期元素 (非同步)
     date_list = None
     try:
         # 多種選擇器策略
@@ -255,7 +255,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
         for date_row in date_list:
             date_text = ""
             try:
-                # 非同步獲取文本
+                # 非同步取得文本
                 date_text = await date_row.get_property("innerText")
                 if not date_text:
                     date_text = await date_row.get_property("textContent")
@@ -331,7 +331,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     is_date_assigned = False
     matched_blocks = []
 
-    # 查找日期元素
+    # 尋找日期元素
     date_list = None
     try:
         date_list = await tab.query_selector_all('div.date-item, .date-option, .performance-date')
@@ -426,7 +426,7 @@ async def nodriver_{platform}_ticket_agree(tab, config_dict):
 
     is_agree_success = False
 
-    # 查找同意條款選項
+    # 尋找同意條款選項
     selectors = [
         'input[type="checkbox"]',
         'input#agree',
@@ -478,7 +478,7 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
 
     if len(real_name) > 0 and len(id_number) > 0:
         try:
-            # 查找並填寫姓名
+            # 尋找並填寫姓名
             name_selectors = [
                 'input[name="real_name"]',
                 'input[name="name"]',
@@ -495,7 +495,7 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
                 except:
                     continue
 
-            # 查找並填寫身分證號
+            # 尋找並填寫身分證號
             id_selectors = [
                 'input[name="id_number"]',
                 'input[name="identity"]',
@@ -745,7 +745,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
     if not result.get('found', False):
         return False
 
-    # 4. 查找日期元素
+    # 4. 尋找日期元素
     date_list = None
     try:
         date_list = await tab.query_selector_all('.date-item, .date-option')
@@ -993,7 +993,7 @@ async def handle_cloudflare_verification(tab, config_dict):
         await tab.verify_cf()
         debug.log("Cloudflare 驗證處理完成")
     except AttributeError:
-        # 如果方法不存在，使用手動檢測
+        # 如果方法不存在，使用手動偵測
         try:
             current_url = tab.url
             page_content = await tab.get_content()

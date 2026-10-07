@@ -56,7 +56,7 @@ KKTIX 使用**問答式驗證碼**,而非傳統圖形驗證碼:
 **核心程式碼**（`nodriver_kktix_reg_captcha`, Line 1171-1330）:
 
 ```python
-# Step 1: 檢測問題元素
+# Step 1: 偵測問題元素
 elements_check = await tab.evaluate('''
     (function() {
         return {
@@ -302,13 +302,13 @@ async def kktix_purchase_flow_example():
 
     # Stage 5: 區域選擇 + 票數輸入（兩階段）
     await nodriver_kktix_assign_ticket_number(tab, config_dict)
-    # → Stage 1: 匹配票種（全票/VIP票）
+    # → Stage 1: 比對票種（全票/VIP票）
     # → Stage 2: 輸入票數到 input[type="text"]
 
     # Stage 7: 問答式驗證碼
     await nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsNewApp_div)
     # → 取得問題文字
-    # → 匹配答案（user_guess_string + auto_guess + fail_list）
+    # → 比對答案（user_guess_string + auto_guess + fail_list）
     # → 填寫答案（人類化延遲 + 重試）
 
     # Stage 9: 同意條款（自動處理）

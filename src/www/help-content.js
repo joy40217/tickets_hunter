@@ -27,13 +27,13 @@ const HELP_CONTENT = {
     title: '日期關鍵字',
     short: '指定要選擇的日期，用分號(;)分隔多組',
     detail: `
-      <p>設定想選取的場次日期，系統會依序比對並選擇第一個匹配的選項。</p>
+      <p>設定想選取的場次日期，系統會依序比對並選擇第一個相符的選項。</p>
       <table class="table table-sm table-bordered">
         <thead><tr><th>格式</th><th>範例</th><th>說明</th></tr></thead>
         <tbody>
-          <tr><td>單一關鍵字</td><td><code>9/11</code></td><td>包含「9/11」即匹配</td></tr>
-          <tr><td>分號 = OR</td><td><code>9/11;9/22;3/3</code></td><td>依序嘗試，第一個匹配就選取</td></tr>
-          <tr><td>空格 = AND</td><td><code>9/11 晚上;9/22 下午</code></td><td>同時包含兩個詞才匹配</td></tr>
+          <tr><td>單一關鍵字</td><td><code>9/11</code></td><td>包含「9/11」即相符</td></tr>
+          <tr><td>分號 = OR</td><td><code>9/11;9/22;3/3</code></td><td>依序嘗試，第一個相符就選取</td></tr>
+          <tr><td>空格 = AND</td><td><code>9/11 晚上;9/22 下午</code></td><td>同時包含兩個詞才相符</td></tr>
           <tr><td>完整日期</td><td><code>2025/12/25</code></td><td>精確比對年月日</td></tr>
           <tr><td>組合範例</td><td><code>2025/12/25 晚上;2025/12/26 下午</code></td><td>優先選 25 號晚上場</td></tr>
           <tr><td>留空</td><td>（空白）</td><td>依「日期排序方式」自動選擇</td></tr>
@@ -42,7 +42,7 @@ const HELP_CONTENT = {
     faq: [
       {
         q: '分號和空格分別是 OR 和 AND？',
-        a: '是的。<strong>分號（;）</strong>是 OR：依序嘗試每組，第一個匹配就選取。<strong>空格</strong>是 AND：同一組內的所有關鍵字必須同時出現才算匹配。'
+        a: '是的。<strong>分號（;）</strong>是 OR：依序嘗試每組，第一個相符就選取。<strong>空格</strong>是 AND：同一組內的所有關鍵字必須同時出現才算相符。'
       },
       {
         q: '留空會怎樣？',
@@ -56,13 +56,13 @@ const HELP_CONTENT = {
     title: '區域關鍵字',
     short: '指定要選擇的區域或票種，用分號(;)分隔多組',
     detail: `
-      <p>設定想選取的座位區域或票種，系統會依序比對並選擇第一個匹配的選項。</p>
+      <p>設定想選取的座位區域或票種，系統會依序比對並選擇第一個相符的選項。</p>
       <table class="table table-sm table-bordered">
         <thead><tr><th>格式</th><th>範例</th><th>說明</th></tr></thead>
         <tbody>
-          <tr><td>單一關鍵字</td><td><code>搖滾區</code></td><td>包含「搖滾區」即匹配</td></tr>
-          <tr><td>分號 = OR</td><td><code>搖滾區;VIP;前排</code></td><td>依序嘗試，第一個匹配就選取</td></tr>
-          <tr><td>空格 = AND</td><td><code>搖滾區 前排;VIP 中央</code></td><td>同時包含兩詞才匹配</td></tr>
+          <tr><td>單一關鍵字</td><td><code>搖滾區</code></td><td>包含「搖滾區」即相符</td></tr>
+          <tr><td>分號 = OR</td><td><code>搖滾區;VIP;前排</code></td><td>依序嘗試，第一個相符就選取</td></tr>
+          <tr><td>空格 = AND</td><td><code>搖滾區 前排;VIP 中央</code></td><td>同時包含兩詞才相符</td></tr>
           <tr><td>票種含逗號</td><td><code>2,680;1,980</code></td><td>票價中逗號是文字，不影響分隔</td></tr>
           <tr><td>留空</td><td>（空白）</td><td>依「區域排序方式」自動選擇</td></tr>
         </tbody>
@@ -70,7 +70,7 @@ const HELP_CONTENT = {
     faq: [
       {
         q: '票價中有逗號（如 2,680）會與分隔符衝突嗎？',
-        a: '不會。系統使用<strong>分號（;）</strong>作為多組關鍵字的分隔符，逗號（,）只是一般文字。輸入 <code>2,680;1,980</code> 完全正確，系統會嘗試匹配「2,680」或「1,980」。'
+        a: '不會。系統使用<strong>分號（;）</strong>作為多組關鍵字的分隔符，逗號（,）只是一般文字。輸入 <code>2,680;1,980</code> 完全正確，系統會嘗試比對「2,680」或「1,980」。'
       }
     ],
     link: 'https://github.com/bouob/tickets_hunter/blob/main/guide/settings-guide.md#區域關鍵字'
@@ -78,27 +78,27 @@ const HELP_CONTENT = {
 
   date_auto_fallback: {
     title: '日期自動遞補',
-    short: '關鍵字全未匹配時，是否自動選擇可用日期（預設：關閉）',
+    short: '關鍵字全都不相符時，是否自動選擇可用日期（預設：關閉）',
     detail: `
       <table class="table table-sm table-bordered mb-3">
         <thead><tr><th>狀態</th><th>行為</th></tr></thead>
         <tbody>
           <tr>
             <td><span class="badge bg-secondary">關閉（預設）</span></td>
-            <td>嚴格模式。若日期關鍵字全部未匹配，<strong>停止選擇</strong>並等待下一輪重試。</td>
+            <td>嚴格模式。若日期關鍵字全部不相符，<strong>停止選擇</strong>並等待下一輪重試。</td>
           </tr>
           <tr>
             <td><span class="badge bg-success">開啟</span></td>
-            <td>自動遞補。關鍵字未匹配時，依「日期排序方式」自動選擇可用的第一個日期。</td>
+            <td>自動遞補。關鍵字不相符時，依「日期排序方式」自動選擇可用的第一個日期。</td>
           </tr>
         </tbody>
       </table>
       <p><strong>使用建議：</strong>如果您確定要指定特定場次，請<strong>保持關閉</strong>，避免誤選不想要的場次。若您接受任意可用場次，可開啟此選項。</p>
-      <p class="text-warning-emphasis small mb-0"><strong>注意：</strong>開啟後，當所有關鍵字都未匹配時系統會自動選擇，可能選到您不想要的場次（如售完的場次重新開放時）。</p>`,
+      <p class="text-warning-emphasis small mb-0"><strong>注意：</strong>開啟後，當所有關鍵字都不相符時系統會自動選擇，可能選到您不想要的場次（如售完的場次重新開放時）。</p>`,
     faq: [
       {
         q: '為何預設關閉？',
-        a: '預設關閉是為了安全。搶票時若誤選錯誤場次，可能造成購票失敗或買到不需要的票。嚴格模式確保只有在明確匹配時才繼續。'
+        a: '預設關閉是為了安全。搶票時若誤選錯誤場次，可能造成購票失敗或買到不需要的票。嚴格模式確保只有在明確相符時才繼續。'
       },
       {
         q: '開啟後系統如何選擇日期？',
@@ -222,7 +222,7 @@ const HELP_CONTENT = {
       <p><strong>資料夾內需包含：</strong></p>
       <ul>
         <li><code>custom.onnx</code> — ONNX 格式模型</li>
-        <li><code>charsets.json</code> — 字符集定義</li>
+        <li><code>charsets.json</code> — 字元集定義</li>
       </ul>
       <p><strong>路徑範例：</strong><code>assets/ocr_model</code>（相對路徑）</p>
       <table class="table table-sm table-bordered">
@@ -643,7 +643,7 @@ const HELP_CONTENT = {
     faq: [
       {
         q: '設定了日期關鍵字後，排序方式還有作用嗎？',
-        a: '有。當關鍵字匹配到多個日期時，系統會依照排序方式決定選哪個。另外，開啟「日期自動遞補」時也會用到此設定。'
+        a: '有。當關鍵字比對到多個日期時，系統會依照排序方式決定選哪個。另外，開啟「日期自動遞補」時也會用到此設定。'
       }
     ],
     link: null
@@ -692,18 +692,18 @@ const HELP_CONTENT = {
 
   area_auto_fallback: {
     title: '區域自動遞補',
-    short: '關鍵字全未匹配時，是否自動選擇可用區域（預設：關閉）',
+    short: '關鍵字全都不相符時，是否自動選擇可用區域（預設：關閉）',
     detail: `
       <table class="table table-sm table-bordered mb-3">
         <thead><tr><th>狀態</th><th>行為</th></tr></thead>
         <tbody>
           <tr>
             <td><span class="badge bg-secondary">關閉（預設）</span></td>
-            <td>嚴格模式。若區域關鍵字全部未匹配，<strong>停止選擇</strong>並等待下一輪重試。</td>
+            <td>嚴格模式。若區域關鍵字全部不相符，<strong>停止選擇</strong>並等待下一輪重試。</td>
           </tr>
           <tr>
             <td><span class="badge bg-success">開啟</span></td>
-            <td>自動遞補。關鍵字未匹配時，依「區域排序方式」自動選擇可用的第一個區域。</td>
+            <td>自動遞補。關鍵字不相符時，依「區域排序方式」自動選擇可用的第一個區域。</td>
           </tr>
         </tbody>
       </table>
@@ -740,7 +740,7 @@ const HELP_CONTENT = {
           </tr>
         </tbody>
       </table>
-      <p class="mb-0 text-muted small">適合搶票後檢視日誌、分析各步驟耗時時使用。</p>`,
+      <p class="mb-0 text-muted small">適合搶票後檢視記錄、分析各步驟耗時時使用。</p>`,
     link: 'https://github.com/bouob/tickets_hunter/blob/main/guide/settings-guide.md#顯示時間戳記show_timestamp'
   },
 

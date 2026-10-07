@@ -116,10 +116,10 @@ await tab.get(url)                           # 導航到 URL
 await tab.reload()                           # 重新載入
 await tab.close()                            # 關閉分頁
 
-# 元素查找
-el = await tab.query_selector('selector')    # 查找單個元素
-els = await tab.query_selector_all('selector')  # 查找多個元素
-el = await tab.find('text', timeout=10)      # 依文字查找
+# 元素搜尋
+el = await tab.query_selector('selector')    # 尋找單個元素
+els = await tab.query_selector_all('selector')  # 尋找多個元素
+el = await tab.find('text', timeout=10)      # 依文字尋找
 
 # JS 執行
 result = await tab.evaluate('js_code')       # 執行 JavaScript
@@ -174,10 +174,10 @@ result = await tab.evaluate('document.title', return_by_value=False)
 await tab.back()                             # 上一頁
 await tab.forward()                          # 下一頁
 
-# 元素查找（新增）
-el = await tab.select('selector', timeout=10)        # 等待 + 查找
-els = await tab.select_all('selector', timeout=10)   # 等待 + 查找全部
-els = await tab.xpath('//button[@class="buy"]')      # XPath 查找
+# 元素搜尋（新增）
+el = await tab.select('selector', timeout=10)        # 等待 + 尋找
+els = await tab.select_all('selector', timeout=10)   # 等待 + 尋找全部
+els = await tab.xpath('//button[@class="buy"]')      # XPath 尋找
 
 # 截圖
 b64 = await tab.screenshot_b64()             # Base64 截圖

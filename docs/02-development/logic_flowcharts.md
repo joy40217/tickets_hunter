@@ -50,7 +50,7 @@
                                       │
                                       ▼
                          ┌────────────────────────────────────┐
-                         │ 4. 關鍵字匹配引擎                  │
+                         │ 4. 關鍵字比對引擎                  │
                          │    Input: date_keyword             │
                          │    例: "11/16" 或 ["週六", "晚上"] │
                          └────────┬───────────────────────────┘
@@ -71,8 +71,8 @@
                               └──────────┬────────────────────┘
                                          │
                         ┌────────────────┴────────────────┐
-                        │ 關鍵字匹配邏輯：                │
-                        │ - 字串匹配: keyword in text     │
+                        │ 關鍵字比對邏輯：                │
+                        │ - 字串比對: keyword in text     │
                         │ - OR 邏輯: ["A", "B"] 任一即可  │
                         │ - AND 邏輯: ["A", "B"] 全部需要 │
                         └───────┬─────────────────────────┘
@@ -146,7 +146,7 @@ async def auto_select_date(tab, config_dict):
         exclude_sold_out=pass_sold_out
     )
 
-    # Step 4: 關鍵字匹配
+    # Step 4: 關鍵字比對
     if date_keyword:
         matched_dates = match_dates_by_keyword(filtered_dates, date_keyword)
     else:
@@ -168,14 +168,14 @@ async def auto_select_date(tab, config_dict):
 ```python
 def match_dates_by_keyword(date_list, date_keyword):
     """
-    關鍵字匹配引擎
+    關鍵字比對引擎
 
     參數:
         date_list: 日期元素清單 [(element, text), ...]
         date_keyword: JSON 格式字串，例如 '"11/16"' 或 '["週六", "晚上"]'
 
     回傳:
-        matched_list: 匹配的日期元素清單
+        matched_list: 相符的日期元素清單
     """
     import json
     import re
@@ -220,10 +220,10 @@ def match_dates_by_keyword(date_list, date_keyword):
 ```python
 def select_target_from_list(matched_list, auto_select_mode):
     """
-    從匹配清單中選擇目標
+    從相符清單中選擇目標
 
     參數:
-        matched_list: 匹配的元素清單
+        matched_list: 相符的元素清單
         auto_select_mode: 選擇模式
             - "from top to bottom": 選第一個
             - "from bottom to top": 選最後一個
@@ -231,7 +231,7 @@ def select_target_from_list(matched_list, auto_select_mode):
             - "center": 選中間
 
     回傳:
-        target_element: 選中的目標元素，無匹配時回傳 None
+        target_element: 選中的目標元素，無相符項時回傳 None
     """
     if not matched_list or len(matched_list) == 0:
         return None
@@ -386,7 +386,7 @@ async def click_date_element(tab, target_element):
     └──────────┬───────────────────────┘
                │
   ┌────────────┴────────────┐
-  │ 所有關鍵字都匹配？      │
+  │ 所有關鍵字都相符？      │
   └───┬─────────────────┬───┘
       │NO               │YES
       │                 │
@@ -412,7 +412,7 @@ async def click_date_element(tab, target_element):
       │                   ▼
       │          ┌────────────────────────────────┐
       │          │ 如果模式是「from top to bottom」│
-      │          │ → 立即停止，使用第一個匹配     │
+      │          │ → 立即停止，使用第一個相符     │
       │          │ (其他模式繼續搜尋所有)         │
       │          └────────────────────────────────┘
       │
@@ -425,7 +425,7 @@ async def click_date_element(tab, target_element):
              └──────────┬───────────────────┘
                         │
           ┌─────────────┴─────────────┐
-          │ 有匹配結果？              │
+          │ 有相符結果？              │
           └───┬───────────────────┬───┘
               │YES                │NO
               │                   │
@@ -515,7 +515,7 @@ async def auto_select_area(tab, config_dict):
             config_dict
         )
 
-        # 如果有匹配，立即使用
+        # 如果有相符項，立即使用
         if matched_blocks and len(matched_blocks) > 0:
             target_area = select_target_from_list(matched_blocks, auto_select_mode)
             await click_area_element(target_area)
@@ -545,17 +545,17 @@ async def auto_select_area(tab, config_dict):
 ```python
 async def match_areas_by_keyword(zone_element, keyword_item, config_dict):
     """
-    區域關鍵字匹配引擎（支援 AND 邏輯）
+    區域關鍵字比對引擎（支援 AND 邏輯）
 
     參數:
         zone_element: 區域容器元素
         keyword_item: 單組關鍵字（空格分隔 = AND 邏輯）
-            - "305" → 匹配包含 "305" 的區域
+            - "305" → 比對到包含 "305" 的區域
             - "208 304" → 同時包含 "208" 和 "304" 的區域
         config_dict: 設定字典（用於座位數量檢查）
 
     回傳:
-        matched_blocks: 匹配的區域元素清單
+        matched_blocks: 相符的區域元素清單
     """
     # 查詢所有區域連結
     area_list = await zone_element.query_selector_all('a')
@@ -573,7 +573,7 @@ async def match_areas_by_keyword(zone_element, keyword_item, config_dict):
         # 正規化文字
         normalized_text = format_keyword_string(area_text)
 
-        # AND 邏輯匹配
+        # AND 邏輯比對
         if keyword_item:
             keyword_parts = keyword_item.split(' ')  # 空格分隔 = AND
 
@@ -594,7 +594,7 @@ async def match_areas_by_keyword(zone_element, keyword_item, config_dict):
             if not has_enough_seats(area_element, config_dict["ticket_number"]):
                 continue  # 座位不足，跳過
 
-        # 通過所有檢查，加入匹配清單
+        # 通過所有檢查，加入相符清單
         matched_blocks.append(area_element)
 
         # 如果是 "from top to bottom" 模式，立即停止
@@ -766,7 +766,7 @@ keywords = parse_fallback_keywords('"208 304";"305";"任意"')
 for keyword_item in keywords:
     matched = match_by_keyword(keyword_item)
     if matched:
-        # 找到匹配，立即使用
+        # 找到相符項，立即使用
         break
 else:
     # 所有關鍵字都失敗
@@ -780,10 +780,10 @@ else:
 ```python
 def print_match_summary(matched_count, total_count, keyword, show_debug=True):
     """
-    列印匹配結果摘要
+    列印比對結果摘要
 
     參數:
-        matched_count: 匹配數量
+        matched_count: 相符數量
         total_count: 總數量
         keyword: 使用的關鍵字
         show_debug: 是否顯示除錯訊息
@@ -849,16 +849,16 @@ print_match_summary(
    - 2025/11/15 (六) 19:00 丁噹...
    - 2025/11/16 (日) 17:00 丁噹...
 
-4. 關鍵字匹配
+4. 關鍵字比對
    Input: "11/16"
    [1/2] "2025/11/15 (六)..." → No match
    [2/2] "2025/11/16 (日)..." → Matched!
 
-   結果: 1 個匹配 (50% match rate)
+   結果: 1 個相符 (50% match rate)
 
 5. 選擇策略
    Mode: from top to bottom
-   Selected: #1/1 (唯一匹配項)
+   Selected: #1/1 (唯一相符項)
 
 6. 點擊方法
    嘗試順序:
@@ -896,7 +896,7 @@ print_match_summary(
      AND keywords: ["208", "304"]
      ✗ "208" in text → FAIL
      ✓ "304" in text → PASS
-     → AND logic failed (需要全部匹配)
+     → AND logic failed (需要全部相符)
 
    [10/15] 西304包廂 剩餘 4
      AND keywords: ["208", "304"]
@@ -1028,7 +1028,7 @@ print_match_summary(
 [1/15] 東302包廂 剩餘 8
   ✓ Keyword matched
   ✓ Seats check: 8 >= 4 → 通過
-  → 加入匹配清單
+  → 加入相符清單
 
 [2/15] 東303包廂 剩餘 2
   ✓ Keyword matched
@@ -1043,7 +1043,7 @@ print_match_summary(
 [4/15] 西308包廂 剩餘 11
   ✓ Keyword matched
   ✓ Seats check: 11 >= 4 → 通過
-  → 加入匹配清單
+  → 加入相符清單
 
 最終結果: 2 個可用區域（東302、西308）
 ```
@@ -1179,7 +1179,7 @@ config_dict["keyword_exclude"] = "身障;輪椅"
                │                        │
                │                        ▼
                │              ┌──────────────────────────────┐
-               │              │ 6. 檢查匹配結果              │
+               │              │ 6. 檢查比對結果              │
                │              └───┬──────────────────────────┘
                │                  │
                │     ┌────────────┴────────────┐
@@ -1253,13 +1253,13 @@ config_dict["keyword_exclude"] = "身障;輪椅"
                          ▼                         ▼
             ┌──────────────────────┐    ┌──────────────────────┐
             │ 使用全部區域         │    │ 4. 早期返回模式      │
-            │ (空關鍵字匹配所有)   │    │    (已存在邏輯)      │
-            └──────────┬───────────┘    │    第一個匹配就停止  │
+            │ (空關鍵字全部相符)   │    │    (已存在邏輯)      │
+            └──────────┬───────────┘    │    第一個相符就停止  │
                        │                └─────────┬────────────┘
                        │                          │
                        │                          ▼
                        │               ┌──────────────────────┐
-                       │               │ 5. 檢查匹配結果      │
+                       │               │ 5. 檢查比對結果      │
                        │               └───┬──────────────────┘
                        │                   │
                        │      ┌────────────┴────────────┐
@@ -1306,7 +1306,7 @@ config_dict["keyword_exclude"] = "身障;輪椅"
 #### 日期選擇 - 早期返回模式
 
 ```python
-# NEW: 早期返回模式 - 第一個匹配就停止
+# NEW: 早期返回模式 - 第一個相符就停止
 matched_blocks = []
 target_row_found = False
 
@@ -1331,7 +1331,7 @@ for keyword_index, keyword_item_set in enumerate(keyword_array):
             is_match = re.sub(r'\s+', ' ', keyword_item_set) in normalized_session_text
 
         if is_match:
-            # T006: 關鍵字匹配 - 立即選擇並停止
+            # T006: 關鍵字比對 - 立即選擇並停止
             matched_blocks = [formated_session_list[i]]
             target_row_found = True
             if show_debug_message:
@@ -1463,7 +1463,7 @@ if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and 
    ```json
    {
      "date_auto_fallback": true,   // 日期選擇較不重要，可自動選
-     "area_auto_fallback": false   // 區域（座位）很重要，必須嚴格匹配
+     "area_auto_fallback": false   // 區域（座位）很重要，必須嚴格比對
    }
    ```
 

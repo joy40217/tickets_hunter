@@ -135,7 +135,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict):
 
                             node_text = node_text_result.result.value
 
-                            # ========== Step 6: 過濾與匹配 ==========
+                            # ========== Step 6: 過濾與比對 ==========
                             # Apply keyword_exclude
                             if not util.reset_row_text_if_match_keyword_exclude(config_dict, node_text):
                                 formated_area_list.append(backend_node_id)
@@ -148,7 +148,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict):
                             if show_debug_message:
                                 debug.log(f"[IBON AREA] Error processing node: {exc}")
 
-    # ========== Step 7: 關鍵字匹配（Early Return Pattern）==========
+    # ========== Step 7: 關鍵字比對（Early Return Pattern）==========
     matched_blocks = []
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
 
@@ -480,7 +480,7 @@ async def ibon_purchase_flow_example():
         await nodriver_ibon_area_auto_select(tab, config_dict)
     # → DOMSnapshot 平坦化 Shadow DOM
     # → 搜尋 area-button 元素
-    # → Early Return Pattern 關鍵字匹配
+    # → Early Return Pattern 關鍵字比對
     # → CDP dispatchMouseEvent 點擊
 
     # Stage 7: OCR 驗證碼

@@ -510,7 +510,7 @@ kktix_dict = {}
 "played_sound_order"   # 階段 2
 ```
 
-#### 3. 添加除錯訊息（可選）
+#### 3. 加入除錯訊息（可選）
 
 ```python
 if click_ret:

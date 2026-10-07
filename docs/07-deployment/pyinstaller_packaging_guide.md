@@ -594,7 +594,7 @@ dir | findstr /I "onnxruntime"
 exe = EXE(
     # ...
     debug=True,  # 啟用除錯模式
-    console=True,  # 保留 console 查看日誌
+    console=True,  # 保留 console 查看記錄
 )
 ```
 

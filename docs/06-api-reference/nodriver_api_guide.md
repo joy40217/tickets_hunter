@@ -198,7 +198,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
         await tab.sleep(check_interval)
 
-    # 階段 2：獲取文檔根節點（depth=0 避免 CBOR 錯誤）
+    # 階段 2：取得文檔根節點（depth=0 避免 CBOR 錯誤）
     doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
     root_node_id = doc_result.node_id
 
@@ -212,7 +212,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
         await tab.send(cdp.dom.discard_search_results(search_id=search_id))
         return False  # 觸發回退到 DOMSnapshot
 
-    # 獲取搜尋結果（node IDs）
+    # 取得搜尋結果（node IDs）
     button_node_ids = await tab.send(cdp.dom.get_search_results(
         search_id=search_id,
         from_index=0,
@@ -226,7 +226,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     purchase_buttons = []
 
     for node_id in button_node_ids:
-        # 獲取節點詳細資訊
+        # 取得節點詳細資訊
         node_desc = await tab.send(cdp.dom.describe_node(node_id=node_id))
         node = node_desc if hasattr(node_desc, 'attributes') else node_desc.node
 
@@ -434,7 +434,7 @@ async def nodriver_ibon_get_captcha_image(tab, config_dict):
     await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=img_node_id))
     await asyncio.sleep(0.1)
 
-    # 步驟 4：獲取元素位置（box model）
+    # 步驟 4：取得元素位置（box model）
     box_model = await tab.send(cdp.dom.get_box_model(node_id=img_node_id))
 
     if box_model and hasattr(box_model, 'content'):
@@ -492,7 +492,7 @@ async def click_button_with_cdp(tab, backend_node_id):
     await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
     await asyncio.sleep(0.1)
 
-    # 步驟 3：獲取元素中心座標
+    # 步驟 3：取得元素中心座標
     box_model = await tab.send(cdp.dom.get_box_model(node_id=node_id))
     quad = box_model.content
     center_x = (quad[0] + quad[2] + quad[4] + quad[6]) / 4
@@ -530,7 +530,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer, config_dict):
     """
     驗證碼輸入 - 結合 CDP 定位和 NoDriver 輸入
     """
-    # 步驟 1：使用 NoDriver 原生方法查找輸入框
+    # 步驟 1：使用 NoDriver 原生方法尋找輸入框
     form_verifyCode = None
     try:
         form_verifyCode = await tab.query_selector('input[placeholder="驗證碼"]')
@@ -705,7 +705,7 @@ async def advanced_shadow_dom_traversal(tab, target_selector="button"):
     """使用 CDP DOM 原生方法穿透 Shadow DOM"""
     from nodriver import cdp
 
-    # 使用 pierce=True 獲取包含 Shadow DOM 的完整文檔樹
+    # 使用 pierce=True 取得包含 Shadow DOM 的完整文檔樹
     document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 
     async def find_elements_in_node(node, path=""):
@@ -757,7 +757,7 @@ async def advanced_shadow_dom_traversal(tab, target_selector="button"):
 
 ```python
 async def detect_shadow_root_types(tab):
-    """檢測頁面中的 Shadow Root 類型"""
+    """偵測頁面中的 Shadow Root 類型"""
     from nodriver import cdp
 
     document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
@@ -791,7 +791,7 @@ async def detect_shadow_root_types(tab):
 ```
 
 **Shadow Root 型別說明：**
-- **`USER_AGENT`**: 瀏覽器原生創建（如 `<input type="date">`）
+- **`USER_AGENT`**: 瀏覽器原生建立（如 `<input type="date">`）
 - **`OPEN`**: 開放式，JavaScript 可存取
 - **`CLOSED`**: 封閉式，JavaScript 無法存取
 
@@ -801,7 +801,7 @@ async def detect_shadow_root_types(tab):
 
 ```python
 async def capture_shadow_dom_snapshot(tab):
-    """使用 DOMSnapshot 獲取平坦化結構"""
+    """使用 DOMSnapshot 取得平坦化結構"""
     from nodriver import cdp
 
     # 捕獲完整頁面快照，自動平坦化 Shadow DOM
@@ -923,10 +923,10 @@ if elements_check and elements_check.get('hasQuestion'):
         write_question_to_file(question_text)
 
         # 3. 產生候選答案清單
-        # 優先使用用戶定義答案
+        # 優先採用使用者定義的答案
         answer_list = util.get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLINE_FILE)
 
-        # 若無用戶答案且啟用自動推測,則從問題推測答案
+        # 若無使用者答案且啟用自動推測,則從問題推測答案
         if len(answer_list) == 0 and config_dict["advanced"]["auto_guess_options"]:
             answer_list = util.get_answer_list_from_question_string(None, question_text)
 
@@ -1012,7 +1012,7 @@ if elements_check and elements_check.get('hasQuestion'):
 {
   "advanced": {
     "auto_guess_options": false,      // 啟用自動推測答案(預設關閉)
-    "user_guess_string": "",          // 用戶預定義答案(逗號分隔)
+    "user_guess_string": "",          // 使用者預定義答案(逗號分隔)
     "verbose": false                  // Debug 模式輸出
   }
 }

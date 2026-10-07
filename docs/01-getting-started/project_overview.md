@@ -179,7 +179,7 @@ tickets_hunter/
 │   ├── 04-implementation/        # 實作參考
 │   ├── 06-api-reference/         # API 參考
 │   └── 07-deployment/            # 部署指南
-├── CHANGELOG.md                  # 更新日誌
+├── CHANGELOG.md                  # 更新記錄
 └── requirement.txt               # 套件依賴
 ```
 

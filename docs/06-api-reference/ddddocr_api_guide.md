@@ -76,15 +76,15 @@ ocr.set_ranges(5)
 # 6: 大小寫英文 + 數字 (a-zA-Z0-9)
 ocr.set_ranges(6)
 
-# 7: 預設全部字符
+# 7: 預設全部字元
 ocr.set_ranges(7)
 ```
 
 ### 自訂字元集
 
 ```python
-# 自定義允許的字符
-ocr.set_ranges("0123456789ABCDEF")  # 只識別十六進位字符
+# 自定義允許的字元
+ocr.set_ranges("0123456789ABCDEF")  # 只識別十六進位字元
 ```
 
 ### **重要：set_ranges 正確用法**
@@ -104,7 +104,7 @@ ocr.set_ranges(0)  # 限定為純數字
 # 使用 probability 模式
 result = ocr.classification(image_bytes, probability=True)
 
-# 手動從 probability 結果提取字符
+# 手動從 probability 結果提取字元
 if isinstance(result, dict) and 'probability' in result and 'charsets' in result:
     filtered_result = ""
     for prob_list in result['probability']:
@@ -155,14 +155,14 @@ result = ocr.classification(image_bytes, png_fix=True)
 
 ### probability 參數
 
-獲取識別的機率資訊（用於分析識別信心度）：
+取得識別的機率資訊（用於分析識別信心度）：
 
 ```python
 # 返回完整機率分布
 prob_result = ocr.classification(image_bytes, probability=True)
 
 # 可根據機率選擇信心度最高的結果
-# prob_result 包含每個字符位置的機率分布
+# prob_result 包含每個字元位置的機率分布
 ```
 
 ## 進階功能
@@ -199,7 +199,7 @@ ocr = ddddocr.DdddOcr(
 ```
 src/assets/model/universal/
   ├── custom.onnx      # 通用 ONNX 模型（1.32MB，Backbone: svtr_tiny）
-  └── charsets.json    # 字符集（63 字元：blank + 0-9 + A-Z + a-z）
+  └── charsets.json    # 字元集（63 字元：blank + 0-9 + A-Z + a-z）
 ```
 
 **設定項目**：
@@ -359,7 +359,7 @@ if response.status_code == 200:
 
 **解決方案**:
 ```python
-# 排除容易混淆的字符
+# 排除容易混淆的字元
 # 例如：排除 O 和 0, I 和 1
 ocr.set_ranges("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
 ```

@@ -233,7 +233,7 @@ panel_headers = await tab.query_selector_all('.v-expansion-panel-header')
 for header in panel_headers:
     header_text = await header.text
 
-    # 關鍵字匹配
+    # 關鍵字比對
     if area_keyword in header_text:
         # 檢查是否已展開
         is_expanded = 'v-expansion-panel--active' in await header.get_attribute('class')

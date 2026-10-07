@@ -189,10 +189,10 @@ async def nodriver_kham_check_realname_dialog(tab, config_dict):
 
     result = await tab.evaluate('''
         (function() {
-            // 查找實名驗證對話框
+            // 尋找實名驗證對話框
             const dialog = document.querySelector('.modal-dialog, .popup-dialog');
             if (dialog) {
-                // 查找關閉按鈕
+                // 尋找關閉按鈕
                 const closeBtn = dialog.querySelector('.btn-close, .close, button[data-dismiss="modal"]');
                 if (closeBtn) {
                     closeBtn.click();
