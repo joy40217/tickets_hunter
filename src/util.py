@@ -1346,15 +1346,28 @@ class DebugLogger:
     def error(self, *args):
         self._always("[ERROR]", args)
 
-    def exception(self, tag, exc):
+    def exception(self, tag, exc=None):
         """Report a caught exception without deciding its level at the call site.
 
         A program error (see is_program_error) is always shown; anything else
         follows the verbose switch like log(). Use this instead of
-        `except Exception: pass`.
+        `except Exception: pass`. Inside an except block `exc` can be left
+        out: the exception being handled is used.
         """
-        message = f"{tag} {describe_exception(exc)}".strip()
-        if is_program_error(exc):
+        if exc is None:
+            exc = sys.exc_info()[1]
+        if exc is None:
+            self.log(tag)
+            return
+        try:
+            message = f"{tag} {describe_exception(exc)}".strip()
+            is_bug = is_program_error(exc)
+        except Exception:
+            # Reporting runs inside except blocks on the hot path; an exception
+            # whose own __str__ fails must not turn into a second failure there.
+            message = f"{tag} {type(exc).__name__}"
+            is_bug = True
+        if is_bug:
             self.error(message)
         else:
             self.log(message)
@@ -1363,6 +1376,19 @@ class DebugLogger:
 def create_debug_logger(config_dict=None, enabled=None):
     """Create DebugLogger instance."""
     return DebugLogger(config_dict, enabled)
+
+
+def create_process_debug_logger():
+    """DebugLogger for a function that is not handed config_dict.
+
+    Follows the verbose setting of the running bot, which it reads from the
+    installed OutputRouter; without a router only warn() / error() and program
+    errors are shown.
+    """
+    import builtins
+    router = builtins.print
+    config = router._config if isinstance(router, OutputRouter) else None
+    return DebugLogger(config if isinstance(config, dict) else None)
 
 
 CONST_LOG_DIR = "logs"
