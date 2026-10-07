@@ -136,7 +136,7 @@ async def nodriver_kktix_check_queue_page(tab, config_dict):
             is_queue_page = bool(result.get('isQueue', False))
             wait_text = result.get('waitText', '')
     except Exception:
-        pass
+        debug.exception("[KKTIX QUEUE] checking for the queue page failed:")
 
     if is_queue_page:
         current_time = time.time()
@@ -241,6 +241,7 @@ async def _get_kktix_login_error(tab):
     try:
         message = await tab.evaluate(CONST_KKTIX_LOGIN_ERROR_JS)
     except Exception:
+        util.create_process_debug_logger().exception("[KKTIX SIGNIN] reading the login error message failed:")
         return ''
     return message.strip() if isinstance(message, str) else ''
 
@@ -498,7 +499,7 @@ async def nodriver_kktix_redirect_to_signin_if_guest(tab, url, config_dict):
             "!!document.querySelector('li.not-signed-in:not(.hidden)')"
         ))
     except Exception:
-        pass
+        debug.exception("[KKTIX] checking whether the visitor is signed in failed:")
     if not is_guest:
         return False
 
@@ -1183,7 +1184,7 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
                         debug.log("[KKTIX DATE] Single-session page detected (no event-list, direct button found), skipping date select")
                         return False
             except Exception:
-                pass
+                debug.exception("[KKTIX DATE] looking for the session list failed:")
 
         if attempt < max_attempts - 1:
             await tab.sleep(check_interval)
@@ -1209,7 +1210,7 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
                     date_text = await date_elem.get_html()
                     date_text = util.remove_html_tags(date_text).strip()
             except:
-                pass
+                debug.exception("[KKTIX DATE] reading the date text of a session failed:")
 
             if not date_text:
                 try:
@@ -1219,7 +1220,7 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
                         date_text = await date_elem.get_html()
                         date_text = util.remove_html_tags(date_text).strip()
                 except:
-                    pass
+                    debug.exception("[KKTIX DATE] reading the date text of a session failed:")
 
             # Check if button exists
             button_elem = await session_item.query_selector('div.content > a.btn-point')
@@ -1364,8 +1365,10 @@ async def nodriver_kktix_events_press_next_button(tab, config_dict=None):
         result = util.parse_nodriver_result(result)
 
         if result and result.get('success'):
+            debug.log("[KKTIX] Clicked the buy button on the event page")
             return True
         else:
+            debug.log("[KKTIX] Buy button (.tickets > a.btn-point) not found on the event page")
             return False
 
     except Exception as exc:
@@ -1447,6 +1450,9 @@ async def nodriver_kktix_check_guest_modal(tab, config_dict, force_check=False):
                 # Wait for modal to close
                 await asyncio.sleep(random.uniform(0.3, 0.5))
                 is_modal_handled = True
+            else:
+                debug.log("[KKTIX GUEST MODAL] Guest modal not dismissed:",
+                          click_result.get('error', 'unknown') if isinstance(click_result, dict) else 'no result')
         else:
             if debug.enabled and _state and not _state.get("guest_modal_status_logged", False):
                 _state["guest_modal_status_logged"] = True
@@ -1727,7 +1733,7 @@ async def nodriver_kktix_wait_member_code_enabled(tab, config_dict, timeout=1.2)
             if is_enabled:
                 return True
         except Exception:
-            pass
+            debug.exception("[KKTIX MEMBER CODE] checking whether the member code field is enabled failed:")
         await asyncio.sleep(interval)
     debug.log(f"[KKTIX QUALIFICATION] member-code still disabled after {timeout}s, "
               "angular digest may be stalled")
@@ -1983,7 +1989,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                             debug.log(f"Processing completed, redirected to order page")
                             return True
                     except Exception:
-                        pass
+                        debug.exception("[KKTIX] reading the address after pressing next failed:")
 
                     # 如果還沒跳轉，可能還在處理，返回成功
                     return True
@@ -2008,7 +2014,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                             debug.log(f"Button click completed, redirected to order page")
                             return True
                     except Exception:
-                        pass
+                        debug.exception("[KKTIX] reading the address after pressing next failed:")
 
                     # 如果沒有跳轉，等待原有時間並返回成功
                     await asyncio.sleep(0.2)
@@ -2026,7 +2032,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                             debug.log(f"System processing but already redirected to order page, considered successful")
                             return True
                     except Exception:
-                        pass
+                        debug.exception("[KKTIX] reading the address after pressing next failed:")
 
                     # 如果是處理中狀態，等待較長時間再重試
                     if 'processing' in error_msg.lower():
@@ -2187,7 +2193,7 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
     try:
         registrationsNewApp_div = await tab.query_selector('#registrationsNewApp')
     except Exception as exc:
-        pass
+        debug.exception("[KKTIX] query for #registrationsNewApp failed:")
         #print("find input fail:", exc)
 
     # part 2: assign ticket number
@@ -2203,6 +2209,7 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
             try:
                 area_keyword_array = json.loads("["+ area_keyword +"]")
             except Exception as exc:
+                debug.exception("[KKTIX AREA] area keyword could not be parsed, continuing without it:")
                 area_keyword_array = []
 
             # default refresh
@@ -2214,6 +2221,7 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
 
                 if not is_dom_ready:
                     # page redirecting.
+                    debug.log("[KKTIX AREA] Page is not ready (redirecting), stopping the keyword loop")
                     break
 
                 # one of keywords not need to refresh, final is not refresh.
@@ -2320,7 +2328,7 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
                     try:
                         await tab.reload()
                     except Exception as exc:
-                        pass
+                        debug.exception("[KKTIX] page reload failed:")
 
     return fail_list, played_sound_ticket
 
@@ -2467,7 +2475,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
                         _state["last_homepage_redirect_time"] = current_time
                         await tab.get(homepage)
                     except Exception:
-                        pass
+                        debug.exception("[KKTIX] redirect to the homepage failed:")
 
         if '#/booking' in url:
             # Seat selection page (only some events have this)
@@ -2519,7 +2527,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
                                 is_dom_ready = True
             except Exception as exc:
                 #print(exc)
-                pass
+                debug.exception("[KKTIX] reading the page content failed:")
 
             if not is_dom_ready:
                 _state["fail_list"] = []
