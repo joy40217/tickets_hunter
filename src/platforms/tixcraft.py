@@ -250,8 +250,9 @@ async def nodriver_tixcraft_home_close_window(tab):
         if accept_all_cookies_btn:
             await accept_all_cookies_btn.click()
             _state['cookie_accepted'] = True
+            util.create_process_debug_logger().log("[TIXCRAFT] Clicked the accept-cookies button")
     except:
-        pass
+        util.create_process_debug_logger().exception("[TIXCRAFT] clicking the accept-cookies button failed:")
 
 async def nodriver_tixcraft_redirect(tab, url):
     ret = False
@@ -275,6 +276,7 @@ async def nodriver_tixcraft_redirect(tab, url):
             try:
                 has_buy_link = await tab.evaluate(js)
             except Exception:
+                util.create_process_debug_logger().exception("[TIXCRAFT] checking for the buy link failed:")
                 has_buy_link = False
             if not has_buy_link:
                 return ret
@@ -289,7 +291,7 @@ async def nodriver_tixcraft_redirect(tab, url):
                     pass  # timeout 沒關係，讓後續邏輯處理
                 ret = True
             except Exception as exec1:
-                pass
+                util.create_process_debug_logger().exception("[TIXCRAFT] opening the game list page failed:")
     return ret
 
 # ============================================
@@ -538,7 +540,7 @@ def get_ticketmaster_target_area(config_dict, area_keyword_item, zone_info):
             if "price" in zone_data and len(zone_data["price"]) > 0:
                 row_text += " " + zone_data["price"][0].get("ticketPrice", "")
         except:
-            pass
+            debug.exception("[TICKETMASTER ZONE] reading a zone entry failed:")
 
         if debug.enabled:
             # Show human-readable zone info instead of just zone_id
@@ -730,6 +732,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
             row_html = await row.get_html()
             row_text = util.remove_html_tags(row_html)
         except:
+            debug.exception("[TICKETMASTER DATE] reading a date row failed, stopping the scan:")
             break
 
         if not row_text:
@@ -767,6 +770,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
             row_text = util.remove_html_tags(row_html)
             formated_area_list_text.append(row_text)
         except:
+            debug.exception("[TICKETMASTER DATE] reading the text of a date row failed:")
             formated_area_list_text.append("")
 
     # T004-T008: Early return pattern (Feature 003)
@@ -879,7 +883,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                         if known_id:
                             known_target_ids.add(known_id)
                 except Exception:
-                    pass
+                    debug.exception("[TICKETMASTER DATE] listing the open tabs failed:")
 
                 await link_element.click()
                 is_date_clicked = True
@@ -895,7 +899,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                         await extra_tab.close()
                         debug.log("[TICKETMASTER DATE] Closed the tab opened by the click")
                     except Exception:
-                        pass
+                        debug.exception("[TICKETMASTER DATE] closing the tab opened by the click failed:")
                     await tab.sleep(0.2)
 
         except Exception as exc:
@@ -917,7 +921,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
             await tab.reload()
             await tab.sleep(0.3)
         except:
-            pass
+            debug.exception("[TICKETMASTER DATE] auto reload failed:")
 
     return is_date_clicked
 
@@ -1014,7 +1018,7 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
                     await tab.sleep(config_dict["advanced"]["auto_reload_page_interval"])
                 await tab.reload()
             except:
-                pass
+                debug.exception("[TICKETMASTER AREA] auto reload failed:")
         elif not area_keyword:
             # No keyword but no areas → likely a data parsing issue, don't reload
             debug.log("[TICKETMASTER AREA] No areas available (possible zone_info parsing issue)")
@@ -1035,6 +1039,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
     # Get ticket price list (area must already be selected by caller)
     table_select = await nodriver_ticketmaster_get_ticketPriceList(tab, config_dict)
     if not table_select:
+        debug.log("[TICKETMASTER TICKET] Ticket price list not found, cannot set the ticket number")
         return False
 
     # Find select element
@@ -1053,7 +1058,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
     try:
         await select_element.update()
     except:
-        pass
+        debug.exception("[TICKETMASTER TICKET] refreshing the ticket select element failed:")
 
     # Check if element is enabled
     try:
@@ -1088,7 +1093,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
                 }})();
             ''')
         except:
-            pass
+            debug.exception("[TICKETMASTER TICKET] reading the selected ticket number failed:")
 
     if current_value and current_value != "0" and current_value.isnumeric():
         # A leftover value from an earlier round (or from the site itself) must
@@ -1107,7 +1112,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
                     await auto_mode_button.click()
                     debug.log("[TICKETMASTER TICKET] Clicked #autoMode button")
             except:
-                pass
+                debug.exception("[TICKETMASTER TICKET] clicking #autoMode failed:")
             return True
         debug.log(f"[TICKETMASTER TICKET] Existing ticket number {current_value} "
                   f"does not satisfy target {ticket_number}, re-selecting")
@@ -1186,7 +1191,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
                     await auto_mode_button.click()
                     debug.log("[TICKETMASTER TICKET] Clicked #autoMode button")
             except:
-                pass
+                debug.exception("[TICKETMASTER TICKET] clicking #autoMode failed:")
             return True
         else:
             debug.log(f"[TICKETMASTER TICKET] Failed to set ticket number: {result.get('error') if result else 'no result'}")
@@ -1715,7 +1720,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         try:
             area_list = await tab.query_selector_all('#gameList > table > tbody > tr')
         except:
-            pass
+            debug.exception("[DATE SELECT] query for the #gameList rows failed:")
 
     # Language detection for coming soon
     is_coming_soon = False
@@ -1729,6 +1734,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         try:
             _state['html_lang'] = await tab.evaluate('document.documentElement.lang') or 'en-US'
         except:
+            debug.exception("[DATE SELECT] reading the page language failed, assuming en-US:")
             _state['html_lang'] = 'en-US'
     html_lang = _state['html_lang']
 
@@ -1747,7 +1753,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 "Array.from(document.querySelectorAll('#gameList > table > tbody > tr')).map(r => r.outerHTML)"
             )
         except:
-            pass
+            debug.exception("[DATE SELECT] reading all date rows in one call failed, reading them one by one:")
         for i, row in enumerate(area_list):
             try:
                 if all_row_htmls and i < len(all_row_htmls):
@@ -1756,6 +1762,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                     row_html = await row.get_html()
                 row_text = util.remove_html_tags(row_html)
             except:
+                debug.exception("[DATE SELECT] reading a date row failed, stopping the scan:")
                 break
 
             if row_text and not util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
@@ -1980,7 +1987,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         try:
             await tab.reload()
         except Exception:
-            pass
+            debug.exception("[DATE SELECT] page reload failed:")
 
     return is_date_clicked
 
@@ -2005,6 +2012,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
     try:
         el = await tab.query_selector('.zone')
     except:
+        debug.exception("[AREA SELECT] query for the .zone block failed:")
         return
 
     if not el:
@@ -2026,6 +2034,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         if area_text_cache:
             debug.log(f"[AREA KEYWORD] Batch pre-fetch: {len(area_text_cache)} areas cached")
     except:
+        debug.exception("[AREA SELECT] reading the area list failed:")
         area_list_cache = None
         area_text_cache = None
 
@@ -2109,18 +2118,19 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
                 selection_type = "fallback" if is_fallback_selection else "keyword match"
                 debug.log(f"[AREA SELECT] Selected area: {area_text} ({selection_type})")
             except:
-                pass  # If text extraction fails, skip logging
+                debug.exception("[AREA SELECT] reading the text of the selected area failed:")
 
         try:
             await target_area.click()
         except:
+            debug.exception("[AREA SELECT] click on the area failed, trying a script click:")
             try:
                 # Element.apply, not Element.evaluate: zendriver defines
                 # evaluate on Tab only and Element.__getattr__ returns None for
                 # unknown names, so .evaluate(...) is a TypeError.
                 await target_area.apply('(el) => el.click()')
             except:
-                pass
+                debug.exception("[AREA SELECT] script click on the area failed too:")
 
     # Auto refresh if needed (simple wait mode, consistent with TicketPlus/iBon/FamiTicket)
     if is_need_refresh and _is_page_reload_enabled(config_dict, debug, "AREA SELECT"):
@@ -2133,7 +2143,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         try:
             await tab.reload()
         except Exception:
-            pass
+            debug.exception("[AREA SELECT] page reload failed:")
 
 async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                                             area_list_cache=None, area_text_cache=None):
@@ -2264,7 +2274,7 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                     else:
                         debug.log(f"[AREA KEYWORD]   No seat count in '{font_text}', keeping this area")
             except:
-                pass
+                debug.exception("[AREA KEYWORD] reading an area row failed:")
 
         matched_blocks.append(row)
 
@@ -2356,9 +2366,13 @@ async def nodriver_ticket_number_select_fill(tab, select_obj, ticket_number, sel
         result = util.parse_nodriver_result(result)
         if isinstance(result, dict):
             is_ticket_number_assigned = result.get('success', False)
+            if not is_ticket_number_assigned:
+                # The page script says why; without this the caller only sees False.
+                util.create_process_debug_logger().log(
+                    f"[TICKET SELECT] Ticket number {ticket_number} not set: {result.get('error', 'no reason returned')}")
 
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[TICKET SELECT] setting the ticket number by script failed:")
 
     return is_ticket_number_assigned
 
@@ -2905,7 +2919,7 @@ async def nodriver_tixcraft_toast(tab, message):
             }})();
         ''')
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[TIXCRAFT] showing the status message on the page failed:")
 
 async def nodriver_get_yii_captcha_hash(tab):
     """Read Yii2 captcha hash1 from body data (stored after refresh).
@@ -3515,7 +3529,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
                     _state["last_homepage_redirect_time"] = current_time
                     await tab.get(homepage)
                 except Exception:
-                    pass
+                    debug.exception("[TIXCRAFT] redirect to the homepage failed:")
 
     # Ticketmaster embeds the date list (#gameList) directly in the detail page
     # and has no /activity/game/ URL at all, so the TixCraft detail->game
@@ -3612,7 +3626,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
                                     await sleep_with_pause_check(tab, reload_interval, config_dict)
                                 await tab.reload()
                             except Exception:
-                                pass
+                                debug.exception("[TIXCRAFT] auto reload failed:")
 
                 # phase == "done": no-op, wait for POST navigation to /ticket/ticket/
     else:
