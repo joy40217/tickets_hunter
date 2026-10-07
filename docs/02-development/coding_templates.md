@@ -279,7 +279,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 
                 # 關鍵字比對 (AND 邏輯)
                 if date_keyword_array:
-                    is_match_date = util.is_matched_by_keyword(date_text, date_keyword_array)
+                    is_match_date = util.is_text_match_keyword(date_keyword_array, date_text)
                     if is_match_date:
                         matched_blocks.append(date_row)
                 else:
@@ -356,7 +356,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
                 debug.log(f"date_text: {date_text}")
 
                 # 關鍵字比對
-                is_match_date = util.is_matched_by_keyword(date_text, date_keyword_array)
+                is_match_date = util.is_text_match_keyword(date_keyword_array, date_text)
                 if is_match_date:
                     matched_blocks.append(date_row)
 

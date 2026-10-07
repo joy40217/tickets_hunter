@@ -91,7 +91,7 @@
 #### 階段 3：頁面監控與重載
 - `auto_reload_page()` - 自動重載（通用）
 - `{platform}_close_popup_windows()` - 彈出視窗處理
-- 過熱保護、排隊/等候室偵測
+- 排隊/等候室偵測
 
 #### 階段 4：日期選擇
 - `{platform}_date_auto_select()` - 自動選擇日期

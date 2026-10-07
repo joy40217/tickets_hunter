@@ -79,10 +79,9 @@ PyInstaller 打包            PyInstaller 打包
 **輸出結構**：
 ```
 dist/
-├── tickets_hunter/                    # 統一目錄（3 個 exe 共用依賴）
+├── tickets_hunter/                    # 統一目錄（2 個 exe 共用依賴）
 │   ├── nodriver_tixcraft.exe         # ZenDriver 版本主程式
 │   ├── settings.exe                   # 網頁設定介面
-│   ├── config_launcher.exe            # 多設定檔管理器
 │   ├── _internal/                     # 共用依賴（Python runtime + 模組）
 │   │   ├── python310.dll
 │   │   ├── ddddocr/
@@ -101,9 +100,9 @@ dist/
 
 ### 🎯 設計理念
 
-1. **統一依賴目錄**：3 個 exe 共用 `_internal/`，減少總大小
+1. **統一依賴目錄**：2 個 exe 共用 `_internal/`，減少總大小
 2. **自動生成設定**：不打包 `settings.json`，由程式自動生成
-3. **自動下載驅動**：不打包 `chromedriver.exe`，由 `settings.exe` 自動下載
+3. **自動下載瀏覽器**：不打包 Chrome，電腦上找不到 Chrome 時由主程式自動下載 Chrome for Testing
 4. **資源分離**：靜態資源（webdriver, assets, www）與 Python 依賴分離
 
 ---
@@ -117,13 +116,12 @@ dist/
 **執行步驟**：
 1. **環境準備**：設定 Python 3.10.11 環境
 2. **安裝依賴**：安裝 `requirement.txt` + PyInstaller
-3. **打包 3 個 exe**：
+3. **打包 2 個 exe**：
    - `nodriver_tixcraft.exe`（NoDriver 版本，最大）
    - `settings.exe`（網頁設定介面）
-   - `config_launcher.exe`（多設定檔管理器）
 4. **整合統一目錄**：
-   - 複製 3 個 exe 到 `dist/tickets_hunter/`
-   - 合併 3 個 `_internal/` 目錄（共用依賴）
+   - 複製 2 個 exe 到 `dist/tickets_hunter/`
+   - 合併 2 個 `_internal/` 目錄（共用依賴）
    - 複製資源目錄（webdriver, assets, www）
    - 複製文件（README_Release.txt, CHANGELOG.md）
 5. **建立 ZIP**：壓縮統一目錄為 `tickets_hunter_v{VERSION}.zip`
@@ -157,7 +155,6 @@ jobs:
         run: |
           python -m PyInstaller build_scripts/nodriver_tixcraft.spec --clean --noconfirm
           python -m PyInstaller build_scripts/settings.spec --clean --noconfirm
-          python -m PyInstaller build_scripts/config_launcher.spec --clean --noconfirm
 
       - name: Create unified directory structure
         # 整合 4 個 exe 與 _internal/ 依賴
@@ -218,7 +215,7 @@ build_scripts\build_and_test.bat
 腳本會自動執行以下測試：
 
 **結構測試**（Test 1-10）：
-1. 檢查 3 個 exe 是否存在
+1. 檢查 2 個 exe 是否存在
 2. 檢查 `_internal/` 目錄是否存在
 3. 檢查 `python310.dll` 是否存在
 4. 檢查 `ddddocr` 模組是否存在
@@ -230,7 +227,7 @@ build_scripts\build_and_test.bat
 10. 檢查 ZIP 檔案是否生成
 
 **啟動測試**（Test 12-13）：
-12. 測試 `config_launcher.exe` 是否可啟動（3 秒自動關閉）
+12. （已不適用）原為 `config_launcher.exe` 的啟動測試，該執行檔已移除
 13. 測試 `settings.exe` 是否可啟動（3 秒自動關閉）
 
 ### 📄 測試報告
@@ -265,13 +262,12 @@ build_scripts\build_and_test.bat
 
 ### 📋 .spec 設定檔案
 
-Tickets Hunter 使用 **3 個獨立的 .spec 設定檔**，每個對應一個 exe：
+Tickets Hunter 使用 **2 個獨立的 .spec 設定檔**，每個對應一個 exe：
 
 | 設定檔 | 對應程式 | 說明 |
 |--------|---------|------|
 | `nodriver_tixcraft.spec` | `nodriver_tixcraft.exe` | ZenDriver 版本主程式（最大） |
 | `settings.spec` | `settings.exe` | 網頁設定介面 |
-| `config_launcher.spec` | `config_launcher.exe` | 多設定檔管理器 |
 
 ### 🔧 配置結構
 
@@ -437,7 +433,6 @@ excludes=[
 **Tickets Hunter 策略**：
 - ✅ `nodriver_tixcraft.exe` - 保留 console（檢視搶票記錄）
 - ✅ `settings.exe` - 保留 console（檢視伺服器記錄）
-- ❌ `config_launcher.exe` - 隱藏 console（GUI 程式）
 
 ### 🔍 常見問題
 

@@ -66,14 +66,9 @@ pip install -r requirement.txt
 
 ---
 
-## WebDriver 模式選擇
+## 瀏覽器驅動
 
-在設定介面的「瀏覽器設定」中選擇，或直接編輯 `settings.json` 的 `webdriver_type`：
-
-| 模式 | 值 | 說明 | 推薦度 |
-|------|-----|------|--------|
-| **ZenDriver** | `"nodriver"` | 最強反偵測，支援 12 個平台（後端為 zendriver，nodriver 的活躍 fork） | ⭐⭐⭐ 推薦 |
-| Chrome | `"chrome"` | 傳統模式，維護中 | ⭐ |
+搶票程式固定使用 zendriver（nodriver 的活躍 fork）驅動 Chrome，沒有其他模式可以選擇。`settings.json` 裡的 `webdriver_type` 是舊版留下的欄位，目前程式不會讀取。
 
 ### ZenDriver 支援平台（13 個完全支援）
 
@@ -115,9 +110,7 @@ python nodriver_tixcraft.py --input path/to/settings.json
 ## 除錯模式
 
 ### 詳細輸出（verbose）
-```bash
-python nodriver_tixcraft.py --verbose
-```
+在設定介面的「進階設定」開啟「輸出詳細除錯訊息」（對應 `settings.json` 的 `advanced.verbose`，預設已開啟）。這個功能沒有對應的命令列參數。
 
 ### 快速測試指令
 ```bash
@@ -133,21 +126,17 @@ timeout 30 python -u src/nodriver_tixcraft.py --input src/settings.json
 
 ## 多設定檔執行
 
-編輯 `src/config_launcher.json`：
-```json
-{
-  "profiles": [
-    "settings.json",
-    "settings_profile2.json"
-  ]
-}
-```
+每個設定檔對應一個獨立的搶票實例。
 
-執行：
+**圖形介面（推薦）**：在設定介面上方的「實例設定檔」列新增設定檔，各自按「搶票」啟動。
+
+**命令列**：
 ```bash
 cd tickets_hunter/src
-python config_launcher.py
+python nodriver_tixcraft.py --input settings_A.json
 ```
+
+運作機制見[多開實例](../03-mechanisms/17-multi-instance.md)。
 
 ---
 

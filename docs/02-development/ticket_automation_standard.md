@@ -84,7 +84,7 @@ main() while True:
 config_dict["advanced"]["headless"]            # 無頭模式
 config_dict["advanced"]["window_size"]         # 視窗大小
 config_dict["advanced"]["proxy_server_port"]   # 代理伺服器
-config_dict["advanced"]["homepage"]            # 起始頁
+config_dict["homepage"]                        # 起始頁（最上層設定鍵）
 config_dict["advanced"]["auto_reload_page_interval"]  # 自動刷新間隔
 ```
 
@@ -167,9 +167,7 @@ config_dict["accounts"]["funone_session_cookie"]       # Cookie（FunOne 專用�
 **設定來源**：
 ```python
 config_dict["advanced"]["auto_reload_page_interval"]    # 重載間隔（秒）
-config_dict["advanced"]["auto_reload_overheat_count"]   # 過熱計數閾值
-config_dict["advanced"]["auto_reload_overheat_cd"]      # 過熱冷卻時間（秒）
-config_dict["advanced"]["reset_browser_interval"]       # 重置瀏覽器間隔（分鐘）
+config_dict["advanced"]["reset_browser_interval"]       # 重置瀏覽器間隔（秒，尚未實作）
 config_dict["tixcraft"]["auto_reload_coming_soon_page"] # 是否重載即將開賣頁面
 ```
 
@@ -907,10 +905,8 @@ state_manager
 
 | 設定項目 | 設定路徑 | 型別 | 預設值 | 說明 |
 |---------|---------|------|--------|------|
-| auto_reload_page_interval | `config_dict["advanced"]["auto_reload_page_interval"]` | float | 3.0 | 自動重載間隔（秒） |
-| auto_reload_overheat_count | `config_dict["advanced"]["auto_reload_overheat_count"]` | int | 4 | 過熱計數門檻值 （**目前未接線**：settings.json 有值但無程式讀取）|
-| auto_reload_overheat_cd | `config_dict["advanced"]["auto_reload_overheat_cd"]` | float | 1.0 | 過熱冷卻時間（秒） （**目前未接線**：settings.json 有值但無程式讀取）|
-| reset_browser_interval | `config_dict["advanced"]["reset_browser_interval"]` | int | 0 | 重置瀏覽器間隔（分鐘，0=不重置） |
+| auto_reload_page_interval | `config_dict["advanced"]["auto_reload_page_interval"]` | float | 5 | 自動重載間隔（秒） |
+| reset_browser_interval | `config_dict["advanced"]["reset_browser_interval"]` | int | 0 | 重置瀏覽器間隔（秒，0=不重置；尚未實作） |
 
 #### 除錯設定
 
@@ -1151,7 +1147,7 @@ def select_item(items):
 | 登入功能 | 10 分 | 支援帳密或 Cookie 登入 |
 | 錯誤處理 | 5 分 | 有完整的 try-except 和錯誤記錄 |
 | 彈出視窗處理 | 5 分 | 能處理常見彈出視窗 |
-| 頁面重載 | 5 分 | 支援自動重載與過熱保護 |
+| 頁面重載 | 5 分 | 支援自動重載 |
 
 ### 評分等級
 

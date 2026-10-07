@@ -158,7 +158,7 @@ nodriver_tixcraft  ->  platforms/*  ->  nodriver_common  ->  util / settings
   要檢查它的回傳值，填值失敗就不要送出。
 - **`querySelector('A, B')` 回傳文件順序中第一個符合的元素**，不是「優先 A、其次 B」。
   需要優先順序就分兩次查詢。
-- **設定鍵可能被多個平台共用**，例如 `contact.credit_card_prefix` 同時被 ibon、TicketPlus、寬宏讀取。
+- **設定鍵可能被多個平台共用**，例如 `contact.credit_card_prefix` 同時被 ibon、TicketPlus 讀取。
   改動欄位長度、格式或語意之前，先搜尋所有讀取它的平台。
 - **自動辨識沒把握時就不要動作。** 無法確認彈窗或欄位的身分時，交還使用者手動處理，
   不要把帳號或卡號填進猜測的欄位。

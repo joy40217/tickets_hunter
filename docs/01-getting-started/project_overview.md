@@ -215,7 +215,6 @@ tickets_hunter/
 ### ✅ 允許存取
 - `*.py` - 所有 Python 程式檔案
 - `settings.json` - 主設定檔
-- `config_launcher.json` - 啟動器設定
 - `/www/**` - 網頁介面相關檔案
 - `/docs/**` - 文件目錄
 
