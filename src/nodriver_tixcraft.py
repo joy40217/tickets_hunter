@@ -69,6 +69,48 @@ ssl._create_default_https_context = ssl._create_unverified_context
 logging.basicConfig()
 logger = logging.getLogger('logger')
 
+# Which handler a URL is dispatched to, in dispatch order. Used only to name
+# the handler in the log; it mirrors the "if '...' in url" chain at the end of
+# main(), so update both when a platform is added. A URL can match more than
+# one row, exactly as it can in the dispatch chain.
+CONST_ROUTE_TABLE = (
+    (("kktix.c",), "KKTIX", "nodriver_kktix_main"),
+    (("tixcraft.com", "indievox.com", "ticketmaster."), "TixCraft", "nodriver_tixcraft_main"),
+    (("famiticket.com",), "FamiTicket", "nodriver_famiticket_main"),
+    (("ibon.com",), "ibon", "nodriver_ibon_main"),
+    (("kham.com.tw", "ticket.com.tw", "tickets.udnfunlife.com"), "KHAM", "nodriver_kham_main"),
+    (("ticketplus.com",), "TicketPlus", "nodriver_ticketplus_main"),
+    (("cityline.com",), "Cityline", "nodriver_cityline_main"),
+    (("hkticketing.com", "galaxymacau.com", "ticketek.com"), "HKTicketing", "nodriver_hkticketing_main"),
+    (("tickets.funone.io",), "FunOne", "nodriver_funone_main"),
+    (("go.fansi.me",), "FANSI GO", "nodriver_fansigo_main"),
+    ((FANSIGO_COGNITO_DOMAIN,), "FANSI GO sign-in", "nodriver_fansigo_signin"),
+)
+CONST_ROUTE_FACEBOOK_LOGIN_PREFIX = "https://www.facebook.com/login.php?"
+
+
+def describe_route(url):
+    """List the (platform, handler) pairs the main loop will call for this URL."""
+    routes = []
+    if not isinstance(url, str):
+        return routes
+    for patterns, platform_name, handler_name in CONST_ROUTE_TABLE:
+        if any(pattern in url for pattern in patterns):
+            routes.append((platform_name, handler_name))
+    if url.startswith(CONST_ROUTE_FACEBOOK_LOGIN_PREFIX):
+        routes.append(("Facebook", "nodriver_facebook_main"))
+    return routes
+
+
+def format_route(url):
+    """Text for the [ROUTE] log line that follows a URL change."""
+    routes = describe_route(url)
+    if not routes:
+        return "[ROUTE] no platform handler for this URL, waiting for a supported page"
+    return "[ROUTE] %s -> %s" % (
+        " + ".join(name for name, _ in routes),
+        ", ".join(handler for _, handler in routes))
+
 
 async def nodriver_goto_homepage(driver, config_dict):
     debug = util.create_debug_logger(config_dict)
@@ -597,8 +639,8 @@ async def check_refresh_datetime_gate(tab, config_dict, state):
         try:
             await tab.reload()
             print("[REFRESH] Target time reached, starting:", target_dt.strftime('%Y/%m/%d %H:%M:%S'))
-        except Exception:
-            pass
+        except Exception as exc:
+            util.create_debug_logger(config_dict).exception("[REFRESH] page reload at target time failed:", exc)
         return False
 
     # Before target time: gate is active
@@ -637,8 +679,8 @@ async def check_refresh_datetime_gate(tab, config_dict, state):
         try:
             await tab.reload()
             print("[REFRESH] Target time reached, starting:", target_dt.strftime('%Y/%m/%d %H:%M:%S'))
-        except Exception:
-            pass
+        except Exception as exc:
+            util.create_debug_logger(config_dict).exception("[REFRESH] page reload at target time failed:", exc)
         return False
 
     return True
@@ -675,7 +717,8 @@ async def reload_config(config_dict, last_mtime, config_filepath):
                         "tixcraft_soft_block_delay",
                         "idle_keyword", "resume_keyword", "idle_keyword_second", "resume_keyword_second",
                         "discord_webhook_url", "telegram_bot_token", "telegram_chat_id",
-                        "discount_code"
+                        "discount_code",
+                        "log_to_file", "log_dedupe_seconds"
                     ]
                     for field in adv_fields:
                         if field in new_config["advanced"]:
@@ -707,22 +750,19 @@ async def main(args):
 
     config_dict = get_config_dict(args)
 
-    # Global log prefix: override builtins.print to prepend an optional
-    # [HH:MM:SS] timestamp and an always-on [instance] tag. Multi-instance runs
-    # share one inherited stdout (-> one .temp/logs.txt), so the instance tag is
-    # what makes each line attributable. Single chokepoint: every print() and
-    # DebugLogger.log() flows through here.
+    # Single exit for all output: every print() and DebugLogger call goes
+    # through util.OutputRouter, which adds the optional [HH:MM:SS] timestamp
+    # and the always-on [instance] tag (multi-instance runs share one console),
+    # collapses lines repeated by the 50 ms main loop, masks configured secrets
+    # and mirrors everything to logs/<instance>_<date>.log.
     _show_timestamp = bool(config_dict and config_dict.get("advanced", {}).get("show_timestamp", False))
-    _instance_tag = f"[{util.get_instance_id()}]"
-    import builtins
-    _original_print = builtins.print
-    def _prefixed_print(*args_p, **kwargs_p):
-        prefix_parts = []
-        if _show_timestamp:
-            prefix_parts.append(datetime.now().strftime("[%H:%M:%S]"))
-        prefix_parts.append(_instance_tag)
-        _original_print(*prefix_parts, *args_p, **kwargs_p)
-    builtins.print = _prefixed_print
+    util.install_output_router(config_dict, _show_timestamp)
+
+    if config_dict:
+        homepage = config_dict.get("homepage", "")
+        if isinstance(homepage, str) and homepage.startswith("http") and not describe_route(homepage):
+            util.create_debug_logger(config_dict).warn(
+                "[ROUTE] homepage is not a supported ticketing site, nothing is automated until the browser reaches one:", homepage)
 
     driver = None
     tab = None
@@ -835,8 +875,8 @@ async def main(args):
             try:
                 with open(util.get_instance_state_path(heartbeat_filename), "w") as heartbeat_file:
                     heartbeat_file.write(str(int(heartbeat_now)))
-            except Exception:
-                pass
+            except Exception as exc:
+                util.create_debug_logger(config_dict).exception("[HEARTBEAT] cannot write heartbeat file:", exc)
 
         # pass if driver not loaded.
         if driver is None:
@@ -857,8 +897,8 @@ async def main(args):
             try:
                 await driver.stop()
                 driver = None
-            except Exception as e:
-                pass
+            except Exception as exc:
+                util.create_debug_logger(config_dict).exception("[QUIT] browser did not stop cleanly:", exc)
             # Remove this instance's stop + heartbeat files so the dashboard
             # shows offline on the next poll (no 30s heartbeat timeout wait).
             util.force_remove_file(util.get_instance_state_path(CONST_MAXBOT_INT28_QUIT_FILE))
@@ -896,6 +936,7 @@ async def main(args):
         if len(url) > 0 :
             if url != last_url:
                 print(url)
+                util.create_debug_logger(config_dict).log(format_route(url))
                 write_last_url_to_file(url)
                 cloudflare_checked = False
                 cloudflare_fail_count = 0
@@ -1155,7 +1196,14 @@ def cli():
     args = parser.parse_args()
     if args.self_test:
         sys.exit(run_ocr_self_test())
-    asyncio.run(main(args))
+    try:
+        asyncio.run(main(args))
+    except Exception:
+        # Python prints the traceback to the console; keep a copy in the log file.
+        util.log_uncaught_exception()
+        raise
+    finally:
+        util.flush_output_router()
 
 if __name__ == "__main__":
     cli()
