@@ -69,16 +69,26 @@ ssl._create_default_https_context = ssl._create_unverified_context
 logging.basicConfig()
 logger = logging.getLogger('logger')
 
+def is_ticket_com_tw_url(url):
+    """True for ticket.com.tw (年代售票).
+
+    "ticket.com.tw" is also how "famiticket.com.tw" ends, so a plain substring
+    test sends every FamiTicket page to the KHAM handler as well.
+    """
+    return isinstance(url, str) and 'ticket.com.tw' in url and 'famiticket.com.tw' not in url
+
+
 # Which handler a URL is dispatched to, in dispatch order. Used only to name
 # the handler in the log; it mirrors the "if '...' in url" chain at the end of
 # main(), so update both when a platform is added. A URL can match more than
-# one row, exactly as it can in the dispatch chain.
+# one row, exactly as it can in the dispatch chain. A pattern is either a
+# substring of the URL or a function that takes the URL.
 CONST_ROUTE_TABLE = (
     (("kktix.c",), "KKTIX", "nodriver_kktix_main"),
     (("tixcraft.com", "indievox.com", "ticketmaster."), "TixCraft", "nodriver_tixcraft_main"),
     (("famiticket.com",), "FamiTicket", "nodriver_famiticket_main"),
     (("ibon.com",), "ibon", "nodriver_ibon_main"),
-    (("kham.com.tw", "ticket.com.tw", "tickets.udnfunlife.com"), "KHAM", "nodriver_kham_main"),
+    (("kham.com.tw", is_ticket_com_tw_url, "tickets.udnfunlife.com"), "KHAM", "nodriver_kham_main"),
     (("ticketplus.com",), "TicketPlus", "nodriver_ticketplus_main"),
     (("cityline.com",), "Cityline", "nodriver_cityline_main"),
     (("hkticketing.com", "galaxymacau.com", "ticketek.com"), "HKTicketing", "nodriver_hkticketing_main"),
@@ -95,7 +105,7 @@ def describe_route(url):
     if not isinstance(url, str):
         return routes
     for patterns, platform_name, handler_name in CONST_ROUTE_TABLE:
-        if any(pattern in url for pattern in patterns):
+        if any(pattern(url) if callable(pattern) else pattern in url for pattern in patterns):
             routes.append((platform_name, handler_name))
     if url.startswith(CONST_ROUTE_FACEBOOK_LOGIN_PREFIX):
         routes.append(("Facebook", "nodriver_facebook_main"))
@@ -138,7 +148,7 @@ async def nodriver_goto_homepage(driver, config_dict):
         if len(config_dict["accounts"]["kham_account"])>0:
             homepage = CONST_KHAM_SIGN_IN_URL
 
-    if 'ticket.com.tw' in homepage:
+    if is_ticket_com_tw_url(homepage):
         if len(config_dict["accounts"]["ticket_account"])>0:
             homepage = CONST_TICKET_SIGN_IN_URL
 
@@ -1019,7 +1029,7 @@ async def main(args):
         if 'kham.com.tw' in url:
             kham_family = True
 
-        if 'ticket.com.tw' in url:
+        if is_ticket_com_tw_url(url):
             kham_family = True
 
         if 'tickets.udnfunlife.com' in url:
