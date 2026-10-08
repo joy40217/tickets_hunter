@@ -2296,21 +2296,28 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
                     # reset to play sound when ticket avaiable.
                     played_sound_ticket = False
 
+                    # 0 (or less) means "no automatic reload", as the settings
+                    # describe and as TixCraft already does (issue #396). It used
+                    # to reload on every pass of the 50 ms main loop.
                     reload_interval = config_dict["advanced"]["auto_reload_page_interval"]
+                    try:
+                        is_reload_enabled = reload_interval > 0
+                    except TypeError:
+                        is_reload_enabled = False
                     debug.log("[KKTIX AREA SELECT] No ticket selected"
                               + (f": {no_ticket_reason}" if no_ticket_reason else "")
-                              + (f"; reloading in {reload_interval}s" if reload_interval > 0 else "; reloading now"))
+                              + (f"; reloading in {reload_interval}s" if is_reload_enabled else "; auto reload is off"))
 
-                    if config_dict["advanced"]["auto_reload_page_interval"] > 0:
+                    if is_reload_enabled:
                         # The wait ends early on pause or stop, which the main loop then handles.
-                        if await wait_before_reload(config_dict["advanced"]["auto_reload_page_interval"], config_dict):
+                        if await wait_before_reload(reload_interval, config_dict):
                             debug.log("[KKTIX AREA SELECT] Reload cancelled: pause or stop requested")
                             return fail_list, played_sound_ticket
 
-                    try:
-                        await tab.reload()
-                    except Exception as exc:
-                        debug.exception("[KKTIX] page reload failed:")
+                        try:
+                            await tab.reload()
+                        except Exception as exc:
+                            debug.exception("[KKTIX] page reload failed:")
 
     return fail_list, played_sound_ticket
 
