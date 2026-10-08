@@ -6,13 +6,13 @@ import asyncio
 import json
 import random
 import time
-import traceback
 
 from zendriver import cdp
 
 import util
 from nodriver_common import (
     check_and_handle_pause,
+    wait_before_reload,
     evaluate_with_pause_check,
     play_sound_while_ordering,
     send_discord_notification,
@@ -483,9 +483,6 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
     pass_date_is_sold_out_enable = config_dict["tixcraft"]["pass_date_is_sold_out"]
     auto_reload_coming_soon_page_enable = config_dict["tixcraft"]["auto_reload_coming_soon_page"]
 
-    debug.log("date_auto_select_mode:", auto_select_mode)
-    debug.log("date_keyword:", date_keyword)
-
     area_list = None
     try:
         # TicketPlus 2026-05 revamp: a Vue sub-component wrapper div now sits between
@@ -505,8 +502,6 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
     is_vue_ready = True
 
     if area_list and len(area_list) > 0:
-        debug.log("date_list_count:", len(area_list))
-
         formated_area_list = []
         for row in area_list:
             row_text = ""
@@ -538,15 +533,11 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
                     for sold_out_item in sold_out_text_list:
                         if sold_out_item in row_text:
                             row_is_enabled = False
-                            debug.log(f"match sold out text: {sold_out_item}, skip this row.")
                             break
 
                 if row_is_enabled:
                     formated_area_list.append(row)
-
-        debug.log("formated_area_list count:", len(formated_area_list))
-    else:
-        debug.log("date date-time-position is None or empty")
+    # The outcome (opened session, or why none) is logged once further down.
 
     is_date_clicked = False
     if is_vue_ready and formated_area_list and len(formated_area_list) > 0:
@@ -796,28 +787,36 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
             parsed_result = util.parse_nodriver_result(click_result)
 
             if isinstance(parsed_result, dict) and parsed_result.get('success'):
-                debug.log(f"Date selection and click successful: {parsed_result.get('action', 'unknown')}")
-                debug.log(f"   Target text: {parsed_result.get('targetText', '')}")
+                debug.log(f"[TicketPlus DATE] Clicked the buy button of: {' '.join(str(parsed_result.get('targetText', '')).split())[:80]}")
                 is_date_clicked = True
             else:
-                debug.log(f"Date selection and click failed: {parsed_result.get('error', 'unknown') if isinstance(parsed_result, dict) else str(parsed_result)}")
+                debug.log(f"[TicketPlus DATE] Date not selected: {parsed_result.get('error', 'unknown') if isinstance(parsed_result, dict) else str(parsed_result)}")
 
         except Exception as exc:
             debug.log("JavaScript date selection click failed:", exc)
 
     if not is_date_clicked:
+        will_reload = auto_reload_coming_soon_page_enable and is_vue_ready and (not formated_area_list or len(formated_area_list) == 0)
         if debug.enabled:
+            reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
             if not is_vue_ready:
-                debug.log("[TicketPlus DATE] Vue.js not ready, waiting for page to load...")
-            elif not formated_area_list or len(formated_area_list) == 0:
-                debug.log("[TicketPlus DATE] No available tickets (all sold out), waiting for refresh...")
+                debug.log("[TicketPlus DATE] Page still loading (Vue not ready), checking again")
+            elif not area_list:
+                debug.log("[TicketPlus DATE] No date list on the page yet"
+                          + (f"; reloading in {reload_interval if reload_interval > 0 else 1}s" if will_reload else ""))
+            elif not formated_area_list:
+                debug.log(f"[TicketPlus DATE] No date selected: none of the {len(area_list)} dates can be bought "
+                          "(sold out, excluded by keyword_exclude, or no buy button)"
+                          + (f"; reloading in {reload_interval if reload_interval > 0 else 1}s" if will_reload else ""))
 
-        if auto_reload_coming_soon_page_enable and is_vue_ready and (not formated_area_list or len(formated_area_list) == 0):
+        if will_reload:
             try:
                 reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
                 if reload_interval > 0:
-                    debug.log(f"[TicketPlus DATE] Waiting {reload_interval}s before auto-reload...")
-                    await asyncio.sleep(reload_interval)
+                    # The wait ends early on pause or stop, which the main loop then handles.
+                    if await wait_before_reload(reload_interval, config_dict):
+                        debug.log("[TicketPlus DATE] Reload cancelled: pause or stop requested")
+                        return is_date_clicked
                 else:
                     await asyncio.sleep(1.0)
 
@@ -840,7 +839,6 @@ async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
     ticket_number = config_dict["ticket_number"]
     keyword_exclude = config_dict.get("keyword_exclude", "")
 
-    debug.log(f"Unified selector started - keyword: {area_keyword}, tickets: {ticket_number}")
 
     is_selected = False
 
@@ -1136,34 +1134,31 @@ async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
                     await asyncio.sleep(0.2)
 
             if debug.enabled:
+                how = f"keyword '{area_keyword}' matched" if area_keyword else "no area keyword"
                 if is_selected:
                     selected_type = result.get('type', '')
                     selected_name = result.get('selected', '')
-                    debug.log(f"Selection successful - type: {selected_type}, item: {selected_name}")
+                    debug.log(f"[TicketPlus AREA] Selected {selected_type}: {selected_name} ({how}, {ticket_number} ticket(s))")
                 elif result.get('strict_mode'):
                     kw = result.get('attempted_keyword') or area_keyword
                     if result.get('keyword_in_sold_out'):
-                        debug.log(f"[STRICT] Target area '{kw}' is currently sold out (remaining 0); strict mode keeps refreshing for returns.")
+                        debug.log(f"[STRICT] Target area '{kw}' is currently sold out (remaining 0); strict mode keeps refreshing for returns "
+                                  "(area_auto_fallback in Advanced Settings would pick another area)")
                     else:
-                        debug.log(f"[STRICT] No purchasable area matches '{kw}'; strict mode keeps refreshing.")
-                    debug.log("[STRICT] To auto-fallback to other available areas, enable: Advanced Settings -> area_auto_fallback")
+                        debug.log(f"[STRICT] No purchasable area matches '{kw}'; strict mode keeps refreshing "
+                                  "(area_auto_fallback in Advanced Settings would pick another area)")
                 else:
-                    debug.log(f"Selection failed: {result.get('message', 'unknown error')}")
+                    debug.log(f"[TicketPlus AREA] Not selected for '{area_keyword}': {result.get('message', 'unknown error')}")
         else:
-            debug.log(f"Unified selector returned invalid result: {result}")
+            debug.log(f"[TicketPlus AREA] Unified selector returned an invalid result: {result}")
             is_selected = False
 
-    except Exception as exc:
-        if debug.enabled:
-            debug.log(f"Unified selector exception error: {exc}")
-            debug.log(f"Exception type: {type(exc).__name__}")
-            debug.log(f"Traceback: {traceback.format_exc()}")
+    except Exception:
+        debug.exception("[TicketPlus AREA] unified selector failed:")
         is_selected = False
 
     if not is_selected:
         try:
-            debug.log("Checking page status to decide whether to continue...")
-
             page_status = await tab.evaluate('''
                 (function() {
                     const ticketCounts = document.querySelectorAll('.count-button div');
@@ -1190,10 +1185,8 @@ async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
 
             status = util.parse_nodriver_result(page_status)
             if isinstance(status, dict):
-                debug.log(f"[STATUS] Page state: Has tickets={status.get('hasTickets', False)}, Button enabled={status.get('buttonEnabled', False)}")
-
                 if status.get('canContinue', False):
-                    debug.log("Page status is good, considered selection successful")
+                    debug.log("[STATUS] Tickets already counted and the next button is enabled, treating the selection as done")
                     is_selected = True
 
         except Exception as backup_exc:
@@ -1685,8 +1678,6 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
         debug.log("Ticket selection completed, skipping duplicate execution")
         return
 
-    debug.log("=== TicketPlus Auto Layout Detection Started ===")
-
     if await sleep_with_pause_check(tab, 0.05, config_dict):
         debug.log("Paused during page wait")
         return
@@ -1699,17 +1690,13 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
 
     current_layout_style = layout_info.get('style', 0) if isinstance(layout_info, dict) else 0
 
-    if debug.enabled:
-        layout_names = {1: "Expansion panel (Page4)", 2: "Seat selection (Page2)", 3: "Simplified (Page1/Page3)"}
-        button_status = "Enabled" if layout_info.get('button_enabled', False) else "Disabled"
-        debug.log(f"Detected layout style: {current_layout_style} - {layout_names.get(current_layout_style, 'Unknown')}")
-        debug.log(f"Layout detection details: Button found={layout_info.get('found', False)}, Button status={button_status}")
-        if layout_info.get('debug_info'):
-            debug.log(f"Layout detection debug: {layout_info.get('debug_info')}")
-
     is_button_enabled = await nodriver_ticketplus_check_next_button(tab)
 
-    debug.log(f"Next button status: {'Enabled' if is_button_enabled else 'Disabled'}")
+    if debug.enabled:
+        layout_names = {1: "Expansion panel (Page4)", 2: "Seat selection (Page2)", 3: "Simplified (Page1/Page3)"}
+        detail = f", {layout_info.get('debug_info')}" if isinstance(layout_info, dict) and layout_info.get('debug_info') else ""
+        debug.log(f"[TicketPlus] Layout {current_layout_style} ({layout_names.get(current_layout_style, 'Unknown')}), "
+                  f"next button {'enabled' if is_button_enabled else 'disabled'}{detail}")
 
     is_price_assign_by_bot = False
 
@@ -1717,33 +1704,20 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
 
     keyword_array = util.parse_keyword_string_to_array(area_keyword_raw)
 
-    debug.log(f"[TicketPlus] Parsed keywords: {keyword_array}")
-    debug.log(f"[TicketPlus] Total keyword groups: {len(keyword_array)}")
-
     need_select_ticket = True
-
-    debug.log(f"Ticket selection is always required (TicketPlus quirk)")
 
     is_price_assign_by_bot = False
     keyword_matched = False
 
     if len(keyword_array) > 0:
+        # Each attempt logs its own outcome (selected, or why not).
         for keyword_index, area_keyword_item in enumerate(keyword_array):
-            debug.log(f"[TicketPlus AREA KEYWORD] Trying keyword #{keyword_index + 1}/{len(keyword_array)}: '{area_keyword_item}'")
-
             is_price_assign_by_bot = await nodriver_ticketplus_unified_select(tab, config_dict, area_keyword_item)
 
             if is_price_assign_by_bot:
                 keyword_matched = True
-                debug.log(f"[TicketPlus AREA KEYWORD] Keyword #{keyword_index + 1} matched: '{area_keyword_item}' [OK]")
                 break
-
-            debug.log(f"[TicketPlus AREA KEYWORD] Keyword #{keyword_index + 1} failed, trying next...")
-
-        if not keyword_matched:
-            debug.log(f"[TicketPlus AREA KEYWORD] All {len(keyword_array)} keywords failed to match")
     else:
-        debug.log(f"[TicketPlus AREA KEYWORD] No keyword specified, using auto select mode")
         is_price_assign_by_bot = await nodriver_ticketplus_unified_select(tab, config_dict, "")
 
     is_need_refresh = not is_price_assign_by_bot
@@ -1751,8 +1725,6 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
     if is_price_assign_by_bot:
         if await check_and_handle_pause(config_dict):
             return
-
-        debug.log("Ticket selection successful, processing discount code and submit")
 
         is_answer_sent, _state["fail_list"], is_question_popup = await nodriver_ticketplus_order_exclusive_code(tab, config_dict, _state["fail_list"])
 
@@ -1793,14 +1765,17 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
 
         debug.log(f"Form submission: {'Success' if is_form_submitted else 'Failed'}")
     else:
-        debug.log("Ticket selection failed, cannot continue")
-
         auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+        groups = f" (none of the {len(keyword_array)} keyword groups worked)" if len(keyword_array) > 1 else ""
+        debug.log(f"[TicketPlus AREA] No ticket selected{groups}"
+                  + (f"; refreshing the ticket count in {auto_reload_interval}s" if auto_reload_interval > 0
+                     else "; refreshing the ticket count now" if auto_reload_interval >= 0 else ""))
         if auto_reload_interval >= 0:
             if auto_reload_interval > 0:
-                debug.log(f"[AUTO RELOAD] Waiting {auto_reload_interval} seconds before reload...")
-                await asyncio.sleep(auto_reload_interval)
-            debug.log("[AUTO RELOAD] Refreshing ticket count...")
+                # The wait ends early on pause or stop, which the main loop then handles.
+                if await wait_before_reload(auto_reload_interval, config_dict):
+                    debug.log("[AUTO RELOAD] Reload cancelled: pause or stop requested")
+                    return
             try:
                 clicked = await _ticketplus_click_refresh_button(tab, debug)
                 if not clicked:
@@ -1809,7 +1784,6 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
             except Exception as reload_exc:
                 debug.log(f"[AUTO RELOAD] Reload failed: {reload_exc}")
 
-    debug.log("=== TicketPlus Simplified Booking Ended ===")
 
 
 async def nodriver_ticketplus_wait_for_vue_ready(tab, max_wait_ms=800):
