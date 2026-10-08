@@ -422,14 +422,10 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                                         if "groupName" in zone_data:
                                             debug.log(f"[TICKETMASTER ZONE] [OK] groupName found: {zone_data.get('groupName')}")
                                         elif "type" in zone_data and "value" in zone_data:
-                                            debug.log("[TICKETMASTER ZONE] [FAIL] Still RemoteObject format (has 'type' and 'value' keys)")
-                                            # Try to convert again
-                                            zone_data = convert_remote_object(zone_data)
-                                            # Update in the list
-                                            sample[1] = zone_data
-                                            zone_info[0] = sample
-                                            if "groupName" in zone_data:
-                                                debug.log(f"[TICKETMASTER ZONE] [OK] After re-conversion, groupName found: {zone_data.get('groupName')}")
+                                            # Diagnostics only: get_ticketmaster_target_area converts
+                                            # every such item itself. This block used to convert and
+                                            # write back the first item, so verbose changed the data.
+                                            debug.log("[TICKETMASTER ZONE] First zone still in RemoteObject format, it is converted when areas are matched")
                                         else:
                                             debug.log(f"[TICKETMASTER ZONE] zone_data keys: {list(zone_data.keys())[:10]}")
                             else:
