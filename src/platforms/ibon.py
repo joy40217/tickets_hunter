@@ -18,6 +18,7 @@ from zendriver import cdp
 
 import util
 from nodriver_common import (
+    wait_before_reload,
     asyncio_sleep_with_pause_check,
     check_and_handle_pause,
     create_universal_ocr,
@@ -266,12 +267,8 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     date_keyword = config_dict["date_auto_select"]["date_keyword"].strip()
     date_auto_fallback = config_dict.get('date_auto_fallback', False)  # T017: Safe access for new field
 
-    debug.log("[IBON DATE PIERCE] Starting date selection with pierce=True")
-    debug.log("date_keyword:", date_keyword)
-    debug.log("auto_select_mode:", auto_select_mode)
 
     # Step 1: Auto-detect buttons (no fixed wait - responds immediately when ready)
-    debug.log("[IBON DATE PIERCE] Auto-detecting purchase buttons...")
 
     await tab  # Sync state
 
@@ -321,7 +318,6 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     try:
         doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
         root_node_id = doc_result.node_id
-        debug.log(f"[IBON DATE PIERCE] Got document root: {root_node_id}")
     except Exception as e:
         debug.log(f"[IBON DATE PIERCE] Failed to get document: {e}")
         return False
@@ -336,7 +332,6 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             include_user_agent_shadow_dom=True
         ))
 
-        debug.log(f"[IBON DATE PIERCE] Found {result_count} button(s) via search")
 
         if result_count == 0:
             debug.log("[IBON DATE PIERCE] No purchase buttons found")
@@ -464,18 +459,21 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
     # Step 6: Filter disabled buttons + keyword_exclude (Stage 4: date selection)
     enabled_buttons = []
+    disabled_count = 0
+    excluded_count = 0
     for btn in purchase_buttons:
         if btn['disabled']:
+            disabled_count += 1
             continue
         if util.reset_row_text_if_match_keyword_exclude(config_dict, btn.get('date_context', '')):
-            debug.log(f"[IBON DATE PIERCE] Excluded by keyword_exclude: {btn.get('date_context', '')[:50]}")
+            excluded_count += 1
             continue
         enabled_buttons.append(btn)
-
-    debug.log(f"[IBON DATE PIERCE] {len(enabled_buttons)} enabled button(s)")
+    button_counts = (f"{len(purchase_buttons)} buy buttons: {len(enabled_buttons)} usable, "
+                     f"{disabled_count} disabled, {excluded_count} excluded by keyword_exclude")
 
     if len(enabled_buttons) == 0:
-        debug.log("[IBON DATE PIERCE] All buttons disabled")
+        debug.log(f"[IBON DATE PIERCE SELECT] No date selected: {button_counts}")
         return False
 
     # Step 7: Apply keyword matching with early return pattern (T004-T007)
@@ -484,11 +482,9 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
     if len(date_keyword) > 0 and enabled_buttons:
         keyword_array = util.parse_keyword_string_to_array(date_keyword)
-        debug.log(f"[IBON DATE PIERCE KEYWORD] Start checking keywords in order: {keyword_array}")
 
         # NEW: Iterate keywords in priority order (early return)
         for keyword_index, keyword_item in enumerate(keyword_array):
-            debug.log(f"[IBON DATE PIERCE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item}")
 
             # Check all buttons for this keyword
             for button in enabled_buttons:
@@ -500,40 +496,35 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                     # T006: Keyword matched log - IMMEDIATELY select and stop
                     matched_buttons = [button]
                     target_found = True
-                    debug.log(f"[IBON DATE PIERCE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item}'")
-                    debug.log(f"[IBON DATE PIERCE SELECT] Selected date: {date_context[:50]} (keyword match)")
+                    debug.log(f"[IBON DATE PIERCE SELECT] Selected date: {date_context[:50]} (keyword #{keyword_index + 1} '{keyword_item}' matched)")
                     break
 
             if target_found:
                 # EARLY RETURN: Stop checking further keywords
                 break
-
-        # T007: All keywords failed log
-        if not target_found:
-            debug.log(f"[IBON DATE PIERCE KEYWORD] All keywords failed to match")
     else:
         matched_buttons = enabled_buttons
 
     # Step 8: Conditional fallback based on date_auto_fallback switch (T018-T020)
     if len(matched_buttons) == 0 and len(date_keyword) > 0:
         if date_auto_fallback:
-            # T018: Fallback enabled
-            debug.log(f"[IBON DATE PIERCE FALLBACK] date_auto_fallback=true, triggering auto fallback")
+            # T018: Fallback enabled (reported with the selected date below)
             matched_buttons = enabled_buttons
         else:
             # T019: Fallback disabled - strict mode (no selection, will reload)
-            debug.log(f"[IBON DATE PIERCE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[IBON DATE PIERCE SELECT] No date selected, will reload page and retry")
+            debug.log(f"[IBON DATE PIERCE SELECT] No date selected: none of the {len(enabled_buttons)} usable dates matched "
+                      f"{date_keyword} and date_auto_fallback is off")
             return False  # Return False to trigger reload logic in caller
 
     # Step 9: Select target based on mode
     target_button = util.get_target_item_from_matched_list(matched_buttons, auto_select_mode)
 
     # T013: Log selected date with selection type
-    if debug.enabled:
-        is_keyword_match = (len(date_keyword) > 0 and len(matched_buttons) < len(enabled_buttons))
-        selection_type = "keyword match" if is_keyword_match else "fallback"
-        debug.log(f"[IBON DATE PIERCE SELECT] Selected date: {target_button.get('date_context', 'N/A')} ({selection_type})")
+    # A keyword match was already reported with its date.
+    if debug.enabled and target_button and not target_found:
+        selection_type = (f"no date matched {date_keyword}, date_auto_fallback=true" if date_keyword else "no date keyword")
+        debug.log(f"[IBON DATE PIERCE SELECT] Selected date: {target_button.get('date_context', 'N/A')[:50]} "
+                  f"({selection_type}, date_select_order='{auto_select_mode}'; {button_counts})")
 
     # Step 10: Click button using CDP
     try:
@@ -558,8 +549,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             return_by_value=True
         ))
 
-        debug.log(f"[IBON DATE PIERCE] Click result: {result}")
-        debug.log("[IBON DATE PIERCE] Button clicked successfully")
+        debug.log("[IBON DATE PIERCE] Clicked the buy button")
 
         await tab.sleep(0.5)
         return True
@@ -606,9 +596,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     date_auto_fallback = config_dict.get('date_auto_fallback', False)  # T017: Safe access for new field
     auto_reload_coming_soon_page_enable = config_dict["tixcraft"]["auto_reload_coming_soon_page"]
 
-    debug.log("[IBON DATE] Starting date selection on ActivityInfo/Details page")
-    debug.log("date_keyword:", date_keyword)
-    debug.log("auto_select_mode:", auto_select_mode)
 
     is_date_assigned = False
 
@@ -625,7 +612,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     start_time = time.time()
     content_appeared = False
 
-    debug.log("[IBON DATE] Auto-detecting purchase buttons...")
 
     while (time.time() - start_time) < max_wait:
         try:
@@ -655,7 +641,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         debug.log(f"[IBON DATE] No buttons found after {elapsed:.1f}s, proceeding with snapshot anyway...")
 
     # Capture DOM snapshot to penetrate closed Shadow DOM and search for purchase buttons
-    debug.log("[IBON DATE] Capturing DOM snapshot with CDP...")
 
     try:
         documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
@@ -669,7 +654,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     purchase_buttons = []
 
     if documents and len(documents) > 0:
-        debug.log(f"[IBON DATE] Analyzing {len(documents)} document(s)...")
 
         document_snapshot = documents[0]
         nodes = document_snapshot.nodes
@@ -679,14 +663,12 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         attributes_list = nodes.attributes
         backend_node_ids = list(nodes.backend_node_id)
 
-        debug.log(f"[IBON DATE] Total nodes in snapshot: {len(node_names)}")
 
         # Step 1: Extract parent_index for tracking node relationships
         parent_indices = list(nodes.parent_index) if hasattr(nodes, 'parent_index') else []
 
         # Debug: Count all buttons found
         button_count = sum(1 for name in node_names if name.upper() == 'BUTTON')
-        debug.log(f"[IBON DATE] Total BUTTON nodes found: {button_count}")
 
         # Step 2: Search for purchase buttons and extract date context
         for i, node_name in enumerate(node_names):
@@ -770,28 +752,27 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
                         'date_context': date_context
                     })
 
-                    debug.log(f"[IBON DATE] Found button: class='{button_class[:50]}...', disabled={button_disabled}, text='{button_text}', date_context='{date_context}'")
-
-    debug.log(f"[IBON DATE] Found {len(purchase_buttons)} purchase button(s)")
-
     if len(purchase_buttons) == 0:
         debug.log("[IBON DATE] No purchase buttons found in Shadow DOM")
         return False
 
     # Step 5: Filter disabled buttons + keyword_exclude (Stage 4: date selection)
     enabled_buttons = []
+    disabled_count = 0
+    excluded_count = 0
     for btn in purchase_buttons:
         if btn['disabled']:
+            disabled_count += 1
             continue
         if util.reset_row_text_if_match_keyword_exclude(config_dict, btn.get('date_context', '')):
-            debug.log(f"[IBON DATE] Excluded by keyword_exclude: {btn.get('date_context', '')[:50]}")
+            excluded_count += 1
             continue
         enabled_buttons.append(btn)
-
-    debug.log(f"[IBON DATE] Found {len(enabled_buttons)} enabled button(s)")
+    button_counts = (f"{len(purchase_buttons)} buy buttons: {len(enabled_buttons)} usable, "
+                     f"{disabled_count} disabled, {excluded_count} excluded by keyword_exclude")
 
     if len(enabled_buttons) == 0:
-        debug.log("[IBON DATE] All buttons are disabled")
+        debug.log(f"[IBON DATE SELECT] No date selected: {button_counts}")
         return False
 
     # Step 6: Apply keyword matching with early return pattern (T004-T007)
@@ -803,11 +784,9 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     if len(date_keyword) > 0 and enabled_buttons:
         # Parse as JSON array (auto-removes quotes)
         keyword_array = util.parse_keyword_string_to_array(date_keyword)
-        debug.log(f"[IBON DATE KEYWORD] Start checking keywords in order: {keyword_array}")
 
         # NEW: Iterate keywords in priority order (early return)
         for keyword_index, keyword_item in enumerate(keyword_array):
-            debug.log(f"[IBON DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item}")
 
             # Check all buttons for this keyword
             for button in enabled_buttons:
@@ -824,31 +803,24 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
                     # T006: Keyword matched log - IMMEDIATELY select and stop
                     matched_buttons = [button]
                     target_found = True
-                    debug.log(f"[IBON DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item}'")
-                    debug.log(f"[IBON DATE SELECT] Selected date: {date_context[:50]} (keyword match)")
+                    debug.log(f"[IBON DATE SELECT] Selected date: {date_context[:50]} (keyword #{keyword_index + 1} '{keyword_item}' matched)")
                     break
 
             if target_found:
                 # EARLY RETURN: Stop checking further keywords
                 break
-
-        # T007: All keywords failed log
-        if not target_found:
-            debug.log(f"[IBON DATE KEYWORD] All keywords failed to match")
     else:
         matched_buttons = enabled_buttons
 
     # Step 7: Conditional fallback based on date_auto_fallback switch (T018-T020)
     if len(matched_buttons) == 0 and len(date_keyword) > 0:
         if date_auto_fallback:
-            # T018: Fallback enabled - use auto_select_mode
-            debug.log(f"[IBON DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[IBON DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
+            # T018: Fallback enabled - use auto_select_mode (reported with the selected date below)
             matched_buttons = enabled_buttons
         else:
             # T019: Fallback disabled - strict mode (no selection, will reload)
-            debug.log(f"[IBON DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[IBON DATE SELECT] No date selected, will reload page and retry")
+            debug.log(f"[IBON DATE SELECT] No date selected: none of the {len(enabled_buttons)} usable dates matched "
+                      f"{date_keyword} and date_auto_fallback is off")
             return False  # Return False to trigger reload logic in caller
 
     # Step 8: Select target button based on mode
@@ -859,8 +831,11 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     selection_type = "keyword match" if is_keyword_match else "fallback"
     selection_method = selection_type if is_keyword_match else f"mode '{auto_select_mode}'"
 
-    debug.log(f"[IBON DATE SELECT] Selected date: {target_button.get('date_context', 'N/A')} ({selection_type})")
-    debug.log(f"[IBON DATE] Selected target button ({selection_method}): date_context='{target_button.get('date_context', 'N/A')}'")
+    # A keyword match was already reported with its date.
+    if not target_found:
+        how = f"no date matched {date_keyword}, date_auto_fallback=true" if date_keyword else "no date keyword"
+        debug.log(f"[IBON DATE SELECT] Selected date: {target_button.get('date_context', 'N/A')[:50]} "
+                  f"({how}, date_select_order='{auto_select_mode}'; {button_counts})")
 
     try:
         await tab.send(cdp.dom.get_document())
@@ -869,7 +844,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         result = await tab.send(cdp.dom.push_nodes_by_backend_ids_to_frontend([target_button['backend_node_id']]))
         node_id = result[0]
 
-        debug.log(f"[IBON DATE] Button node_id: {node_id}")
 
         # Scroll element into view
         await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
@@ -894,7 +868,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
             debug.log(f"[IBON DATE] Resolved attributes: {dir(resolved)}")
             raise Exception("Could not find object_id in resolved node")
 
-        debug.log(f"[IBON DATE] Resolved button object_id: {remote_object_id}")
 
         result = await tab.send(runtime.call_function_on(
             function_declaration='function() { this.click(); return true; }',
@@ -902,14 +875,12 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
             return_by_value=True
         ))
 
-        debug.log(f"[IBON DATE] Button clicked, result: {result}")
-
         if result:
-            debug.log("[IBON DATE] Purchase button clicked successfully")
+            debug.log("[IBON DATE] Clicked the buy button")
             is_date_assigned = True
             await tab.sleep(0.5)
         else:
-            debug.log("[IBON DATE] Click failed")
+            debug.log(f"[IBON DATE] Click on the buy button returned {result}")
 
     except Exception as e:
         debug.log(f"[IBON DATE] Error clicking button: {e}")
@@ -977,7 +948,6 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
     is_price_assign_by_bot = False
     is_need_refresh = False
 
-    debug.log("[ibon] 區域選擇開始")
 
     # Optimized wait for Angular app to fully load (reduced from 2.3-2.7s to 1.0-1.4s)
     try:
@@ -1176,28 +1146,27 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
                         areas_data.append(area_data)
                         area_index += 1
 
-    except Exception as exc:
-        if debug.enabled:
-            debug.log(f"[NEW EVENT ERROR] Failed to extract area data: {exc}")
-            import traceback
-            traceback.print_exc()
+    except Exception:
+        debug.exception("[IBON EVENT AREA] reading the area table failed:")
         return True, False
 
     if not areas_data or len(areas_data) == 0:
-        debug.log("[ibon] 頁面無區域")
+        debug.log("[IBON EVENT AREA] No area table on the page")
         return True, False
 
     # Debug extraction (disabled by default)
     # if debug.enabled:
     #     print(f"[IBON EXTRACT DEBUG] Total extracted areas: {len(areas_data)}")
 
-    # Phase 2: Filter areas (disabled, sold out, insufficient seats)
+    # Phase 2: Filter areas (disabled, sold out, insufficient seats).
+    # Skipped rows are counted and reported with the outcome, not one by one.
     valid_areas = []
+    skipped = {"sold out or disabled": 0, "excluded by keyword_exclude": 0, "too few seats": 0}
 
     for area in areas_data:
         # Skip disabled areas
         if area['disabled']:
-            debug.log(f"[ibon] 跳過: {area['areaName']}")
+            skipped["sold out or disabled"] += 1
             continue
 
         # 同時檢查區域名稱、票價與內容
@@ -1205,12 +1174,12 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
 
         # Skip sold out areas
         if '已售完' in area['seatText']:
-            debug.log(f"[ibon] 已售完: {area['areaName']}")
+            skipped["sold out or disabled"] += 1
             continue
 
         # Check exclude keywords
         if util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
-            debug.log(f"[ibon] 排除: {area['areaName']}")
+            skipped["excluded by keyword_exclude"] += 1
             continue
 
         # Check remaining seat count
@@ -1218,12 +1187,15 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
         if seat_text.isdigit():
             remaining_seats = int(seat_text)
             if remaining_seats < ticket_number:
-                debug.log(f"[ibon] 座位不足: {area['areaName']} ({remaining_seats}/{ticket_number})")
+                skipped["too few seats"] += 1
                 continue
 
         valid_areas.append(area)
 
-    debug.log(f"[ibon] 有效區域: {len(valid_areas)}")
+    area_counts = f"{len(areas_data)} areas, {len(valid_areas)} usable"
+    skipped_text = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
+    if skipped_text:
+        area_counts += f"; {skipped_text}"
 
     # Phase 3: Keyword matching with early return pattern (T010-T016)
     matched_areas = []
@@ -1247,12 +1219,6 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             # Treat the entire string as a single keyword
             keyword_item = util.format_keyword_string(area_keyword_clean)
 
-            if debug.enabled:
-                debug.log(f"[IBON EVENT AREA KEYWORD] Checking keyword: {keyword_item}")
-                debug.log(f"[IBON EVENT AREA KEYWORD] Total valid areas: {len(valid_areas)}")
-                if len(valid_areas) > 0:
-                    debug.log(f"[IBON EVENT AREA KEYWORD] First 5 areas: {[a['areaName'] for a in valid_areas[:5]]}")
-
             # Check all areas for this keyword
             for area in valid_areas:
                 row_text = area['areaName'] + ' ' + area.get('price', '') + ' ' + util.remove_html_tags(area['innerHTML'])
@@ -1267,37 +1233,22 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
                     # Keyword matched - IMMEDIATELY select and stop
                     matched_areas = [area]
                     target_found = True
-                    debug.log(f"[IBON EVENT AREA KEYWORD] Keyword matched: '{keyword_item}'")
-                    debug.log(f"[IBON EVENT AREA SELECT] Selected area: {area['areaName']} (keyword match)")
                     break
-
-            # All keywords failed log
-            if not target_found:
-                debug.log(f"[IBON EVENT AREA KEYWORD] Keyword '{keyword_item}' failed to match")
         except Exception as e:
-            debug.log(f"[IBON EVENT AREA] Keyword parse error: {e}")
-            debug.log(f"[IBON EVENT AREA] Treating as 'all keywords failed'")
+            debug.log(f"[IBON EVENT AREA] Keyword parse error, treating it as no match: {e}")
             matched_areas = []  # Let Feature 003 fallback logic handle this
     else:
         matched_areas = valid_areas
 
-    if not target_found:
-        debug.log(f"[IBON EVENT AREA] Total matched areas: {len(matched_areas)}")
-
     # T022-T024: Conditional fallback based on area_auto_fallback switch
     if len(matched_areas) == 0 and area_keyword_item and len(area_keyword_item) > 0:
         if area_auto_fallback:
-            # T022: Fallback enabled - use all valid areas
-            debug.log(f"[IBON EVENT AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[IBON EVENT AREA FALLBACK] Selecting available area based on area_select_order='{auto_select_mode}'")
+            # T022: Fallback enabled - use all valid areas (reported with the selected area below)
             matched_areas = valid_areas
         else:
             # T023: Fallback disabled - strict mode (no selection, will reload)
-            debug.log(f"[IBON EVENT AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
-            debug.log(f"[IBON EVENT AREA SELECT] No area selected, will reload page and retry")
-            # T024: No available options after keyword matching failed
-            if len(valid_areas) == 0:
-                debug.log(f"[IBON EVENT AREA FALLBACK] No available options after exclusion")
+            # T024 (no usable area at all) shows in the counts.
+            debug.log(f"[IBON EVENT AREA SELECT] No area matched '{area_keyword_item}' ({area_counts}), area_auto_fallback is off")
             is_need_refresh = True
             return is_need_refresh, False
 
@@ -1306,16 +1257,21 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
 
     if not target_area:
         is_need_refresh = True
-        debug.log("[ibon] 選擇失敗")
+        debug.log(f"[IBON EVENT AREA SELECT] No usable area ({area_counts})")
         return is_need_refresh, False
 
-    debug.log(f"[ibon] 已選: {target_area['areaName']}")
+    if target_found:
+        selection_type = f"keyword '{area_keyword_item}' matched"
+    elif area_keyword_item:
+        selection_type = f"no area matched '{area_keyword_item}', area_auto_fallback=true, area_select_order='{auto_select_mode}'"
+    else:
+        selection_type = f"no area keyword, area_select_order='{auto_select_mode}'"
+    debug.log(f"[IBON EVENT AREA SELECT] Selected area: {target_area['areaName']} ({selection_type}; {area_counts})")
 
     # Phase 5: Click target area using CDP
     try:
         from zendriver import cdp
 
-        debug.log(f"[NEW EVENT CDP CLICK] Starting CDP click for area: {target_area['areaName']}")
 
         backend_node_id = target_area.get('backend_node_id')
 
@@ -1326,7 +1282,6 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
         # Request document first
         try:
             document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
-            debug.log(f"[NEW EVENT CDP CLICK] Requested document with pierce=True")
         except Exception as doc_exc:
             debug.log(f"[NEW EVENT CDP CLICK] Document request failed: {doc_exc}")
             return is_need_refresh, is_price_assign_by_bot
@@ -1342,37 +1297,31 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
 
             node_id = node_ids[0]
 
-            debug.log(f"[NEW EVENT CDP CLICK] Node ID: {node_id}")
 
             # Scroll into view
             try:
                 await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
-                debug.log(f"[NEW EVENT CDP CLICK] Scrolled element into view")
             except Exception as e:
                 debug.log(f"[NEW EVENT CDP CLICK] Scroll warning: {e}")
 
             # Focus element
             try:
                 await tab.send(cdp.dom.focus(node_id=node_id))
-                debug.log(f"[NEW EVENT CDP CLICK] Focused element")
             except Exception as e:
                 debug.log(f"[NEW EVENT CDP CLICK] Focus warning: {e}")
 
             # Get box model
             box_model = await tab.send(cdp.dom.get_box_model(node_id=node_id))
-            debug.log(f"[NEW EVENT CDP CLICK] Got box model")
 
             # Calculate center point
             content_quad = box_model.content if hasattr(box_model, 'content') else box_model.model.content
             x = (content_quad[0] + content_quad[2]) / 2
             y = (content_quad[1] + content_quad[5]) / 2
 
-            debug.log(f"[NEW EVENT CDP CLICK] Click position: ({x:.1f}, {y:.1f})")
 
             # Execute mouse click
             await tab.mouse_click(x, y)
 
-            debug.log(f"[NEW EVENT CDP CLICK] Mouse click executed successfully")
 
             # Wait for navigation
             await tab.sleep(1.5)
@@ -1424,10 +1373,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
     is_price_assign_by_bot = False
     is_need_refresh = False
 
-    debug.log("NoDriver ibon_area_auto_select started")
-    debug.log(f"area_keyword_item: {area_keyword_item}")
-    debug.log(f"auto_select_mode: {auto_select_mode}")
-    debug.log(f"ticket_number: {ticket_number}")
 
     # Wait for Shadow DOM to fully load (ibon orders page needs more time for TR elements to render)
     # Auto-detect TR elements (no fixed wait - responds immediately when ready)
@@ -1522,7 +1467,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
         start_time = time.time()
         min_tr_count = 3  # Minimum TR elements to consider page loaded (header + at least 1 data row)
 
-        debug.log("[IBON AREA] Auto-detecting area table...")
 
         last_tr_count = 0
         stable_count = 0  # Track if TR count is stable (page finished loading)
@@ -1576,7 +1520,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
     try:
         # cdp already imported at function start (Line 10535)
 
-        debug.log("[DOMSNAPSHOT] Capturing page structure for area extraction...")
 
         # Use DOMSnapshot to get flattened page structure (pierces Shadow DOM)
         documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
@@ -1612,7 +1555,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                 if hasattr(nodes, 'backend_node_id'):
                     backend_node_ids = list(nodes.backend_node_id)
 
-            debug.log(f"[DOMSNAPSHOT] Extracted {len(node_names)} nodes, {len(strings)} strings")
 
             # Build children map for traversal
             children_map = {}
@@ -1663,7 +1605,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                     # Check if it's inside a table (basic check)
                     tr_indices.append(i)
 
-            debug.log(f"[DOMSNAPSHOT] Found {len(tr_indices)} TR elements")
 
             # Extract data from each TR
             area_index = 0
@@ -1732,8 +1673,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                                     height = height_rect[0] if hasattr(height_rect, '__getitem__') else float(height_rect)
 
                                     layout_rect = {'x': x, 'y': y, 'width': width, 'height': height}
-                                    if area_index < 3:  # Only show first 3 for debugging
-                                        debug.log(f"[DOMSNAPSHOT] TR #{area_index} (node {tr_idx}): layout_idx={layout_idx}, rect={layout_rect}")
                             else:
                                 if area_index < 3:
                                     debug.log(f"[DOMSNAPSHOT] TR #{area_index} (node {tr_idx}): NOT in layout.node_index")
@@ -1759,26 +1698,24 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                     areas_data.append(area_data)
                     area_index += 1
 
-        debug.log(f"[AREA EXTRACT] Found {len(areas_data)} total areas")
 
-    except Exception as exc:
-        if debug.enabled:
-            debug.log(f"[ERROR] Failed to extract area data: {exc}")
-            import traceback
-            traceback.print_exc()
+    except Exception:
+        debug.exception("[IBON AREA] reading the area table failed:")
         return True, False
 
     if not areas_data or len(areas_data) == 0:
-        debug.log("[AREA EXTRACT] No areas found on page")
+        debug.log("[IBON AREA] No area table on the page")
         return True, False
 
-    # Phase 2: Filter areas (disabled, sold out, insufficient seats)
+    # Phase 2: Filter areas (disabled, sold out, insufficient seats).
+    # Skipped rows are counted and reported with the outcome, not one by one.
     valid_areas = []
+    skipped = {"sold out or disabled": 0, "excluded by keyword_exclude": 0, "too few seats": 0}
 
     for area in areas_data:
         # Skip disabled areas
         if area['disabled']:
-            debug.log(f"[ibon] 跳過: {area['areaName']}")
+            skipped["sold out or disabled"] += 1
             continue
 
         # 同時檢查區域名稱、票價與內容
@@ -1786,11 +1723,11 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
 
         # Skip sold out areas
         if '已售完' in area['seatText']:
-            debug.log(f"[ibon] 已售完: {area['areaName']}")
+            skipped["sold out or disabled"] += 1
             continue
 
         if 'disabled' in area['innerHTML'].lower() or 'sold-out' in area['innerHTML'].lower():
-            debug.log(f"[ibon] 跳過: {area['areaName']}")
+            skipped["sold out or disabled"] += 1
             continue
 
         # Skip description rows (not actual seat areas)
@@ -1799,7 +1736,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
 
         # Check exclude keywords
         if util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
-            debug.log(f"[ibon] 排除: {area['areaName']}")
+            skipped["excluded by keyword_exclude"] += 1
             continue
 
         # Check remaining seat count
@@ -1807,12 +1744,15 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
         if seat_text.isdigit():
             remaining_seats = int(seat_text)
             if remaining_seats < ticket_number:
-                debug.log(f"[ibon] 座位不足: {area['areaName']} ({remaining_seats}/{ticket_number})")
+                skipped["too few seats"] += 1
                 continue
 
         valid_areas.append(area)
 
-    debug.log(f"[ibon] 有效區域: {len(valid_areas)}")
+    area_counts = f"{len(areas_data)} areas, {len(valid_areas)} usable"
+    skipped_text = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
+    if skipped_text:
+        area_counts += f"; {skipped_text}"
 
     # Phase 3: Keyword matching with early return pattern (T010-T016)
     matched_areas = []
@@ -1836,8 +1776,6 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
             # Treat the entire string as a single keyword
             keyword_item = util.format_keyword_string(area_keyword_clean)
 
-            debug.log(f"[IBON AREA KEYWORD] Checking keyword: {keyword_item}")
-
             # Check all areas for this keyword
             for area in valid_areas:
                 row_text = area['areaName'] + ' ' + area.get('price', '') + ' ' + util.remove_html_tags(area['innerHTML'])
@@ -1852,37 +1790,22 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                     # Keyword matched - IMMEDIATELY select and stop
                     matched_areas = [area]
                     target_found = True
-                    debug.log(f"[IBON AREA KEYWORD] Keyword matched: '{keyword_item}'")
-                    debug.log(f"[IBON AREA SELECT] Selected area: {area['areaName']} (keyword match)")
                     break
-
-            # All keywords failed log
-            if not target_found:
-                debug.log(f"[IBON AREA KEYWORD] Keyword '{keyword_item}' failed to match")
         except Exception as e:
-            debug.log(f"[IBON AREA] Keyword parse error: {e}")
-            debug.log(f"[IBON AREA] Treating as 'all keywords failed'")
+            debug.log(f"[IBON AREA] Keyword parse error, treating it as no match: {e}")
             matched_areas = []  # Let Feature 003 fallback logic handle this
     else:
         matched_areas = valid_areas
 
-    if not target_found:
-        debug.log(f"[IBON AREA] Total matched areas: {len(matched_areas)}")
-
     # T022-T024: Conditional fallback based on area_auto_fallback switch
     if len(matched_areas) == 0 and area_keyword_item and len(area_keyword_item) > 0:
         if area_auto_fallback:
-            # T022: Fallback enabled - use all valid areas
-            debug.log(f"[IBON AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[IBON AREA FALLBACK] Selecting available area based on area_select_order='{auto_select_mode}'")
+            # T022: Fallback enabled - use all valid areas (reported with the selected area below)
             matched_areas = valid_areas
         else:
             # T023: Fallback disabled - strict mode (no selection, will reload)
-            debug.log(f"[IBON AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
-            debug.log(f"[IBON AREA SELECT] No area selected, will reload page and retry")
-            # T024: No available options after keyword matching failed
-            if len(valid_areas) == 0:
-                debug.log(f"[IBON AREA FALLBACK] No available options after exclusion")
+            # T024 (no usable area at all) shows in the counts.
+            debug.log(f"[IBON AREA SELECT] No area matched '{area_keyword_item}' ({area_counts}), area_auto_fallback is off")
             is_need_refresh = True
             return is_need_refresh, False
 
@@ -1891,15 +1814,18 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
 
     if not target_area:
         is_need_refresh = True
-        debug.log("[RESULT] Failed to select target area, refresh needed")
+        debug.log(f"[IBON AREA SELECT] No usable area ({area_counts})")
         return is_need_refresh, False
 
     # T013 equivalent: Log selected area with selection type
     if debug.enabled:
-        is_keyword_match = (area_keyword_item and len(area_keyword_item) > 0 and len(matched_areas) < len(valid_areas))
-        selection_type = "keyword match" if is_keyword_match else "fallback"
-        debug.log(f"[IBON AREA SELECT] Selected area: {target_area['areaName']} ({selection_type})")
-        debug.log(f"[TARGET] Selected area: {target_area['areaName']} (index: {target_area['index']}, id: {target_area['id']})")
+        if target_found:
+            selection_type = f"keyword '{area_keyword_item}' matched"
+        elif area_keyword_item:
+            selection_type = f"no area matched '{area_keyword_item}', area_auto_fallback=true, area_select_order='{auto_select_mode}'"
+        else:
+            selection_type = f"no area keyword, area_select_order='{auto_select_mode}'"
+        debug.log(f"[IBON AREA SELECT] Selected area: {target_area['areaName']} ({selection_type}; {area_counts})")
 
     # Phase 5: Click target area using CDP real-time coordinates
     try:
@@ -4029,11 +3955,14 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     # If date selection failed, reload page
                     if not is_date_assign_by_bot:
                         debug = util.create_debug_logger(config_dict)
-                        debug.log("[IBON DATE] Date selection failed, reloading page...")
-
                         auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                        debug.log("[IBON DATE] No date selected; "
+                                  + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
                         if auto_reload_interval > 0:
-                            await asyncio.sleep(auto_reload_interval)
+                            # The wait ends early on pause or stop, which the main loop then handles.
+                            if await wait_before_reload(auto_reload_interval, config_dict):
+                                debug.log("[IBON DATE] Reload cancelled: pause or stop requested")
+                                return False
 
                         try:
                             await tab.reload()
@@ -4202,27 +4131,29 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                 # Feature 003: Fallback enabled - use auto_select_mode without keyword
                                 debug = util.create_debug_logger(config_dict)
                                 auto_select_mode = config_dict["area_auto_select"]["mode"]
-                                debug.log(f"[IBON AREA] All keyword groups failed, area_auto_fallback=true")
-                                debug.log(f"[IBON AREA] Falling back to auto_select_mode: {auto_select_mode}")
+                                debug.log(f"[IBON AREA] No keyword group matched, area_auto_fallback=true: choosing by area_select_order='{auto_select_mode}'")
                                 is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, "")
                             else:
                                 # Feature 003: Fallback disabled - strict mode (no selection, will reload)
-                                debug = util.create_debug_logger(config_dict)
-                                debug.log(f"[IBON AREA] All keyword groups failed, area_auto_fallback=false")
-                                debug.log(f"[IBON AREA] No area selected, will reload page and retry")
+                                # Each keyword attempt already said why it failed; the
+                                # reload below says what happens next.
                                 # Keep is_price_assign_by_bot=False and is_need_refresh=True
                                 # This will trigger page reload in the outer loop
+                                pass
                 else:
                     # empty keyword, match all.
                     is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, area_keyword)
 
                 if is_need_refresh:
                     debug = util.create_debug_logger(config_dict)
-                    debug.log("[IBON ORDERS] No available areas found, page reload required")
-
                     auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                    debug.log("[IBON ORDERS] No area selected; "
+                              + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
                     if auto_reload_interval > 0:
-                        await asyncio.sleep(auto_reload_interval)
+                        # The wait ends early on pause or stop, which the main loop then handles.
+                        if await wait_before_reload(auto_reload_interval, config_dict):
+                            debug.log("[IBON ORDERS] Reload cancelled: pause or stop requested")
+                            return False
 
                     try:
                         await tab.reload()
@@ -4258,16 +4189,16 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     is_sold_out_detected = await nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict)
 
                     if is_sold_out_detected:
-                        debug.log("[IBON] All tickets sold out, navigating to area selection...")
+                        auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                        debug.log("[IBON] All tickets sold out, going back to area selection"
+                                  + (f"; next check in {auto_reload_interval}s" if auto_reload_interval > 0 else ""))
 
                         # Fix (2026-01-07): Navigate to area selection instead of reload (prevents infinite loop)
                         await nodriver_ibon_navigate_on_sold_out(tab, config_dict)
 
-                        # Wait before next check (FR-061: auto_reload_page_interval)
-                        auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                        # Wait before next check (FR-061: auto_reload_page_interval); ends early on pause or stop.
                         if auto_reload_interval > 0:
-                            debug.log(f"[AUTO RELOAD] Waiting {auto_reload_interval} seconds before next check...")
-                            await asyncio.sleep(auto_reload_interval)
+                            await wait_before_reload(auto_reload_interval, config_dict)
 
                         return False  # Return to main loop to continue monitoring
 
@@ -4326,16 +4257,16 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         is_sold_out_detected = await nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict)
 
                         if is_sold_out_detected:
-                            debug.log("[IBON] All tickets sold out, navigating to area selection...")
+                            auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                            debug.log("[IBON] All tickets sold out, going back to area selection"
+                                      + (f"; next check in {auto_reload_interval}s" if auto_reload_interval > 0 else ""))
 
                             # Fix (2026-01-07): Navigate to area selection instead of reload (prevents infinite loop)
                             await nodriver_ibon_navigate_on_sold_out(tab, config_dict)
 
-                            # Wait before next check (FR-061: auto_reload_page_interval)
-                            auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                            # Wait before next check (FR-061: auto_reload_page_interval); ends early on pause or stop.
                             if auto_reload_interval > 0:
-                                debug.log(f"[AUTO RELOAD] Waiting {auto_reload_interval} seconds before next check...")
-                                await asyncio.sleep(auto_reload_interval)
+                                await wait_before_reload(auto_reload_interval, config_dict)
 
                             return False  # Return to main loop to continue monitoring
 
@@ -4375,16 +4306,16 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     is_sold_out_detected = await nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict)
 
                     if is_sold_out_detected:
-                        debug.log("[IBON] All tickets sold out, navigating to area selection...")
+                        auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                        debug.log("[IBON] All tickets sold out, going back to area selection"
+                                  + (f"; next check in {auto_reload_interval}s" if auto_reload_interval > 0 else ""))
 
                         # Fix (2026-01-07): Navigate to area selection instead of reload (prevents infinite loop)
                         await nodriver_ibon_navigate_on_sold_out(tab, config_dict)
 
-                        # Wait before next check (FR-061: auto_reload_page_interval)
-                        auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                        # Wait before next check (FR-061: auto_reload_page_interval); ends early on pause or stop.
                         if auto_reload_interval > 0:
-                            debug.log(f"[AUTO RELOAD] Waiting {auto_reload_interval} seconds before next check...")
-                            await asyncio.sleep(auto_reload_interval)
+                            await wait_before_reload(auto_reload_interval, config_dict)
 
                         return False  # Return to main loop to continue monitoring
 
@@ -4441,16 +4372,16 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         is_sold_out_detected = await nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict)
 
                         if is_sold_out_detected:
-                            debug.log("[IBON] All tickets sold out, navigating to area selection...")
+                            auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                            debug.log("[IBON] All tickets sold out, going back to area selection"
+                                      + (f"; next check in {auto_reload_interval}s" if auto_reload_interval > 0 else ""))
 
                             # Fix (2026-01-07): Navigate to area selection instead of reload (prevents infinite loop)
                             await nodriver_ibon_navigate_on_sold_out(tab, config_dict)
 
-                            # Wait before next check (FR-061: auto_reload_page_interval)
-                            auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                            # Wait before next check (FR-061: auto_reload_page_interval); ends early on pause or stop.
                             if auto_reload_interval > 0:
-                                debug.log(f"[AUTO RELOAD] Waiting {auto_reload_interval} seconds before next check...")
-                                await asyncio.sleep(auto_reload_interval)
+                                await wait_before_reload(auto_reload_interval, config_dict)
 
                             return False  # Return to main loop to continue monitoring
 
@@ -4509,31 +4440,31 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                 # Feature 003: Fallback enabled - use auto_select_mode without keyword
                                 debug = util.create_debug_logger(config_dict)
                                 auto_select_mode = config_dict["area_auto_select"]["mode"]
-                                debug.log(f"[IBON EVENT] All keyword groups failed, area_auto_fallback=true")
-                                debug.log(f"[IBON EVENT] Falling back to auto_select_mode: {auto_select_mode}")
+                                debug.log(f"[IBON EVENT] No keyword group matched, area_auto_fallback=true: choosing by area_select_order='{auto_select_mode}'")
                                 is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_event_area_auto_select(tab, config_dict, "")
                             else:
                                 # Feature 003: Fallback disabled - strict mode (no selection, will reload)
-                                debug = util.create_debug_logger(config_dict)
-                                debug.log(f"[IBON EVENT] All keyword groups failed, area_auto_fallback=false")
-                                debug.log(f"[IBON EVENT] No area selected, will reload page and retry")
+                                # Each keyword attempt already said why it failed; the
+                                # reload below says what happens next.
                                 # Keep is_price_assign_by_bot=False and is_need_refresh=True
                                 # This will trigger page reload in the outer loop
+                                pass
                 else:
                     # empty keyword, match all.
                     is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword)
 
                 debug = util.create_debug_logger(config_dict)
-                debug.log(f"[NEW EVENT] Area selection result - is_price_assign_by_bot: {is_price_assign_by_bot}, is_need_refresh: {is_need_refresh}")
-
                 # Auto-reload if no available ticket areas found
                 if is_need_refresh:
-                    debug.log("[NEW EVENT] No available ticket areas found, page reload required")
-
                     # Use auto_reload_page_interval setting
                     auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                    debug.log("[NEW EVENT] No ticket area available; "
+                              + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
                     if auto_reload_interval > 0:
-                        await asyncio.sleep(auto_reload_interval)
+                        # The wait ends early on pause or stop, which the main loop then handles.
+                        if await wait_before_reload(auto_reload_interval, config_dict):
+                            debug.log("[NEW EVENT] Reload cancelled: pause or stop requested")
+                            return False
 
                     try:
                         await tab.reload()
@@ -4689,16 +4620,17 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
                     is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, area_keyword)
 
-                    debug.log(f"Area selection result - is_price_assign_by_bot: {is_price_assign_by_bot}, is_need_refresh: {is_need_refresh}")
-
                     # Auto-reload if no available ticket areas found
                     if is_need_refresh:
-                        debug.log("[IBON AREA] No available ticket areas found, page reload required")
-
                         # Use auto_reload_page_interval setting
                         auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                        debug.log("[IBON AREA] No ticket area available; "
+                                  + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
                         if auto_reload_interval > 0:
-                            await asyncio.sleep(auto_reload_interval)
+                            # The wait ends early on pause or stop, which the main loop then handles.
+                            if await wait_before_reload(auto_reload_interval, config_dict):
+                                debug.log("[IBON AREA] Reload cancelled: pause or stop requested")
+                                return False
 
                         try:
                             await tab.reload()
