@@ -851,16 +851,17 @@ except Exception:
 
 1. **遮蔽機密**：設定檔中 `accounts.*_password`、`tixcraft_sid`、`ibonqware`、`funone_session_cookie`、`fansigo_cookie`、`advanced.discord_webhook_url`、`advanced.telegram_bot_token` 的值（6 個字元以上），以及符合 Discord Webhook、Telegram Bot 網址格式的權杖，換成 `***`。
 2. **合併重複**：完全相同的一行在 `advanced.log_dedupe_seconds` 秒內只輸出一次，被合併的次數在下次輸出時補上 `(repeated N more times)`。分隔線與空白行不合併；帶 `end=`、`file=` 等參數的 `print()` 原樣放行。
-3. **加前綴**：`[HH:MM:SS]`（`show_timestamp` 啟用時）與 `[實例名稱]`，與 v3.0 相同。
-4. **寫檔**：`advanced.log_to_file` 啟用時，附加到 `<app_root>/logs/<實例>_<YYYYMMDD>.log`，每行帶完整日期時間；超過 7 天的檔案在第一次寫入時清掉；寫入失敗時警告一次後停止寫檔。
+3. **加前綴**：`[HH:MM:SS]`（`show_timestamp` 啟用時）。多開時的具名實例另加 `[實例名稱]`；預設實例（`default`）不加，因為單獨執行時每行都是同一個名稱。
+4. **上色**（只有視窗）：`[ERROR]` 整行紅色、`[WARNING]` 黃色、`[SUCCESS]` 綠色；只有網址的一行（換頁時）粗體；其他行開頭的 `[標籤]` 青色；時間與重複次數變暗。輸出被重新導向或使用 `NO_COLOR` 環境變數時不上色；Windows 主控台會先切換到 VT 模式，切換失敗（Windows 10 以前）就不上色。`advanced.log_color` 可以關閉。
+5. **寫檔**：`advanced.log_to_file` 啟用時，附加到 `<app_root>/logs/<實例>_<YYYYMMDD>.log`，每行帶完整日期時間，不含實例名稱（檔名已經有）也不含顏色碼；超過 7 天的檔案在第一次寫入時清掉；寫入失敗時警告一次後停止寫檔。
 
-兩個設定都是每次輸出時從 `config_dict` 讀取，所以會跟著設定檔即時套用。`show_timestamp` 維持啟動時讀取一次。
+這幾個設定都是每次輸出時從 `config_dict` 讀取，所以會跟著設定檔即時套用。`show_timestamp` 維持啟動時讀取一次。
 
 ### 13.4 主迴圈新增的輸出
 
 | 訊息 | 等級 | 時機 |
 |------|------|------|
-| `[ROUTE] TixCraft -> nodriver_tixcraft_main` | log | 網址改變，列出這個網址會交給哪些處理函式 |
+| `[ROUTE] TixCraft -> nodriver_tixcraft_main` | log | 網址改變、且交給的處理函式和上一個網址不同時，列出處理函式。同一個平台內換頁不重複印 |
 | `[ROUTE] no platform handler for this URL, ...` | log | 網址改變，但沒有任何平台會處理 |
 | `[WARNING] [ROUTE] homepage is not a supported ticketing site, ...` | warn | 啟動時，設定的網址不屬於任何支援的平台 |
 | `[ERROR] [DISPATCH] platform handler failed, trying again on the next loop: ...` | error | 平台處理函式丟出例外。主迴圈攔下後下一輪照常再試，不再結束程式；完整 traceback 寫進記錄檔，同一個錯誤只寫一次 |
@@ -873,11 +874,12 @@ except Exception:
 ```json
 "advanced": {
   "log_to_file": true,
-  "log_dedupe_seconds": 1
+  "log_dedupe_seconds": 1,
+  "log_color": true
 }
 ```
 
-兩者皆宣告於 `settings.py` 的 `get_default_config()`，沒有介面欄位。
+三者皆宣告於 `settings.py` 的 `get_default_config()`，沒有介面欄位。
 
 ### 13.6 各模組的套用進度
 

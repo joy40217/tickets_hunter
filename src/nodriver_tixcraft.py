@@ -728,7 +728,7 @@ async def reload_config(config_dict, last_mtime, config_filepath):
                         "idle_keyword", "resume_keyword", "idle_keyword_second", "resume_keyword_second",
                         "discord_webhook_url", "telegram_bot_token", "telegram_chat_id",
                         "discount_code",
-                        "log_to_file", "log_dedupe_seconds"
+                        "log_to_file", "log_dedupe_seconds", "log_color"
                     ]
                     for field in adv_fields:
                         if field in new_config["advanced"]:
@@ -762,9 +762,10 @@ async def main(args):
 
     # Single exit for all output: every print() and DebugLogger call goes
     # through util.OutputRouter, which adds the optional [HH:MM:SS] timestamp
-    # and the always-on [instance] tag (multi-instance runs share one console),
-    # collapses lines repeated by the 50 ms main loop, masks configured secrets
-    # and mirrors everything to logs/<instance>_<date>.log.
+    # and, for a named instance, the [instance] tag (multi-instance runs share
+    # one console), collapses lines repeated by the 50 ms main loop, masks
+    # configured secrets, colors the console output and mirrors everything to
+    # logs/<instance>_<date>.log.
     _show_timestamp = bool(config_dict and config_dict.get("advanced", {}).get("show_timestamp", False))
     util.install_output_router(config_dict, _show_timestamp)
 
@@ -831,6 +832,7 @@ async def main(args):
     cloudflare_fail_count = 0
     last_paused_state = False  # Track pause state changes
     last_dispatch_error = ""  # write the full traceback to the log file once per distinct failure
+    last_route_text = ""  # [ROUTE] is printed only when the handler changes, not on every URL
 
     ocr = None
     Captcha_Browser = None
@@ -947,7 +949,10 @@ async def main(args):
         if len(url) > 0 :
             if url != last_url:
                 print(url)
-                util.create_debug_logger(config_dict).log(format_route(url))
+                route_text = format_route(url)
+                if route_text != last_route_text:
+                    last_route_text = route_text
+                    util.create_debug_logger(config_dict).log(route_text)
                 write_last_url_to_file(url)
                 cloudflare_checked = False
                 cloudflare_fail_count = 0

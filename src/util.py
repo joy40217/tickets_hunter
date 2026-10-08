@@ -1405,6 +1405,73 @@ _LOG_TOKEN_PATTERNS = (
     re.compile(r'(api\.telegram\.org/bot)\d+:[\w-]+'),
 )
 _LOG_SEPARATOR_RE = re.compile(r'^\s*(\[[^\]]*\]\s*)*[=\-*_#~. ]*$')
+_LOG_REPEAT_SUFFIX_RE = re.compile(r' \(repeated \d+ more times(?:, last at [\d:]+)?\)$')
+_LOG_URL_LINE_RE = re.compile(r'^https?://\S+$')
+_LOG_LEADING_TAG_RE = re.compile(r'^(\[[^\]]+\])(.*)$', re.S)
+_ANSI_RESET = "\033[0m"
+_ANSI_DIM = "\033[2m"
+_ANSI_BOLD = "\033[1m"
+_ANSI_LINE_COLORS = (("[ERROR]", "\033[91m"), ("[WARNING]", "\033[93m"), ("[SUCCESS]", "\033[92m"))
+_ANSI_TAG = "\033[36m"
+
+
+def enable_console_colors(stream=None):
+    """True when ANSI colors can be written to this console.
+
+    Off when the output is not a terminal (piped or redirected) or NO_COLOR is
+    set. On Windows the console has to be switched to VT mode first; consoles
+    older than Windows 10 refuse, and then colors stay off.
+    """
+    stream = stream if stream is not None else sys.stdout
+    if os.environ.get("NO_COLOR"):
+        return False
+    try:
+        if not stream.isatty():
+            return False
+    except Exception:
+        return False
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return False
+        enable_vt = 0x0004  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+        if mode.value & enable_vt:
+            return True
+        return bool(kernel32.SetConsoleMode(handle, mode.value | enable_vt))
+    except Exception:
+        return False
+
+
+def colorize_log_line(text):
+    """ANSI-colored copy of one log line, for the console only.
+
+    [ERROR] lines are red, [WARNING] yellow and [SUCCESS] green; a line that
+    is only a URL (printed when the page changes) is bold; otherwise the
+    leading [TAG] is cyan. A trailing repeat count is dimmed.
+    """
+    suffix = ""
+    match = _LOG_REPEAT_SUFFIX_RE.search(text)
+    if match:
+        text, suffix = text[:match.start()], text[match.start():]
+    stripped = text.lstrip()
+    for marker, color in _ANSI_LINE_COLORS:
+        if stripped.startswith(marker):
+            body = f"{color}{text}{_ANSI_RESET}"
+            break
+    else:
+        if _LOG_URL_LINE_RE.match(stripped):
+            body = f"{_ANSI_BOLD}{text}{_ANSI_RESET}"
+        else:
+            tag = _LOG_LEADING_TAG_RE.match(text)
+            body = f"{_ANSI_TAG}{tag.group(1)}{_ANSI_RESET}{tag.group(2)}" if tag else text
+    if suffix:
+        body += f"{_ANSI_DIM}{suffix}{_ANSI_RESET}"
+    return body
 
 
 class OutputRouter:
@@ -1412,19 +1479,24 @@ class OutputRouter:
 
     For each line it: masks configured secrets, collapses a line that repeats
     within `advanced.log_dedupe_seconds` (the main loop runs every 50 ms), adds
-    the optional [HH:MM:SS] timestamp and the [instance] tag, writes it to the
-    console and, when `advanced.log_to_file` is on, appends it to
-    logs/<instance>_<YYYYMMDD>.log next to the program.
+    the optional [HH:MM:SS] timestamp and, for a named instance, the
+    [instance] tag, writes it to the console (in color when the console
+    supports it and `advanced.log_color` is on) and, when
+    `advanced.log_to_file` is on, appends it to logs/<instance>_<YYYYMMDD>.log
+    next to the program.
 
-    The config dict is read on every call, so both settings follow hot reload.
+    The config dict is read on every call, so these settings follow hot reload.
     """
 
     def __init__(self, write, config_dict=None, instance_id=CONST_DEFAULT_INSTANCE_ID,
-                 show_timestamp=False, clock=time.time):
+                 show_timestamp=False, clock=time.time, color=False):
         self._write = write
         self._config = config_dict
         self._instance_id = instance_id
-        self._instance_tag = f"[{instance_id}]"
+        # The default instance runs alone in most setups, where a [default] on
+        # every line is noise; named instances share a console, so they keep it.
+        self._instance_tag = "" if instance_id == CONST_DEFAULT_INSTANCE_ID else f"[{instance_id}]"
+        self._color = color
         self._show_timestamp = show_timestamp
         self._clock = clock
         self._seen = {}        # text -> [last_emit_time, suppressed_count, last_seen_time]
@@ -1450,6 +1522,9 @@ class OutputRouter:
 
     def _log_to_file(self):
         return bool(self._advanced().get("log_to_file", True)) and not self._file_failed
+
+    def _use_color(self):
+        return self._color and bool(self._advanced().get("log_color", True))
 
     # ---- secrets --------------------------------------------------------
     def _secrets(self):
@@ -1502,15 +1577,18 @@ class OutputRouter:
                     text = f"{text} (repeated {repeated} more times)"
             self._emit(text)
 
-    def _prefix(self):
+    def _prefix(self, color=False):
         parts = []
         if self._show_timestamp:
-            parts.append(datetime.now().strftime("[%H:%M:%S]"))
-        parts.append(self._instance_tag)
+            stamp = datetime.now().strftime("[%H:%M:%S]")
+            parts.append(f"{_ANSI_DIM}{stamp}{_ANSI_RESET}" if color else stamp)
+        if self._instance_tag:
+            parts.append(self._instance_tag)
         return parts
 
     def _emit(self, text):
-        self._write(*self._prefix(), text)
+        color = self._use_color()
+        self._write(*self._prefix(color), colorize_log_line(text) if color else text)
         self._write_file(text)
 
     @staticmethod
@@ -1572,7 +1650,8 @@ class OutputRouter:
                 path = os.path.join(log_dir, f"{self._instance_id}_{day}.log")
                 self._file = open(path, "a", encoding="utf-8", errors="backslashreplace", buffering=1)
                 self._file_day = day
-            self._file.write(f"{stamp.strftime('%Y-%m-%d %H:%M:%S')} {self._instance_tag} {text}\n")
+            # The file name already says which instance this is.
+            self._file.write(f"{stamp.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
         except OSError as exc:
             self._file_failed = True
             self._file = None
@@ -1594,7 +1673,8 @@ def install_output_router(config_dict=None, show_timestamp=False):
     import builtins
     current = builtins.print
     write = current._write if isinstance(current, OutputRouter) else current
-    router = OutputRouter(write, config_dict, get_instance_id(), show_timestamp)
+    router = OutputRouter(write, config_dict, get_instance_id(), show_timestamp,
+                          color=enable_console_colors())
     builtins.print = router
     return router
 

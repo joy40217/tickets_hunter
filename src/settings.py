@@ -245,6 +245,9 @@ def get_default_config():
     config_dict["advanced"]["log_to_file"] = True
     # The same line is printed at most once per this many seconds; 0 turns it off.
     config_dict["advanced"]["log_dedupe_seconds"] = 1
+    # Color the console output (errors red, warnings yellow); ignored when the
+    # console cannot show colors or the output is redirected.
+    config_dict["advanced"]["log_color"] = True
     config_dict["advanced"]["auto_guess_options"] = False
     config_dict["advanced"]["user_guess_string"] = ""
     config_dict["advanced"]["discount_code"] = ""
