@@ -8,6 +8,7 @@ import random
 
 import util
 from nodriver_common import (
+    wait_before_reload,
     CONST_FROM_TOP_TO_BOTTOM,
 )
 
@@ -236,9 +237,6 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
     auto_reload_coming_soon_page_enable = config_dict["tixcraft"].get("auto_reload_coming_soon_page", False)
     auto_reload_page_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
 
-    debug.log(f"[FAMI DATE] date_keyword: {date_keyword}")
-    debug.log(f"[FAMI DATE] auto_select_mode: {auto_select_mode}")
-    debug.log(f"[FAMI DATE] date_auto_fallback: {date_auto_fallback}")
 
     is_date_selected = False
     matched_rows = []
@@ -289,7 +287,6 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
                             debug.log(f"[FAMI DATE KEYWORD] Matched keyword '{keyword}' in: {item_text[:50]}...")
                             break
 
-                debug.log(f"[FAMI DATE] Matched dates: {len(matched_rows)}")
 
         if len(matched_rows) == 0 and len(formated_area_list) > 0:
             if date_auto_fallback:
@@ -360,7 +357,7 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
                 debug.log("[FAMI DATE] Date list is empty, triggering auto-reload")
 
                 if auto_reload_page_interval > 0:
-                    await asyncio.sleep(auto_reload_page_interval)
+                    await wait_before_reload(auto_reload_page_interval, config_dict)  # ends early on pause or stop
 
                 if last_activity_url:
                     await tab.get(last_activity_url)
@@ -382,9 +379,6 @@ async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
     auto_select_mode = config_dict["area_auto_select"].get("mode", CONST_FROM_TOP_TO_BOTTOM)
     area_auto_fallback = config_dict.get('area_auto_fallback', False)
 
-    debug.log(f"[FAMI AREA] area_keyword_item: {area_keyword_item}")
-    debug.log(f"[FAMI AREA] auto_select_mode: {auto_select_mode}")
-    debug.log(f"[FAMI AREA] area_auto_fallback: {area_auto_fallback}")
 
     is_area_selected = False
     is_need_refresh = False
@@ -449,7 +443,6 @@ async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
                         if auto_select_mode == CONST_FROM_TOP_TO_BOTTOM:
                             break
 
-                debug.log(f"[FAMI AREA] Matched areas: {len(matched_areas)}")
 
         if len(matched_areas) == 0 and len(formated_area_list) > 0:
             if area_auto_fallback:
@@ -501,7 +494,6 @@ async def nodriver_fami_date_to_area(tab, config_dict, last_activity_url):
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("[FAMI DATE TO AREA] Starting date to area flow")
 
     area_keyword = config_dict["area_auto_select"].get("area_keyword", "").strip()
     area_keyword_and = config_dict["area_auto_select"].get("area_keyword_and", [])
@@ -524,12 +516,7 @@ async def nodriver_fami_date_to_area(tab, config_dict, last_activity_url):
     if len(keyword_groups) == 0:
         keyword_groups.append("")
 
-    debug.log("[FAMI DATE TO AREA] ========================================")
-    debug.log(f"[FAMI DATE TO AREA] Raw area_keyword: '{area_keyword}'")
-    debug.log(f"[FAMI DATE TO AREA] Raw area_keyword_and: {area_keyword_and}")
     debug.log(f"[FAMI DATE TO AREA] Parsed keyword_groups: {keyword_groups}")
-    debug.log(f"[FAMI DATE TO AREA] Total groups to try: {len(keyword_groups)}")
-    debug.log("[FAMI DATE TO AREA] ========================================")
 
     is_area_selected = False
 
@@ -709,7 +696,7 @@ async def nodriver_fami_home_auto_select(tab, config_dict, last_activity_url):
                 auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 5)
                 if auto_reload_interval > 0:
                     debug.log(f"[FAMI HOME] No area selected, waiting {auto_reload_interval}s before retry...")
-                    await tab.sleep(auto_reload_interval)
+                    await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
 
             return is_area_selected
         return False
