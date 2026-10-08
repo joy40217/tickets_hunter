@@ -381,7 +381,6 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
             if debug.enabled:
                 zone_type = "dict" if isinstance(zone_info, dict) else "list"
                 debug.log(f"[TICKETMASTER ZONE] Successfully parsed zone_info ({len(zone_info)} zones, type: {zone_type})")
-                debug.log("[TICKETMASTER ZONE] RemoteObject converted to standard format")
 
                 # Print detailed structure for debugging
                 if len(zone_info) > 0:
@@ -546,7 +545,6 @@ def get_ticketmaster_target_area(config_dict, area_keyword_item, zone_info):
         if debug.enabled:
             # Show human-readable zone info instead of just zone_id
             display_name = f"{group_name} {description}".strip() if group_name or description else zone_id
-            debug.log(f"[TICKETMASTER AREA] Processing zone: {zone_id} ({display_name})")
 
         if not row_text.strip():
             continue
@@ -725,7 +723,6 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
         debug.log("[TICKETMASTER DATE] No dates found on page")
         return False
 
-    debug.log(f"[TICKETMASTER DATE] Found {len(area_list)} date blocks")
 
     # Filter date blocks
     for row in area_list:
@@ -777,7 +774,6 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
     # T004-T008: Early return pattern (Feature 003)
     if not date_keyword:
         matched_blocks = formated_area_list
-        debug.log(f"[TICKETMASTER DATE KEYWORD] No keyword specified, using all {len(formated_area_list)} dates")
     else:
         # Early return pattern - iterate keywords in priority order
         matched_blocks = []
@@ -791,12 +787,9 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
 
             # T005: Start checking keywords log
             debug.log(f"[TICKETMASTER DATE KEYWORD] Start checking keywords in order: {keyword_array}")
-            debug.log(f"[TICKETMASTER DATE KEYWORD] Total keyword groups: {len(keyword_array)}")
-            debug.log(f"[TICKETMASTER DATE KEYWORD] Checking against {len(formated_area_list_text)} available dates...")
 
             # Iterate keywords in priority order (early return)
             for keyword_index, keyword_item_set in enumerate(keyword_array):
-                debug.log(f"[TICKETMASTER DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item_set}")
 
                 # Check all rows for this keyword
                 for i, row_text in enumerate(formated_area_list_text):
@@ -824,40 +817,30 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                         matched_blocks = [formated_area_list[i]]
                         target_row_found = True
                         keyword_matched_index = keyword_index
-                        debug.log(f"[TICKETMASTER DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item_set}'")
-                        debug.log(f"[TICKETMASTER DATE SELECT] Selected date: {row_text[:80]} (keyword match)")
+                        debug.log(f"[TICKETMASTER DATE SELECT] Selected date: {row_text[:80]} (keyword #{keyword_index + 1} '{keyword_item_set}' matched)")
                         break  # Early Return - stop checking other rows
 
                 if target_row_found:
                     # EARLY RETURN: Stop checking further keywords
                     break
 
-            # T007: All keywords failed log
-            if not target_row_found:
-                debug.log("[TICKETMASTER DATE KEYWORD] All keywords failed to match")
 
         except Exception as e:
             debug.log(f"[TICKETMASTER DATE KEYWORD] Parsing error: {e}")
             matched_blocks = []
 
     # Match result summary
-    debug.log("[TICKETMASTER DATE KEYWORD] ========================================")
-    debug.log("[TICKETMASTER DATE KEYWORD] Match Summary:")
-    debug.log(f"[TICKETMASTER DATE KEYWORD]   Total dates available: {len(formated_area_list) if formated_area_list else 0}")
-    debug.log(f"[TICKETMASTER DATE KEYWORD]   Total dates matched: {len(matched_blocks) if matched_blocks else 0}")
-    debug.log("[TICKETMASTER DATE KEYWORD] ========================================")
+    debug.log(f"[TICKETMASTER DATE KEYWORD] {len(matched_blocks) if matched_blocks else 0} of {len(formated_area_list) if formated_area_list else 0} available dates matched")
 
     # T018-T020: Conditional fallback based on date_auto_fallback switch
     if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and formated_area_list is not None and len(formated_area_list) > 0:
         if date_auto_fallback:
             # T018: Fallback enabled - use auto_select_mode
-            debug.log("[TICKETMASTER DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[TICKETMASTER DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
+            debug.log(f"[TICKETMASTER DATE FALLBACK] No keyword matched, auto fallback: selecting available date based on date_select_order='{auto_select_mode}'")
             matched_blocks = formated_area_list
         else:
             # T019: Fallback disabled - strict mode
-            debug.log("[TICKETMASTER DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log("[TICKETMASTER DATE SELECT] No date selected, will reload page and retry")
+            debug.log("[TICKETMASTER DATE SELECT] No date selected, no keyword matched and date_auto_fallback is off, will reload page and retry")
 
     # Select target
     if formated_area_list is None or len(formated_area_list) == 0:
@@ -938,7 +921,6 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
 
     area_keyword = config_dict.get("area_auto_select", {}).get("area_keyword", "").strip()
 
-    debug.log(f"[TICKETMASTER AREA] area_keyword: {area_keyword}")
 
     is_need_refresh = False
     matched_blocks = None
@@ -949,11 +931,9 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
     if area_keyword:
         area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
 
-        debug.log(f"[TICKETMASTER AREA] Parsed keyword groups: {area_keyword_array}")
 
         # Early Return Pattern: Try each keyword group with priority
         for idx, area_keyword_item in enumerate(area_keyword_array):
-            debug.log(f"[TICKETMASTER AREA] Trying keyword group {idx + 1}/{len(area_keyword_array)}: '{area_keyword_item}'")
 
             is_need_refresh, matched_blocks = get_ticketmaster_target_area(config_dict, area_keyword_item, zone_info)
 
@@ -984,7 +964,6 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
         try:
             # Execute JavaScript to select area
             click_area_javascript = f'areaTicket("{target_area}", "map");'
-            debug.log(f"[TICKETMASTER AREA] Executing: {click_area_javascript}")
 
             await tab.evaluate(click_area_javascript)
 
