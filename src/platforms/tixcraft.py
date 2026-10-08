@@ -337,7 +337,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
             return zone_info
 
     except Exception as exc:
-        debug.log(f"[TICKETMASTER ZONE] String extraction failed: {exc}")
+        debug.exception("[TICKETMASTER ZONE] String extraction failed:")
 
     # Try method 2: Direct JavaScript evaluation (fallback)
     try:
@@ -440,10 +440,10 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                         if sample_keys:
                             debug.log(f"[TICKETMASTER ZONE] Sample structure keys: {sample_keys[:10]}")  # First 10 keys
                     except Exception as diag_exc:
-                        debug.log(f"[TICKETMASTER ZONE] Diagnostic logging failed: {diag_exc}")
+                        debug.exception("[TICKETMASTER ZONE] Diagnostic logging failed:")
 
     except Exception as exc:
-        debug.log(f"[TICKETMASTER ZONE] JavaScript evaluation failed: {exc}")
+        debug.exception("[TICKETMASTER ZONE] JavaScript evaluation failed:")
 
     return zone_info
 
@@ -664,7 +664,7 @@ async def nodriver_ticketmaster_get_ticketPriceList(tab, config_dict):
         debug.log("[TICKETMASTER TICKET] Timeout waiting for mapContainer")
         return None
     except Exception as e:
-        debug.log(f"[TICKETMASTER TICKET] Error: {e}")
+        debug.exception("[TICKETMASTER TICKET] Error:")
         return None
 
 # ============================================
@@ -822,7 +822,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
 
 
         except Exception as e:
-            debug.log(f"[TICKETMASTER DATE KEYWORD] Parsing error: {e}")
+            debug.exception("[TICKETMASTER DATE KEYWORD] Parsing error:")
             matched_blocks = []
 
     # Match result summary
@@ -883,7 +883,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                     await tab.sleep(0.2)
 
         except Exception as exc:
-            debug.log(f"[TICKETMASTER DATE] Failed to click link: {exc}")
+            debug.exception("[TICKETMASTER DATE] Failed to click link:")
 
     # Auto reload if no match
     if auto_reload_coming_soon_page_enable and not is_date_clicked and len(formated_area_list) == 0 and _is_page_reload_enabled(config_dict, debug, "TICKETMASTER DATE"):
@@ -979,7 +979,7 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
             debug.log(f"[TICKETMASTER AREA] Selected zone: {target_area}")
 
         except Exception as exc:
-            debug.log(f"[TICKETMASTER AREA] Failed to execute JavaScript: {exc}")
+            debug.exception("[TICKETMASTER AREA] Failed to execute JavaScript:")
 
     # Auto refresh if needed (only when keyword is specified but no match)
     if is_need_refresh:
@@ -1023,7 +1023,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
     try:
         select_element = await table_select.query_selector('select')
     except Exception as exc:
-        debug.log(f"[TICKETMASTER TICKET] Failed to find select: {exc}")
+        debug.exception("[TICKETMASTER TICKET] Failed to find select:")
         return False
 
     if not select_element:
@@ -1044,7 +1044,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
             debug.log("[TICKETMASTER TICKET] Select element is disabled")
             return False
     except Exception as exc:
-        debug.log(f"[TICKETMASTER TICKET] Failed to check disabled status: {exc}")
+        debug.exception("[TICKETMASTER TICKET] Failed to check disabled status:")
         pass
 
     # Ticketmaster shares the TixCraft backend but has its own DOM, so it needs
@@ -1174,7 +1174,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
             return False
 
     except Exception as exc:
-        debug.log(f"[TICKETMASTER TICKET] Exception setting ticket number: {exc}")
+        debug.exception("[TICKETMASTER TICKET] Exception setting ticket number:")
         return False
 
 # ============================================
@@ -1837,7 +1837,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 # with fallback off, by the reason logged before the reload.
 
             except Exception as e:
-                debug.log(f"[DATE KEYWORD] Parsing error: {e}")
+                debug.exception("[DATE KEYWORD] Parsing error:")
                 # On error, use mode selection
                 matched_blocks = []
 
@@ -1906,7 +1906,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
             else:
                 debug.log("[DATE SELECT] No button[data-href] in the date row, trying a link or button")
         except Exception as e:
-            debug.log(f"[DATE SELECT] button[data-href] method failed: {e}")
+            debug.exception("[DATE SELECT] button[data-href] method failed:")
 
         # Method 2: regular link or button click
         if not is_date_clicked:
@@ -1929,7 +1929,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                     else:
                         debug.log("[DATE SELECT] No link or button in the date row")
             except Exception as e:
-                debug.log(f"[DATE SELECT] Click error: {e}")
+                debug.exception("[DATE SELECT] Click error:")
 
     # Auto refresh if no date was selected (for strict mode or sold out scenarios).
     # One line says why nothing was opened and what happens next.
@@ -2412,7 +2412,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                         has_valid_option = True
 
                 except Exception as opt_exc:
-                    debug.log(f"[TICKET SELECT] Error checking option: {opt_exc}")
+                    debug.exception("[TICKET SELECT] Error checking option:")
                     continue
 
             if not has_valid_option:
@@ -2445,7 +2445,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                         ticket_type_name = util.remove_html_tags(name_html)
 
             except Exception as name_exc:
-                debug.log(f"[TICKET SELECT] Failed to extract ticket type name: {name_exc}")
+                debug.exception("[TICKET SELECT] Failed to extract ticket type name:")
 
             # Apply keyword_exclude here so keyword matching and fallback share one
             # clean candidate list -- an excluded ticket type can never be picked
@@ -2468,7 +2468,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             })
 
         except Exception as exc:
-            debug.log(f"[TICKET SELECT] Error checking select element: {exc}")
+            debug.exception("[TICKET SELECT] Error checking select element:")
 
     type_counts = f"{form_select_count} ticket types, {len(valid_ticket_types)} usable"
     skipped_text = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
@@ -2575,7 +2575,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                     is_ticket_number_assigned = True
                     debug.log(f"Ticket number already set to: {current_value}")
         except Exception as exc:
-            debug.log(f"Failed to check current selected value: {exc}")
+            debug.exception("[nodriver_tixcraft_assign_ticket_number] Failed to check current selected value:")
 
     # 回傳結果：select_obj 和 select_id 用於後續操作
     return is_ticket_number_assigned, select_obj, select_id
@@ -2670,7 +2670,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
                 return False
             await tab.reload()
         except Exception as reload_exc:
-            debug.log(f"[TICKET SELECT] Reload failed: {reload_exc}")
+            debug.exception("[TICKET SELECT] Reload failed:")
 
     return is_ticket_number_assigned
 
@@ -3320,7 +3320,7 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
         return True
 
     except Exception as exc:
-        debug.log(f"[EPS BLOCK] Error checking block status: {exc}")
+        debug.exception("[EPS BLOCK] Error checking block status:")
         return False
 
 
@@ -3433,7 +3433,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             _state["alert_handler_registered"] = True
             debug.log("[GLOBAL ALERT] Global alert handler registered")
         except Exception as handler_exc:
-            debug.log(f"[GLOBAL ALERT] Failed to register alert handler: {handler_exc}")
+            debug.exception("[GLOBAL ALERT] Failed to register alert handler:")
 
     # Queue-it virtual waiting room detection (TixCraft + Ticketmaster SG)
     # Pattern: ported from platforms/ibon.py — URL-based, customerId-agnostic.

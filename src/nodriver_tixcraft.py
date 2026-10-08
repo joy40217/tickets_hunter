@@ -245,7 +245,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                         ))
                     debug.log(f"[TIXCRAFT] Deleted existing SID and {cookie_name} cookies for domain: {cookie_domain}")
                 except Exception as del_e:
-                    debug.log(f"[TIXCRAFT] Note: Could not delete existing cookies: {del_e}")
+                    debug.exception("[TIXCRAFT] Note: Could not delete existing cookies:")
 
                 # Step 2: Set new session cookie using CDP
                 cookie_result = await tab.send(cdp.network.set_cookie(
@@ -316,7 +316,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                 # ticket.ibon homepage re-fires the same onload notice
                 await dismiss_pending_ibon_dialog(tab, config_dict)
             except Exception as e:
-                debug.log(f"[TOUR IBON] Error visiting ticket.ibon.com.tw: {e}")
+                debug.exception("[TOUR IBON] Error visiting ticket.ibon.com.tw:")
 
         # Step 2: Set ibon cookie
         login_result = await nodriver_ibon_login(tab, config_dict, driver)
@@ -333,7 +333,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                     await dismiss_pending_ibon_dialog(tab, config_dict)
                     debug.log("[IBON] Page reloaded to apply cookie session")
                 except Exception as reload_exc:
-                    debug.log(f"[IBON] Reload after cookie set failed: {reload_exc}")
+                    debug.exception("[IBON] Reload after cookie set failed:")
         else:
             debug.log(f"[IBON] login process failed: {login_result.get('reason', 'unknown')}")
             if 'error' in login_result:
@@ -349,7 +349,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                 # Clear any onload dialog from tour.ibon homepage (no-op if none)
                 await dismiss_pending_ibon_dialog(tab, config_dict)
             except Exception as e:
-                debug.log(f"[TOUR IBON] Error navigating to tour.ibon homepage: {e}")
+                debug.exception("[TOUR IBON] Error navigating to tour.ibon homepage:")
 
         # 不管成功與否，都繼續後續處理，讓使用者手動處理登入問題
         # 這樣可以避免完全中斷搶票流程
@@ -387,7 +387,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                     debug.log("[FUNONE] Warning: ticket_session cookie not found after setting")
 
             except Exception as e:
-                debug.log(f"[FUNONE] Error setting cookie: {str(e)}")
+                debug.exception("[FUNONE] Error setting cookie:")
 
     return tab
 
@@ -848,7 +848,7 @@ async def main(args):
                 pass
     except Exception as exc:
         debug = util.create_debug_logger(config_dict)
-        debug.log(f"[OCR INIT] Failed to initialize OCR: {exc}")
+        debug.exception("[OCR INIT] Failed to initialize OCR:")
 
     maxbot_last_reset_time = time.time()
     # Phase 3: liveness heartbeat. Touch instances/<id>/heartbeat.txt every few

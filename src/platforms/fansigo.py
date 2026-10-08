@@ -169,7 +169,7 @@ async def nodriver_fansigo_inject_cookie(tab, config_dict):
         return True
 
     except Exception as e:
-        debug.log(f"[FANSIGO] Cookie injection failed: {e}")
+        debug.exception("[FANSIGO] Cookie injection failed:")
         return False
 
 
@@ -220,7 +220,7 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
                 debug.log("[FANSIGO] 'Other login method' button not found")
             return True
         except Exception as e:
-            debug.log(f"[FANSIGO] Failed to click other login: {e}")
+            debug.exception("[FANSIGO] Failed to click other login:")
             return False
 
     # On Cognito hosted UI: fill email/password and submit
@@ -271,7 +271,7 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
 
             return True
         except Exception as e:
-            debug.log(f"[FANSIGO] Cognito login failed: {e}")
+            debug.exception("[FANSIGO] Cognito login failed:")
             return False
 
     return False
@@ -360,7 +360,7 @@ async def nodriver_fansigo_get_shows(tab, config_dict) -> list:
         debug.log(f"[FANSIGO] Found {len(shows)} shows")
 
     except Exception as e:
-        debug.log(f"[FANSIGO] Error getting shows: {e}")
+        debug.exception("[FANSIGO] Error getting shows:")
 
     return shows
 
@@ -446,7 +446,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
             await nodriver_fansigo_click_show(tab, shows[0], config_dict)
             return True
         except Exception as e:
-            debug.log(f"[FANSIGO] Error clicking show: {e}")
+            debug.exception("[FANSIGO] Error clicking show:")
             return False
 
     # Multiple shows - use keyword matching
@@ -468,7 +468,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
             await nodriver_fansigo_click_show(tab, matched, config_dict)
             return True
         except Exception as e:
-            debug.log(f"[FANSIGO] Error clicking matched show: {e}")
+            debug.exception("[FANSIGO] Error clicking matched show:")
             return False
 
     if not date_keyword:
@@ -481,7 +481,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
                 await nodriver_fansigo_click_show(tab, target, config_dict)
                 return True
             except Exception as e:
-                debug.log(f"[FANSIGO] Error clicking show: {e}")
+                debug.exception("[FANSIGO] Error clicking show:")
                 return False
         return False
 
@@ -496,7 +496,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
                 await nodriver_fansigo_click_show(tab, target, config_dict)
                 return True
             except Exception as e:
-                debug.log(f"[FANSIGO] Error clicking fallback show: {e}")
+                debug.exception("[FANSIGO] Error clicking fallback show:")
                 return False
         return False
 
@@ -572,7 +572,7 @@ async def nodriver_fansigo_get_sections(tab, config_dict) -> list:
             debug.log(f"[FANSIGO] Found {len(sections)} sections, {len(available)} available")
 
     except Exception as e:
-        debug.log(f"[FANSIGO] Error getting sections: {e}")
+        debug.exception("[FANSIGO] Error getting sections:")
 
     return sections
 
@@ -667,7 +667,7 @@ async def nodriver_fansigo_area_auto_select(tab, url, config_dict) -> int:
             await asyncio.sleep(0.3)
             return section_index
         except Exception as e:
-            debug.log(f"[FANSIGO] Error clicking section: {e}")
+            debug.exception("[FANSIGO] Error clicking section:")
             return -1
 
     return -1
@@ -722,7 +722,7 @@ async def nodriver_fansigo_assign_ticket_number(tab, config_dict, section_index=
         return True
 
     except Exception as e:
-        debug.log(f"[FANSIGO] Error setting ticket quantity: {e}")
+        debug.exception("[FANSIGO] Error setting ticket quantity:")
         return False
 
 async def nodriver_fansigo_click_checkout(tab, config_dict) -> bool:
@@ -769,7 +769,7 @@ async def nodriver_fansigo_click_checkout(tab, config_dict) -> bool:
         return False
 
     except Exception as e:
-        debug.log(f"[FANSIGO] Error clicking checkout: {e}")
+        debug.exception("[FANSIGO] Error clicking checkout:")
         return False
 
 async def nodriver_fansigo_main(tab, url, config_dict):

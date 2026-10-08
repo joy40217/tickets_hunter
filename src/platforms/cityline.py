@@ -61,7 +61,7 @@ async def nodriver_cityline_auto_retry_access(tab, url, config_dict):
         js = "goEvent();"
         await tab.evaluate(js)
     except Exception as exc:
-        debug.log(f"[CITYLINE] goEvent() failed: {exc}")
+        debug.exception("[CITYLINE] goEvent() failed:")
         pass
 
     auto_reload_page_interval = config_dict["advanced"]["auto_reload_page_interval"]
@@ -92,7 +92,7 @@ async def nodriver_cityline_login(tab, cityline_account, config_dict):
                 debug.log(f"[CITYLINE LOGIN] Email entered: {cityline_account[:3]}***")
                 debug.log("[CITYLINE LOGIN] OTP will be sent to mailbox - monitoring login button...")
         except Exception as exc:
-            debug.log(f"[CITYLINE LOGIN] Failed to input email: {exc}")
+            debug.exception("[CITYLINE LOGIN] Failed to input email:")
             pass
     else:
         # Step 2: Solve Turnstile if needed, then auto-click login button (email submit)
@@ -148,7 +148,7 @@ async def nodriver_cityline_login(tab, cityline_account, config_dict):
                     _state["turnstile_attempted"] = False
                     await asyncio.sleep(random.uniform(1.0, 2.0))
         except Exception as exc:
-            debug.log(f"[CITYLINE LOGIN] Step 2 error: {exc}")
+            debug.exception("[CITYLINE LOGIN] Step 2 error:")
 
 async def nodriver_cityline_date_auto_select(tab, config_dict):
     """
@@ -173,7 +173,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
         my_css_selector = "button.date-time-position"
         area_list = await tab.query_selector_all(my_css_selector)
     except Exception as exc:
-        debug.log(f"[ERROR] find date list fail: {exc}")
+        debug.exception("[ERROR] find date list fail:")
 
     # Stage 2: Format and filter enabled dates
     formated_area_list = []
@@ -198,7 +198,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
                 row_html = await row.get_html()
                 row_text = util.remove_html_tags(row_html)
             except Exception as exc:
-                debug.log(f"[DEBUG] get row html error: {exc}")
+                debug.exception("[DEBUG] get row html error:")
                 break
 
             if len(row_text) > 0:
@@ -248,7 +248,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
             debug.log("[CITYLINE DATE] Date button clicked")
             ret = True
         except Exception as exc:
-            debug.log(f"[CITYLINE DATE] click date button fail: {exc}")
+            debug.exception("[CITYLINE DATE] click date button fail:")
 
     return ret
 
@@ -324,7 +324,7 @@ async def nodriver_cityline_check_login_modal(tab, config_dict):
                     try:
                         await handle_cloudflare_challenge(tab, config_dict, max_retry=1)
                     except Exception as cf_exc:
-                        debug.log(f"[CITYLINE LOGIN MODAL] Turnstile CDP solve failed: {cf_exc}")
+                        debug.exception("[CITYLINE LOGIN MODAL] Turnstile CDP solve failed:")
 
                     # Final wait after CDP attempt
                     for i in range(5):
@@ -362,7 +362,7 @@ async def nodriver_cityline_check_login_modal(tab, config_dict):
                     else:
                         debug.log("[CITYLINE LOGIN MODAL] Login button not found")
                 except Exception as e:
-                    debug.log(f"[CITYLINE LOGIN MODAL] Failed to click login button: {e}")
+                    debug.exception("[CITYLINE LOGIN MODAL] Failed to click login button:")
             else:
                 debug.log("[CITYLINE LOGIN MODAL] Button not enabled after timeout")
         elif _state["modal_handled"]:
@@ -372,7 +372,7 @@ async def nodriver_cityline_check_login_modal(tab, config_dict):
             debug.log("[CITYLINE LOGIN MODAL] No login modal detected")
 
     except Exception as exc:
-        debug.log(f"[CITYLINE LOGIN MODAL] Login modal check failed: {exc}")
+        debug.exception("[CITYLINE LOGIN MODAL] Login modal check failed:")
 
     return is_modal_handled
 
@@ -428,7 +428,7 @@ async def nodriver_cityline_continue_button_press(tab, config_dict):
             debug.log("[CITYLINE CONTINUE] Continue button not found")
 
     except Exception as exc:
-        debug.log(f"[CITYLINE CONTINUE] Continue button press failed: {exc}")
+        debug.exception("[CITYLINE CONTINUE] Continue button press failed:")
 
     return is_button_clicked
 
@@ -474,7 +474,7 @@ async def _cityline_collect_available_areas(tab, config_dict, debug):
     try:
         area_list = await tab.query_selector_all("div.form-check")
     except Exception as exc:
-        debug.log(f"[ERROR] find area list fail: {exc}")
+        debug.exception("[ERROR] find area list fail:")
         return available_areas
     if not area_list:
         return available_areas
@@ -541,7 +541,7 @@ async def _cityline_click_area_radio(tab, target_row, target_clean, debug):
             debug.log("[CITYLINE AREA] Radio button checked")
             return True
     except Exception as exc:
-        debug.log(f"[CITYLINE AREA] click radio (js) fail: {exc}")
+        debug.exception("[CITYLINE AREA] click radio (js) fail:")
 
     # Fallback: captured element handle (best-effort).
     try:
@@ -552,7 +552,7 @@ async def _cityline_click_area_radio(tab, target_row, target_clean, debug):
             debug.log("[CITYLINE AREA] Radio button checked (handle)")
             return True
     except Exception as exc:
-        debug.log(f"[CITYLINE AREA] click radio (handle) fail: {exc}")
+        debug.exception("[CITYLINE AREA] click radio (handle) fail:")
 
     debug.log(f"[CITYLINE AREA] radio not found for target: {target_clean}")
     return False
@@ -657,7 +657,7 @@ async def nodriver_cityline_ticket_number_auto_select(tab, config_dict):
             if is_ticket_number_assigned:
                 debug.log(f"[CITYLINE TICKET] Ticket number set to {ticket_number}")
     except Exception as exc:
-        debug.log(f"[CITYLINE TICKET] Ticket number selection fail: {exc}")
+        debug.exception("[CITYLINE TICKET] Ticket number selection fail:")
 
     return is_ticket_number_assigned
 
@@ -752,7 +752,7 @@ async def nodriver_cityline_check_shopping_basket(tab, config_dict):
                     try:
                         play_sound_while_ordering(config_dict)
                     except Exception as sound_exc:
-                        debug.log(f"[CITYLINE] Sound error: {sound_exc}")
+                        debug.exception("[CITYLINE] Sound error:")
                 send_discord_notification(config_dict, "order", "Cityline")
                 send_telegram_notification(config_dict, "order", "Cityline")
                 _state["played_sound_order"] = True
@@ -761,7 +761,7 @@ async def nodriver_cityline_check_shopping_basket(tab, config_dict):
             return True
 
     except Exception as e:
-        debug.log(f"[CITYLINE] Checkout check error: {e}")
+        debug.exception("[CITYLINE] Checkout check error:")
 
     return False
 
@@ -882,7 +882,7 @@ async def nodriver_cityline_press_buy_button(tab, config_dict):
                 debug.log(f"[CITYLINE] Still waiting for button... ({attempt * check_interval:.1f}s elapsed)")
 
         except Exception as exc:
-            debug.log(f"[CITYLINE] Error checking button: {exc}")
+            debug.exception("[CITYLINE] Error checking button:")
 
         if attempt < max_attempts - 1:
             await asyncio.sleep(check_interval)
@@ -919,7 +919,7 @@ async def nodriver_cityline_press_buy_button(tab, config_dict):
             return False
 
     except Exception as exc:
-        debug.log(f"[CITYLINE] Error clicking button: {exc}")
+        debug.exception("[CITYLINE] Error clicking button:")
         return False
 
 async def nodriver_cityline_clean_ads(tab):
@@ -1038,7 +1038,7 @@ async def nodriver_cityline_main(tab, url, config_dict):
                     # Update URL after redirect
                     url = await tab.evaluate('window.location.href')
                 except Exception as exc:
-                    debug.log(f"[CITYLINE ERROR] Redirect failed: {exc}")
+                    debug.exception("[CITYLINE ERROR] Redirect failed:")
 
     # Login page (matches both cityline.com and the venue cityline.com.hk login)
     if is_cityline_login_page(url):

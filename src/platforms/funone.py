@@ -114,7 +114,7 @@ async def nodriver_funone_inject_cookie(tab, config_dict):
         return True
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Cookie injection failed: {exc}")
+        debug.exception("[FUNONE] Cookie injection failed:")
         return False
 
 async def nodriver_funone_check_login_status(tab):
@@ -462,7 +462,7 @@ async def nodriver_funone_date_auto_select(tab, url, config_dict):
         return False
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Date selection error: {exc}")
+        debug.exception("[FUNONE] Date selection error:")
         return False
 
 async def nodriver_funone_area_auto_select(tab, url, config_dict):
@@ -677,7 +677,7 @@ async def nodriver_funone_area_auto_select(tab, url, config_dict):
         return clicked
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Area selection error: {exc}")
+        debug.exception("[FUNONE] Area selection error:")
         return False
 
 async def nodriver_funone_check_sold_out(tab, config_dict):
@@ -854,7 +854,7 @@ async def nodriver_funone_check_sold_out(tab, config_dict):
         return (False, 0, [])
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Check sold out error: {exc}")
+        debug.exception("[FUNONE] Check sold out error:")
         return (False, 0, [])
 
 async def nodriver_funone_click_refresh_button(tab, config_dict):
@@ -910,7 +910,7 @@ async def nodriver_funone_click_refresh_button(tab, config_dict):
             return False
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Click refresh button error: {exc}")
+        debug.exception("[FUNONE] Click refresh button error:")
         return False
 
 async def nodriver_funone_assign_ticket_number(tab, config_dict):
@@ -1141,7 +1141,7 @@ async def nodriver_funone_assign_ticket_number(tab, config_dict):
             return False
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Set quantity error: {exc}")
+        debug.exception("[FUNONE] Set quantity error:")
         return False
 
 async def nodriver_funone_captcha_handler(tab, config_dict):
@@ -1646,7 +1646,7 @@ async def nodriver_funone_order_submit(tab, config_dict):
             return False
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Order submit error: {exc}")
+        debug.exception("[FUNONE] Order submit error:")
         return False
 
 async def nodriver_funone_auto_reload(tab, config_dict):
@@ -1778,7 +1778,7 @@ async def nodriver_funone_auto_reload(tab, config_dict):
         return False
 
     except Exception as exc:
-        debug.log(f"[FUNONE] Auto reload error: {exc}")
+        debug.exception("[FUNONE] Auto reload error:")
         return False
 
 async def nodriver_funone_error_handler(tab, error, config_dict):

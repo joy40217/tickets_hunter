@@ -398,7 +398,7 @@ async def nodriver_check_checkbox_enhanced(tab, select_query, config_dict=None):
             debug.log(f"Checkbox result: {is_checkbox_checked}")
 
     except Exception as exc:
-        debug.log(f"Checkbox error: {exc}")
+        debug.exception("[nodriver_check_checkbox_enhanced] Checkbox error:")
 
     return is_checkbox_checked
 

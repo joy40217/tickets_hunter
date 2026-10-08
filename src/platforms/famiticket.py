@@ -101,7 +101,7 @@ async def nodriver_fami_login(tab, config_dict):
                 debug.log("[FAMI LOGIN] URL did not change after 10 seconds")
 
     except Exception as exc:
-        debug.log(f"[FAMI LOGIN] Error: {str(exc)}")
+        debug.exception("[FAMI LOGIN] Error:")
 
     return is_login_success
 
@@ -142,7 +142,7 @@ async def nodriver_fami_activity(tab, config_dict):
             debug.log("[FAMI ACTIVITY] Buy button not found or disabled")
 
     except Exception as exc:
-        debug.log(f"[FAMI ACTIVITY] Error: {str(exc)}")
+        debug.exception("[FAMI ACTIVITY] Error:")
 
     return is_button_clicked
 
@@ -322,7 +322,7 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
                 else:
                     debug.log("[FAMI DATE] Button not found in target row")
             except Exception as click_exc:
-                debug.log(f"[FAMI DATE] Click error: {str(click_exc)}")
+                debug.exception("[FAMI DATE] Click error:")
 
         if len(formated_area_list) == 0:
             await asyncio.sleep(0.5)
@@ -364,7 +364,7 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
                     await asyncio.sleep(0.3)
 
     except Exception as exc:
-        debug.log(f"[FAMI DATE] Error: {str(exc)}")
+        debug.exception("[FAMI DATE] Error:")
 
     return is_date_selected
 
@@ -475,14 +475,14 @@ async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
                 else:
                     debug.log("[FAMI AREA] Area element not found")
             except Exception as click_exc:
-                debug.log(f"[FAMI AREA] Click error: {str(click_exc)}")
+                debug.exception("[FAMI AREA] Click error:")
 
         if len(matched_areas) == 0:
             is_need_refresh = True
             debug.log("[FAMI AREA] No matched areas, need refresh")
 
     except Exception as exc:
-        debug.log(f"[FAMI AREA] Error: {str(exc)}")
+        debug.exception("[FAMI AREA] Error:")
 
     return is_need_refresh, is_area_selected
 
@@ -624,7 +624,7 @@ async def nodriver_fami_ticket_select(tab, config_dict):
             debug.log("[FAMI TICKET] Submit button not available or disabled")
 
     except Exception as exc:
-        debug.log(f"[FAMI TICKET] Error: {str(exc)}")
+        debug.exception("[FAMI TICKET] Error:")
 
     return result
 
@@ -767,6 +767,6 @@ async def nodriver_famiticket_main(tab, url, config_dict):
             _state["fail_list"] = []
 
     except Exception as exc:
-        debug.log(f"[FAMITICKET MAIN] Error: {str(exc)}")
+        debug.exception("[FAMITICKET MAIN] Error:")
 
     return result

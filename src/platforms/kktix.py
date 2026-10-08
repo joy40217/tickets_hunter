@@ -226,7 +226,7 @@ async def _get_kktix_submit_target(tab, debug):
     try:
         info = await tab.evaluate(CONST_KKTIX_SUBMIT_BUTTON_JS)
     except Exception as exc:
-        debug.log(f"[KKTIX SIGNIN] Submit button lookup failed: {exc}")
+        debug.exception("[KKTIX SIGNIN] Submit button lookup failed:")
         return None
 
     if not isinstance(info, dict) or not info.get('found'):
@@ -312,7 +312,7 @@ async def nodriver_kktix_signin(tab, url, config_dict):
             target_url = params['back_to'][0]
             _state["signin_target_url"] = target_url
     except Exception as exc:
-        debug.log(f"[KKTIX SIGNIN] Failed to parse back_to parameter: {exc}")
+        debug.exception("[KKTIX SIGNIN] Failed to parse back_to parameter:")
 
     # Queue page may replace the login form entirely; wait it out
     if await nodriver_kktix_check_queue_page(tab, config_dict):
@@ -470,10 +470,10 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                     else:
                         debug.log(f"[KKTIX SIGNIN] Already on target page: {current_url}")
             except Exception as redirect_error:
-                debug.log(f"[KKTIX SIGNIN] Redirect failed: {redirect_error}")
+                debug.exception("[KKTIX SIGNIN] Redirect failed:")
 
         except Exception as e:
-            debug.log(f"[KKTIX SIGNIN] {e}")
+            debug.exception("[KKTIX SIGNIN]:")
             pass
 
     return has_redirected
@@ -515,7 +515,7 @@ async def nodriver_kktix_redirect_to_signin_if_guest(tab, url, config_dict):
         try:
             await tab.get(sign_in_url)
         except Exception as exc:
-            debug.log(f"[KKTIX] Redirect to sign_in failed: {exc}")
+            debug.exception("[KKTIX] Redirect to sign_in failed:")
 
     return True
 
@@ -579,7 +579,7 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
             ticket_price_list = None
     except Exception as exc:
         ticket_price_list = None
-        debug.log(f"[KKTIX] find ticket-price Exception: {exc}")
+        debug.exception("[KKTIX] find ticket-price Exception:")
         pass
 
     is_dom_ready = True
@@ -619,7 +619,7 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                         row_input = ticket_info.get('inputIndex')  # 儲存有效 input 的索引
             except Exception as exc:
                 is_dom_ready = False
-                debug.log(f"Error in nodriver_kktix_travel_price_list: {exc}")
+                debug.exception("[nodriver_kktix_travel_price_list] Error in nodriver_kktix_travel_price_list:")
                 # error, exit loop
                 break
 
@@ -875,7 +875,7 @@ async def nodriver_kktix_assign_ticket_number(tab, config_dict, kktix_area_keywo
                     debug.log(f"[KKTIX AREA SELECT] Ticket number not set: {error_msg}")
 
         except Exception as exc:
-            debug.log(f"[KKTIX AREA SELECT] Ticket number not set: {exc}")
+            debug.exception("[KKTIX AREA SELECT] Ticket number not set:")
 
     # 票數分配後檢查暫停
     if await check_and_handle_pause(config_dict):
@@ -1122,7 +1122,7 @@ async def debug_kktix_page_state(tab, show_debug=True):
             'error': f'Exception in debug_kktix_page_state: {exc}',
             'timestamp': datetime.now().isoformat()
         }
-        debug.log(f"Debug failed: {exc}")
+        debug.exception("[debug_kktix_page_state] Debug failed:")
         return error_state
 
 async def nodriver_kktix_date_auto_select(tab, config_dict):
@@ -1216,7 +1216,7 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
                     formated_session_list.append(button_elem)
                     formated_session_list_text.append(date_text)
         except Exception as exc:
-            debug.log(f"[KKTIX DATE] Error processing session: {exc}")
+            debug.exception("[KKTIX DATE] Error processing session:")
             continue
 
     if len(formated_session_list) == 0:
@@ -1277,7 +1277,7 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
             # T007: "no keyword matched" is reported by the fallback or no-selection line.
 
         except Exception as e:
-            debug.log(f"[KKTIX DATE KEYWORD] Parsing error: {e}")
+            debug.exception("[KKTIX DATE KEYWORD] Parsing error:")
             # On error, use mode selection
             matched_blocks = []
 
@@ -1314,7 +1314,7 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
             is_date_clicked = True
             debug.log("[KKTIX DATE SELECT] Clicked the session button")
         except Exception as exc:
-            debug.log(f"[KKTIX DATE SELECT] Click error: {exc}")
+            debug.exception("[KKTIX DATE SELECT] Click error:")
 
     return is_date_clicked
 
@@ -1350,7 +1350,7 @@ async def nodriver_kktix_events_press_next_button(tab, config_dict=None):
             return False
 
     except Exception as exc:
-        debug.log(f"[KKTIX] Error clicking events next button: {exc}")
+        debug.exception("[KKTIX] Error clicking events next button:")
         return False
 
 async def nodriver_kktix_check_guest_modal(tab, config_dict, force_check=False):
@@ -1440,7 +1440,7 @@ async def nodriver_kktix_check_guest_modal(tab, config_dict, force_check=False):
                     debug.log("[KKTIX GUEST MODAL] Guest modal not present")
 
     except Exception as exc:
-        debug.log(f"[ERROR] Guest modal check failed: {exc}")
+        debug.exception("[ERROR] Guest modal check failed:")
 
     return is_modal_handled
 
@@ -1490,7 +1490,7 @@ async def nodriver_kktix_dismiss_failure_modal(tab, config_dict):
             debug.log("[KKTIX MODAL] Could not find dismiss button, signaling reload")
             return True
     except Exception as exc:
-        debug.log(f"[KKTIX MODAL] Error checking failure modal: {exc}")
+        debug.exception("[KKTIX MODAL] Error checking failure modal:")
     return False
 
 
@@ -1674,7 +1674,7 @@ async def nodriver_kktix_check_form_state(tab, config_dict):
         debug.log(f"[KKTIX FORM STATE] Unexpected result type "
                   f"{type(state).__name__}, using conservative default")
     except Exception as exc:
-        debug.log(f"[KKTIX FORM STATE] Read failed: {exc}")
+        debug.exception("[KKTIX FORM STATE] Read failed:")
     return _kktix_default_form_state()
 
 
@@ -1851,7 +1851,7 @@ async def nodriver_kktix_handle_qualification_and_next(tab, config_dict,
             debug.log("Already redirected to order page, skipping button click")
             return False
     except Exception as exc:
-        debug.log(f"[KKTIX] URL check before next click failed: {exc}")
+        debug.exception("[KKTIX] URL check before next click failed:")
         current_url = ""
 
     pressed = await nodriver_kktix_press_next_button(tab, config_dict)
@@ -2140,7 +2140,7 @@ async def nodriver_kktix_check_ticket_page_status(tab, config_dict=None):
                           f"{stats.get('soldOut')} sold out, {stats.get('available')} available), continuing with the rest")
 
     except Exception as exc:
-        debug.log(f"Check page status failed: {exc}")
+        debug.exception("[nodriver_kktix_check_ticket_page_status] Check page status failed:")
 
     return is_need_refresh
 
@@ -2433,7 +2433,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
             _state["alert_handler_registered"] = True
             debug.log("[KKTIX ALERT] Global alert handler registered")
         except Exception as handler_exc:
-            debug.log(f"[KKTIX ALERT] Failed to register alert handler: {handler_exc}")
+            debug.exception("[KKTIX ALERT] Failed to register alert handler:")
 
     is_url_contain_sign_in = False
     if is_kktix_login_page(url):
@@ -2445,7 +2445,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
             url = await tab.evaluate('window.location.href')
             is_url_contain_sign_in = False
         except Exception as exc:
-            debug.log(f"取得跳轉後 URL 失敗: {exc}")
+            debug.exception("[nodriver_kktix_main] 取得跳轉後 URL 失敗:")
 
     if not is_url_contain_sign_in:
         # Redirect back to homepage if kicked to platform root (e.g., after sold-out or session expiry)
@@ -2482,7 +2482,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
                 try:
                     await tab.reload()
                 except Exception as reload_exc:
-                    debug.log(f"[KKTIX] Alert-triggered reload failed: {reload_exc}")
+                    debug.exception("[KKTIX] Alert-triggered reload failed:")
                 # Reload is a recovery path, not a terminal state.
                 return False
 
@@ -2500,7 +2500,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
                 try:
                     await tab.reload()
                 except Exception as reload_exc:
-                    debug.log(f"[KKTIX] Post-modal reload failed: {reload_exc}")
+                    debug.exception("[KKTIX] Post-modal reload failed:")
                 return False
 
             _state["start_time"] = time.time()
@@ -2724,7 +2724,7 @@ async def nodriver_kktix_booking_main(tab, config_dict):
                 debug.log("[KKTIX BOOKING] Clicked done - seat confirmed")
                 ret = True
     except Exception as exc:
-        debug.log(f"[KKTIX BOOKING] Error: {exc}")
+        debug.exception("[KKTIX BOOKING] Error:")
 
     return ret
 
@@ -2759,7 +2759,7 @@ async def nodriver_kktix_confirm_order_button(tab, config_dict):
             debug.log("未找到 KKTIX 訂單確認按鈕")
 
     except Exception as exc:
-        debug.log(f"KKTIX 訂單確認按鈕點擊失敗: {exc}")
+        debug.exception("[nodriver_kktix_confirm_order_button] KKTIX 訂單確認按鈕點擊失敗:")
 
     return ret
 
@@ -2901,6 +2901,6 @@ async def nodriver_kktix_order_member_code(tab, config_dict):
             return False
 
     except Exception as e:
-        debug.log(f"[KKTIX MEMBER CODE] Error filling member code: {str(e)}")
+        debug.exception("[KKTIX MEMBER CODE] Error filling member code:")
         return False
 
