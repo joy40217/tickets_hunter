@@ -9,6 +9,7 @@ import time
 
 import util
 from nodriver_common import (
+    wait_before_reload,
     check_and_handle_pause,
     handle_cloudflare_challenge,
     nodriver_current_url,
@@ -65,7 +66,7 @@ async def nodriver_cityline_auto_retry_access(tab, url, config_dict):
 
     auto_reload_page_interval = config_dict["advanced"]["auto_reload_page_interval"]
     if auto_reload_page_interval > 0:
-        await asyncio.sleep(auto_reload_page_interval)
+        await wait_before_reload(auto_reload_page_interval, config_dict)  # ends early on pause or stop
 
 async def nodriver_cityline_login(tab, cityline_account, config_dict):
     """
@@ -190,7 +191,6 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
         matched_blocks = formated_area_list
     else:
         # Match keyword
-        debug.log(f"[DATE KEYWORD] Matching keyword: {date_keyword}")
 
         for row in formated_area_list:
             row_text = ""
@@ -202,7 +202,6 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
                 break
 
             if len(row_text) > 0:
-                debug.log(f"[DEBUG] row_text: {row_text}")
                 is_match_area = util.is_row_match_keyword(date_keyword, row_text)
                 if is_match_area:
                     matched_blocks.append(row)
@@ -224,10 +223,10 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
                 # Auto reload if no dates available
                 debug.log("[DATE FALLBACK] Auto-reloading page...")
                 try:
-                    await asyncio.sleep(config_dict["advanced"]["auto_reload_page_interval"])
+                    await wait_before_reload(config_dict["advanced"]["auto_reload_page_interval"], config_dict)  # ends early on pause or stop
                     await tab.reload()
                 except:
-                    pass
+                    debug.exception("[CITYLINE DATE] reload failed:")
             else:
                 debug.log("[DATE FALLBACK] Waiting for manual intervention...")
             return False
@@ -244,6 +243,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
                 await target_area.click()
             except Exception:
                 # Fallback: JS click when position cannot be computed (element in overflow container)
+                debug.exception("[CITYLINE DATE] click on the date failed, trying a script click:")
                 await target_area.apply('function(el) { el.click(); }')
             debug.log("[CITYLINE DATE] Date button clicked")
             ret = True
@@ -453,7 +453,7 @@ async def _cityline_area_match_text(row):
         if price_el:
             price_text = util.remove_html_tags(await price_el.get_html())
     except Exception:
-        pass
+        util.create_process_debug_logger().exception("[CITYLINE AREA] reading the name and price of an area failed:")
 
     clean_text = " ".join((name_text + " " + price_text).split())
     if len(clean_text) == 0:
@@ -461,6 +461,7 @@ async def _cityline_area_match_text(row):
         try:
             clean_text = " ".join(util.remove_html_tags(await row.get_html()).split())
         except Exception:
+            util.create_process_debug_logger().exception("[CITYLINE AREA] reading the text of an area failed:")
             clean_text = ""
     return clean_text
 
@@ -489,7 +490,7 @@ async def _cityline_collect_available_areas(tab, config_dict, debug):
                 soldout_count += 1
                 continue
         except:
-            pass
+            util.create_debug_logger(config_dict).exception("[CITYLINE AREA] checking whether an area is sold out failed:")
 
         clean_text = await _cityline_area_match_text(row)
 
@@ -586,7 +587,6 @@ async def nodriver_cityline_area_auto_select(tab, config_dict):
         for row, clean_text in available_areas:
             if len(clean_text) == 0:
                 continue
-            debug.log(f"[DEBUG] row_text: {clean_text}")
 
             # Reuse the shared matcher so area_keyword format "a","b"=OR / "a b"=AND /
             # "a"=exact all work (issue #367). Matching the clean zone name + price only
@@ -691,6 +691,7 @@ async def nodriver_cityline_next_button_press(tab):
                     print(f"[CITYLINE] Next button clicked: {selector}")
                     break
             except:
+                util.create_process_debug_logger().exception("[CITYLINE] trying a next-button selector failed:")
                 continue
     except Exception as exc:
         print(f"[CITYLINE] Next button press fail: {exc}")
@@ -834,9 +835,10 @@ async def nodriver_cityline_cookie_accept(tab):
                     print(f"[CITYLINE] Cookie consent accepted: {selector}")
                     break
             except:
+                util.create_process_debug_logger().exception("[CITYLINE] trying a cookie-button selector failed:")
                 continue
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[CITYLINE] accepting the cookie notice failed:")
 
     return is_accepted
 
@@ -969,7 +971,7 @@ async def nodriver_cityline_clean_ads(tab):
         if is_ads_removed:
             print("[CITYLINE] Advertisements removed")
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[CITYLINE] removing ads failed:")
 
     return is_ads_removed
 
@@ -997,7 +999,7 @@ async def nodriver_cityline_main(tab, url, config_dict):
                 if len(html_body) > 10240:
                     is_dom_ready = True
         except Exception as exc:
-            pass
+            util.create_debug_logger(config_dict).exception("[CITYLINE] reading the page content failed:")
         if is_dom_ready:
             #await nodriver_cityline_auto_retry_access(tab, url, config_dict)
             pass
@@ -1073,7 +1075,7 @@ async def nodriver_cityline_main(tab, url, config_dict):
                 try:
                     url = await tab.evaluate('window.location.href')
                 except:
-                    pass
+                    util.create_debug_logger(config_dict).exception("[CITYLINE] reading the address failed:")
     else:
         # Reset flag when leaving shows.cityline.com domain
         _state["buy_button_pressed"] = False
