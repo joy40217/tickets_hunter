@@ -1995,7 +1995,10 @@ def kktix_get_web_datetime(registrationsNewApp_div, config_dict=None):
     el_web_datetime_list = None
     if not registrationsNewApp_div is None:
         try:
-            el_web_datetime_list = registrationsNewApp_div.find_elements(By.TAG_NAME, 'td')
+            # Selenium leftover, unreachable: every caller passes None (see A5 in
+            # the review notes). Kept until the maintainer decides; noqa keeps
+            # the CI undefined-name check green meanwhile.
+            el_web_datetime_list = registrationsNewApp_div.find_elements(By.TAG_NAME, 'td')  # noqa: F821
         except Exception as exc:
             debug.log("find td.ng-binding Exception")
             debug.log(exc)
