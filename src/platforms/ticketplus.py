@@ -352,7 +352,7 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
         if el_country:
             country_code = await el_country.apply('function (element) { return element.value; } ')
             debug.log(f"[TICKETPLUS SIGNIN] country_code: {country_code}")
-    except Exception as exc:
+    except Exception:
         debug.exception("[TICKETPLUS SIGNIN] country code error:")
 
     is_account_assigned = False
@@ -367,7 +367,7 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
             debug.log("[TICKETPLUS SIGNIN] Account entered")
         else:
             debug.log("[TICKETPLUS SIGNIN] Account field not found")
-    except Exception as exc:
+    except Exception:
         debug.exception("[TICKETPLUS SIGNIN] account input error:")
 
     if is_account_assigned:
@@ -390,7 +390,7 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
                     await asyncio.sleep(random.uniform(0.8, 1.2))
                     # PS: ticketplus country field may not located at your target country.
                     is_submited = True
-        except Exception as exc:
+        except Exception:
             debug.exception("[TICKETPLUS SIGNIN] password input error:")
             pass
 
@@ -406,7 +406,7 @@ async def nodriver_ticketplus_is_signin(tab):
                 if '%22account%22:%22' in cookie.value:
                     is_user_signin = True
         cookies = None
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[TICKETPLUS SIGNIN] reading the browser cookies failed:")
 
     return is_user_signin
@@ -431,7 +431,7 @@ async def nodriver_ticketplus_account_auto_fill(tab, config_dict):
                         is_sign_in_btn_pressed = True
                         debug.log("[TICKETPLUS AUTOFILL] Clicked the sign-in button")
                         await asyncio.sleep(0.2)
-                except Exception as exc:
+                except Exception:
                     debug.exception("[TICKETPLUS AUTOFILL] sign-in button click error:")
                     pass
 
@@ -440,7 +440,7 @@ async def nodriver_ticketplus_account_auto_fill(tab, config_dict):
                     try:
                         my_css_selector = 'div.px-4.py-3.drawerItem.cursor-pointer'
                         action_btns = await tab.query_selector_all(my_css_selector)
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[TICKETPLUS AUTOFILL] drawer items query error:")
                         pass
                     if action_btns:
@@ -448,7 +448,7 @@ async def nodriver_ticketplus_account_auto_fill(tab, config_dict):
                         if len(action_btns) >= 4:
                             try:
                                 await action_btns[3].click()
-                            except Exception as exc:
+                            except Exception:
                                 debug.exception("[TICKETPLUS AUTOFILL] action button click error:")
                                 pass
 
@@ -492,7 +492,7 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
         if area_list and len(area_list) == 0:
             debug.log("empty date item, need retry.")
             await tab.sleep(0.2)
-    except Exception as exc:
+    except Exception:
         debug.exception("[nodriver_ticketplus_date_auto_select] find #buyTicket fail:")
 
     find_ticket_text_list = ['>\u7acb\u5373\u8cfc', '\u5c1a\u672a\u958b\u8ce3']
@@ -509,7 +509,7 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
             try:
                 row_html = await row.get_html()
                 row_text = util.remove_html_tags(row_html)
-            except Exception as exc:
+            except Exception:
                 debug.exception("[nodriver_ticketplus_date_auto_select] Date item processing failed:")
                 break
 
@@ -610,7 +610,7 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
                         await tab.get(order_url)
                         is_date_clicked = True
 
-        except Exception as exc:
+        except Exception:
             debug.exception("[TicketPlus DATE] Vue data navigation failed:")
 
     if not is_date_clicked and is_vue_ready and formated_area_list and len(formated_area_list) > 0:
@@ -792,7 +792,7 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
             else:
                 debug.log(f"[TicketPlus DATE] Date not selected: {parsed_result.get('error', 'unknown') if isinstance(parsed_result, dict) else str(parsed_result)}")
 
-        except Exception as exc:
+        except Exception:
             debug.exception("[nodriver_ticketplus_date_auto_select] JavaScript date selection click failed:")
 
     if not is_date_clicked:
@@ -829,7 +829,7 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
                     await tab.reload()
                     debug.log("[TicketPlus DATE] Page reloaded, waiting for content...")
                     await asyncio.sleep(0.5)
-            except Exception as exc:
+            except Exception:
                 debug.exception("[TicketPlus DATE] Auto reload failed:")
 
     return is_date_clicked
@@ -901,7 +901,7 @@ async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
                     await asyncio.sleep(0.1)
                     break
 
-            except Exception as e:
+            except Exception:
                 debug.exception("[VUE WAIT] Check error:")
 
             await asyncio.sleep(vue_check_interval)
@@ -1193,7 +1193,7 @@ async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
                     debug.log("[STATUS] Tickets already counted and the next button is enabled, treating the selection as done")
                     is_selected = True
 
-        except Exception as backup_exc:
+        except Exception:
             debug.exception("[nodriver_ticketplus_unified_select] Backup check failed:")
 
     return is_selected
@@ -1235,7 +1235,7 @@ async def nodriver_ticketplus_click_next_button_unified(tab, config_dict):
                 return False
             waited += CONST_TICKETPLUS_NEXT_BUTTON_POLL
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[nodriver_ticketplus_click_next_button_unified] Unified next button click error:")
 
     return False
@@ -1326,11 +1326,11 @@ async def nodriver_ticketplus_ticket_agree(tab, config_dict):
                     is_finish_checkbox_click = True
                     debug.log("agreement checkbox already checked")
 
-            except Exception as exc:
+            except Exception:
                 debug.exception("[nodriver_ticketplus_ticket_agree] process checkbox fail:")
                 continue
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[nodriver_ticketplus_ticket_agree] find agreement checkbox fail:")
 
     return is_finish_checkbox_click
@@ -1345,7 +1345,7 @@ async def nodriver_ticketplus_accept_realname_card(tab):
             await button.click()
             is_button_clicked = True
             util.create_process_debug_logger().log("[TICKETPLUS] Accepted the real-name dialog")
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[TICKETPLUS] accepting the real-name dialog failed:")
     return is_button_clicked
 
@@ -1359,7 +1359,7 @@ async def nodriver_ticketplus_accept_other_activity(tab):
             await button.click()
             is_button_clicked = True
             util.create_process_debug_logger().log("[TICKETPLUS] Closed the other-activity dialog")
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[TICKETPLUS] closing the other-activity dialog failed:")
     return is_button_clicked
 
@@ -1530,7 +1530,7 @@ async def nodriver_ticketplus_check_queue_status(tab, config_dict, force_show_de
 
         return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[nodriver_ticketplus_check_queue_status] Queue status check error:")
         return False
 
@@ -1563,7 +1563,7 @@ async def nodriver_ticketplus_confirm(tab, config_dict):
                     util.create_debug_logger(config_dict).log("[TICKETPLUS] Confirm button is disabled or hidden")
             else:
                 util.create_debug_logger(config_dict).log("[TICKETPLUS] Confirm button not found")
-        except Exception as exc:
+        except Exception:
             util.create_debug_logger(config_dict).exception("[TICKETPLUS] clicking the confirm button failed:")
 
     return is_confirm_clicked
@@ -1663,7 +1663,7 @@ async def _ticketplus_monitor_queue(tab, config_dict, debug):
                     debug.log("[QUEUE END] Order failure popup dismissed mid-wait, exiting queue monitoring")
                     return "order_fail"
 
-        except Exception as exc:
+        except Exception:
             debug.exception("[_ticketplus_monitor_queue] Queue monitoring error:")
             return "timeout"
 
@@ -1747,7 +1747,7 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
                 _state["order_page_visited"] = False
                 try:
                     await tab.reload()
-                except Exception as reload_exc:
+                except Exception:
                     debug.exception("[ORDER FAIL] Reload failed:")
                 return
 
@@ -1763,7 +1763,7 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
                     _state["order_page_visited"] = False
                     try:
                         await tab.reload()
-                    except Exception as reload_exc:
+                    except Exception:
                         debug.exception("[ORDER FAIL] Reload failed:")
                     return
 
@@ -1787,7 +1787,7 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
                 if not clicked:
                     await tab.reload()
                     debug.log("[AUTO RELOAD] Full page reload (button not found)")
-            except Exception as reload_exc:
+            except Exception:
                 debug.exception("[AUTO RELOAD] Reload failed:")
 
 
@@ -1853,7 +1853,7 @@ async def nodriver_ticketplus_wait_for_vue_ready(tab, max_wait_ms=800):
             return result.get('ready', False)
         return False
 
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[VUE WAIT] waiting for the page to be ready failed:")
         return False
 
@@ -1887,7 +1887,7 @@ async def nodriver_ticketplus_check_next_button(tab):
         result = util.parse_nodriver_result(result)
         return result.get('enabled', False) if isinstance(result, dict) else False
 
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[TICKETPLUS] checking the next button failed:")
         return False
 
@@ -2078,7 +2078,7 @@ async def nodriver_ticketplus_order_exclusive_code(tab, config_dict, fail_list):
         debug.log("[EXCLUSIVE CODE] Fill did not take effect")
         return False, fail_list, False
 
-    except Exception as e:
+    except Exception:
         debug.exception("[EXCLUSIVE CODE] Error filling code fields:")
         return False, fail_list, False
 
@@ -2120,7 +2120,7 @@ async def nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser):
         if not is_homepage_target and url.lower() != config_dict["homepage"].lower():
             try:
                 await tab.get(config_dict["homepage"])
-            except Exception as e:
+            except Exception:
                 debug.exception("[TICKETPLUS] redirect to the homepage failed:")
 
     # https://ticketplus.com.tw/activity/XXX
@@ -2179,7 +2179,7 @@ async def nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser):
                 try:
                     await tab.reload()
                     await asyncio.sleep(0.5)
-                except Exception as reload_exc:
+                except Exception:
                     debug.exception("[ORDER FAIL] Reload failed:")
                 _state["order_page_visited"] = False
                 return _get_status()
@@ -2222,7 +2222,7 @@ async def nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser):
                 try:
                     await nodriver_ticketplus_confirm(tab, config_dict)
                     debug.log("[TICKETPLUS] Confirmation page processing completed")
-                except Exception as exc:
+                except Exception:
                     debug.exception("[TICKETPLUS] Confirmation page processing error:")
 
             _state["purchase_completed"] = True

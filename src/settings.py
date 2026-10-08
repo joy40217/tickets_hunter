@@ -1047,7 +1047,7 @@ class OcrHandler(LocalOnlyHandler):
             try:
                 ocr_answer = self.application.ocr.classification(img_base64)
                 print("ocr_answer:", ocr_answer)
-            except Exception as exc:
+            except Exception:
                 pass
 
         self.write({"answer": ocr_answer})
@@ -1076,7 +1076,7 @@ class QueryHandler(LocalOnlyHandler):
         answer_text = ""
         try:
             answer_text = txt_answer_value.get().strip()
-        except Exception as exc:
+        except Exception:
             pass
         answer_text_output = self.compose_as_json(answer_text)
         #print("answer_text_output:", answer_text_output)

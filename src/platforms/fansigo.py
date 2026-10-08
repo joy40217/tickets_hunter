@@ -168,7 +168,7 @@ async def nodriver_fansigo_inject_cookie(tab, config_dict):
         debug.log("[FANSIGO] Cookie injected successfully")
         return True
 
-    except Exception as e:
+    except Exception:
         debug.exception("[FANSIGO] Cookie injection failed:")
         return False
 
@@ -219,7 +219,7 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
             else:
                 debug.log("[FANSIGO] 'Other login method' button not found")
             return True
-        except Exception as e:
+        except Exception:
             debug.exception("[FANSIGO] Failed to click other login:")
             return False
 
@@ -270,7 +270,7 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
                 debug.log("[FANSIGO] Cognito login submitted")
 
             return True
-        except Exception as e:
+        except Exception:
             debug.exception("[FANSIGO] Cognito login failed:")
             return False
 
@@ -359,7 +359,7 @@ async def nodriver_fansigo_get_shows(tab, config_dict) -> list:
 
         debug.log(f"[FANSIGO] Found {len(shows)} shows")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[FANSIGO] Error getting shows:")
 
     return shows
@@ -445,7 +445,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
         try:
             await nodriver_fansigo_click_show(tab, shows[0], config_dict)
             return True
-        except Exception as e:
+        except Exception:
             debug.exception("[FANSIGO] Error clicking show:")
             return False
 
@@ -467,7 +467,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
         try:
             await nodriver_fansigo_click_show(tab, matched, config_dict)
             return True
-        except Exception as e:
+        except Exception:
             debug.exception("[FANSIGO] Error clicking matched show:")
             return False
 
@@ -480,7 +480,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
             try:
                 await nodriver_fansigo_click_show(tab, target, config_dict)
                 return True
-            except Exception as e:
+            except Exception:
                 debug.exception("[FANSIGO] Error clicking show:")
                 return False
         return False
@@ -495,7 +495,7 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
             try:
                 await nodriver_fansigo_click_show(tab, target, config_dict)
                 return True
-            except Exception as e:
+            except Exception:
                 debug.exception("[FANSIGO] Error clicking fallback show:")
                 return False
         return False
@@ -571,7 +571,7 @@ async def nodriver_fansigo_get_sections(tab, config_dict) -> list:
             available = [s for s in sections if s["status"] == "on_sale"]
             debug.log(f"[FANSIGO] Found {len(sections)} sections, {len(available)} available")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[FANSIGO] Error getting sections:")
 
     return sections
@@ -666,7 +666,7 @@ async def nodriver_fansigo_area_auto_select(tab, url, config_dict) -> int:
             ''' % (section_index, section_index))
             await asyncio.sleep(0.3)
             return section_index
-        except Exception as e:
+        except Exception:
             debug.exception("[FANSIGO] Error clicking section:")
             return -1
 
@@ -721,7 +721,7 @@ async def nodriver_fansigo_assign_ticket_number(tab, config_dict, section_index=
 
         return True
 
-    except Exception as e:
+    except Exception:
         debug.exception("[FANSIGO] Error setting ticket quantity:")
         return False
 
@@ -768,7 +768,7 @@ async def nodriver_fansigo_click_checkout(tab, config_dict) -> bool:
         debug.log("[FANSIGO] Checkout button not found")
         return False
 
-    except Exception as e:
+    except Exception:
         debug.exception("[FANSIGO] Error clicking checkout:")
         return False
 

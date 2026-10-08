@@ -113,7 +113,7 @@ async def nodriver_funone_inject_cookie(tab, config_dict):
         debug.log("[FUNONE] Session cookie injected successfully")
         return True
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Cookie injection failed:")
         return False
 
@@ -132,7 +132,7 @@ async def nodriver_funone_check_login_status(tab):
             return True
         return False
 
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[FUNONE] reading the login cookie failed:")
         return False
 
@@ -256,7 +256,7 @@ async def nodriver_funone_close_popup(tab):
         result = await tab.evaluate(close_popup_js)
         closed_any = result > 0
 
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[FUNONE] closing popups failed:")
 
     return closed_any
@@ -461,7 +461,7 @@ async def nodriver_funone_date_auto_select(tab, url, config_dict):
 
         return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Date selection error:")
         return False
 
@@ -676,7 +676,7 @@ async def nodriver_funone_area_auto_select(tab, url, config_dict):
 
         return clicked
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Area selection error:")
         return False
 
@@ -853,7 +853,7 @@ async def nodriver_funone_check_sold_out(tab, config_dict):
 
         return (False, 0, [])
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Check sold out error:")
         return (False, 0, [])
 
@@ -909,7 +909,7 @@ async def nodriver_funone_click_refresh_button(tab, config_dict):
             debug.log("[FUNONE] Refresh button not found")
             return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Click refresh button error:")
         return False
 
@@ -1140,7 +1140,7 @@ async def nodriver_funone_assign_ticket_number(tab, config_dict):
                 _state["qty_selector_notfound"] = True
             return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Set quantity error:")
         return False
 
@@ -1499,7 +1499,7 @@ async def nodriver_funone_detect_step(tab):
         step = util.parse_nodriver_result(step)
         return int(step) if step else 0
 
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[FUNONE] detecting the purchase step failed:")
         return 0
 
@@ -1580,7 +1580,7 @@ async def nodriver_funone_ticket_agree(tab):
         result = await tab.evaluate(check_agree_js)
         return result >= 0
 
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[FUNONE] ticking the agreement checkbox failed:")
         return False
 
@@ -1645,7 +1645,7 @@ async def nodriver_funone_order_submit(tab, config_dict):
                 _state["submit_notfound"] = True
             return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Order submit error:")
         return False
 
@@ -1777,7 +1777,7 @@ async def nodriver_funone_auto_reload(tab, config_dict):
 
         return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[FUNONE] Auto reload error:")
         return False
 

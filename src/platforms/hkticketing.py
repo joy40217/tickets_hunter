@@ -156,7 +156,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
             el_email = await tab.query_selector(selector)
             if el_email:
                 break
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING LOGIN] trying an email-field selector failed:")
 
     if not el_email:
@@ -179,7 +179,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
             if str(inputed_text) == account:
                 is_email_sent = True
                 debug.log("[HKTICKETING LOGIN] Account already filled")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING LOGIN] Account input error:")
 
     if not is_email_sent:
@@ -200,7 +200,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
             el_pass = await tab.query_selector(selector)
             if el_pass:
                 break
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING LOGIN] trying a password-field selector failed:")
 
     if not el_pass:
@@ -222,7 +222,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
         else:
             is_password_sent = True
             debug.log("[HKTICKETING LOGIN] Password already filled")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING LOGIN] Password input error:")
 
     if not is_password_sent:
@@ -243,7 +243,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
             el_login_btn = await tab.query_selector(selector)
             if el_login_btn:
                 break
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING LOGIN] trying a login-button selector failed:")
 
     if el_login_btn:
@@ -251,7 +251,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
             await el_login_btn.click()
             ret = True
             debug.log("[HKTICKETING LOGIN] Login button clicked")
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING LOGIN] Login button click error:")
             # Fallback: try pressing Enter on password field
             try:
@@ -260,7 +260,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
                 await tab.send(cdp.input_.dispatch_key_event("keyUp", code="Enter", key="Enter", text="\r", windows_virtual_key_code=13))
                 ret = True
                 debug.log("[HKTICKETING LOGIN] Fallback: pressed Enter key")
-            except Exception as exc2:
+            except Exception:
                 debug.exception("[HKTICKETING LOGIN] Enter key fallback error:")
     else:
         # No login button found, try pressing Enter
@@ -271,7 +271,7 @@ async def nodriver_hkticketing_login(tab, account, password, config_dict=None):
             await tab.send(cdp.input_.dispatch_key_event("keyUp", code="Enter", key="Enter", text="\r", windows_virtual_key_code=13))
             ret = True
             debug.log("[HKTICKETING LOGIN] Pressed Enter key as fallback")
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING LOGIN] Enter key error:")
 
     await asyncio.sleep(0.2)
@@ -286,7 +286,7 @@ async def nodriver_hkticketing_accept_cookie(tab):
         el_close = await tab.query_selector('#closepolicy_new')
         if el_close:
             await el_close.click()
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[HKTICKETING] closing the cookie notice failed:")
 
 async def nodriver_hkticketing_date_buy_button_press(tab, config_dict=None):
@@ -308,7 +308,7 @@ async def nodriver_hkticketing_date_buy_button_press(tab, config_dict=None):
     el_btn = None
     try:
         el_btn = await tab.query_selector('#buyButton > input')
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING DATE] looking for the buy button failed:")
 
     if el_btn:
@@ -338,7 +338,7 @@ async def nodriver_hkticketing_date_buy_button_press(tab, config_dict=None):
                 ''')
                 if is_button_clicked:
                     debug.log("[HKTICKETING DATE] Buy button force-clicked via JS")
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING DATE] Buy button click error:")
 
     # Wait for URL change after clicking (prevent re-clicking)
@@ -399,7 +399,7 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
             # Single performance page - no date selection needed
             is_single_performance = True
             debug.log("[HKTICKETING DATE] Single performance detected (hidden input)")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING DATE] Check element type error:")
 
     # If single performance, treat as date already assigned
@@ -420,7 +420,7 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
                 return null;
             })();
         ''')
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING DATE] Check selected date error:")
 
     # If a date is selected, check if it matches the keyword
@@ -466,7 +466,7 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
         area_list = None
         try:
             area_list = await tab.query_selector_all("#p > option")
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING DATE] find #p options date list fail:")
 
         if area_list:
@@ -482,7 +482,7 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
                     try:
                         row_html = await row.get_html()
                         row_text = util.remove_html_tags(row_html)
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[HKTICKETING DATE] get row html error:")
                         break
 
@@ -531,7 +531,7 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
                 await target_area.click()
                 is_date_assigned = True
                 debug.log("[HKTICKETING DATE] Date selected successfully")
-            except Exception as exc:
+            except Exception:
                 debug.exception("[HKTICKETING DATE] click target_area link fail:")
 
     return is_date_assigned, is_page_ready, formated_area_list
@@ -553,7 +553,7 @@ async def nodriver_hkticketing_date_password_input(tab, config_dict, fail_list):
     try:
         my_css_selector = "#entitlementPassword > div > div > div > div > input[type='password']"
         el_password = await tab.query_selector(my_css_selector)
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING DATE] looking for the password field failed:")
 
     if el_password:
@@ -581,7 +581,7 @@ async def nodriver_hkticketing_date_password_input(tab, config_dict, fail_list):
                     if answer_item not in fail_list:
                         fail_list.append(answer_item)
                     break
-                except Exception as exc:
+                except Exception:
                     debug.exception("[HKTICKETING PASSWORD] Error:")
 
     return is_password_appear, fail_list
@@ -622,7 +622,7 @@ async def nodriver_hkticketing_date_auto_select(tab, config_dict, fail_list):
 
             try:
                 await tab.reload()
-            except Exception as exc:
+            except Exception:
                 debug.exception("[HKTICKETING DATE] page reload failed:")
 
     return is_date_submiting, fail_list
@@ -667,7 +667,7 @@ async def nodriver_hkticketing_area_auto_select(tab, config_dict, area_keyword_i
                         area_list.append(el)
                 except:
                     debug.exception("[HKTICKETING AREA] reading an area link failed:")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING AREA] find area list fail:")
 
     if not area_list:
@@ -691,7 +691,7 @@ async def nodriver_hkticketing_area_auto_select(tab, config_dict, area_keyword_i
             })();
         ''')
         is_area_selected = selected_check
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING AREA] checking the selected area failed:")
 
     if is_area_selected:
@@ -750,7 +750,7 @@ async def nodriver_hkticketing_area_auto_select(tab, config_dict, area_keyword_i
                     formated_area_list.append((area_list[idx], row_text, idx))
         else:
             debug.log("[HKTICKETING AREA] Invalid JS result, trying fallback")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING AREA] Filter error:")
 
     debug.log(f"[HKTICKETING AREA] {len(formated_area_list)} of {area_list_count} areas available")
@@ -847,7 +847,7 @@ async def nodriver_hkticketing_area_auto_select(tab, config_dict, area_keyword_i
             await target_area.click()
             is_price_assign_by_bot = True
             debug.log("[HKTICKETING AREA] Area selected successfully")
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING AREA] click target_area fail:")
 
     return is_need_refresh, is_price_assign_by_bot
@@ -895,7 +895,7 @@ async def nodriver_hkticketing_ticket_number_auto_select(tab, config_dict):
             result_obj = json.loads(result) if isinstance(result, str) else result
             is_ticket_number_assigned = result_obj.get('success', False) if isinstance(result_obj, dict) else result
             debug.log(f"[HKTICKETING TICKET] Set ticket number to {ticket_number}: {result}")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TICKET] Set ticket number fail:")
 
     return is_ticket_number_assigned
@@ -935,7 +935,7 @@ async def nodriver_hkticketing_ticket_delivery_option(tab, config_dict=None):
                     debug.log("[HKTICKETING DELIVERY] #selectDeliveryType not found")
         else:
             is_delivery_selected = bool(result)
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING DELIVERY] Error:")
 
     return is_delivery_selected
@@ -965,7 +965,7 @@ async def nodriver_hkticketing_next_button_press(tab, config_dict=None):
             debug.log("[HKTICKETING NEXT] Button clicked successfully")
         else:
             debug.log("[HKTICKETING NEXT] Button not found on first attempt")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING NEXT] First attempt error:")
 
     # Retry if first attempt failed
@@ -980,7 +980,7 @@ async def nodriver_hkticketing_next_button_press(tab, config_dict=None):
                 debug.log("[HKTICKETING NEXT] Retry: Button clicked successfully")
             else:
                 debug.log("[HKTICKETING NEXT] Retry: Button still not found")
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING NEXT] Retry error:")
 
     # Wait for URL change after clicking (prevent re-clicking)
@@ -1028,7 +1028,7 @@ async def nodriver_hkticketing_go_to_payment(tab, config_dict=None):
             await el_btn.click()
             is_button_clicked = True
             debug.log("[HKTICKETING PAYMENT] Button clicked successfully")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING PAYMENT] Click error:")
 
     # Wait for URL change after clicking (prevent re-clicking)
@@ -1071,7 +1071,7 @@ async def nodriver_hkticketing_hide_tickets_blocks(tab):
                 if (mapWrapper) mapWrapper.innerHTML = '';
             })();
         ''')
-    except Exception as exc:
+    except Exception:
         util.create_process_debug_logger().exception("[HKTICKETING] hiding the ticket blocks failed:")
 
 # =============================================================================
@@ -1127,12 +1127,12 @@ async def nodriver_hkticketing_type02_clear_session(tab, config_dict=None):
             import zendriver.cdp.network as cdp_network
             await tab.send(cdp_network.clear_browser_cookies())
             debug.log("[HKTICKETING TYPE02] Browser cookies cleared")
-        except Exception as cdp_exc:
+        except Exception:
             debug.exception("[HKTICKETING TYPE02] CDP cookie clear error:")
 
         return True
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Clear session error:")
         return False
 
@@ -1190,7 +1190,7 @@ async def nodriver_hkticketing_type02_check_traffic_overload(tab, config_dict=No
                 debug.log(f"[HKTICKETING TYPE02] No data page detected: {result.get('reason')}")
             return True
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Traffic check error:")
 
     return False
@@ -1391,7 +1391,7 @@ async def nodriver_hkticketing_type02_dismiss_modal(tab, config_dict=None):
             debug.log(f"[HKTICKETING TYPE02] Modal dismissed via: {result.get('selector')}")
             return True
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Dismiss modal error:")
 
     return False
@@ -1452,7 +1452,7 @@ async def nodriver_hkticketing_type02_event_page_buy_button(tab, config_dict=Non
             debug.log(f"[HKTICKETING TYPE02] Buy button clicked: {result.get('text')} via {result.get('selector')}")
             return True
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Buy button error:")
 
     return False
@@ -1659,10 +1659,10 @@ async def nodriver_hkticketing_type02_date_assign(tab, config_dict):
                         is_date_assigned = True
                         debug.log("[HKTICKETING TYPE02 DATE] Date clicked successfully")
                         await asyncio.sleep(0.3)
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[HKTICKETING TYPE02 DATE] Click error:")
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02 DATE] Error:")
 
     return is_date_assigned
@@ -1798,10 +1798,10 @@ async def nodriver_hkticketing_type02_area_auto_select(tab, config_dict, area_ke
                     await target.click()
                     is_area_assigned = True
                     debug.log("[HKTICKETING TYPE02 AREA] Area clicked successfully")
-                except Exception as exc:
+                except Exception:
                     debug.exception("[HKTICKETING TYPE02 AREA] Click error:")
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02 AREA] Error:")
 
     return is_need_refresh, is_area_assigned
@@ -1896,7 +1896,7 @@ async def nodriver_hkticketing_type02_ticket_number_select(tab, config_dict):
         debug.log("[HKTICKETING TYPE02 TICKET] Verify read failed")
         return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02 TICKET] Error:")
 
     return False
@@ -1932,7 +1932,7 @@ async def nodriver_hkticketing_type02_next_button_press(tab, config_dict=None):
             is_button_clicked = True
             debug.log("[HKTICKETING TYPE02] Next button clicked")
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Next button error:")
 
     return is_button_clicked
@@ -2034,7 +2034,7 @@ async def nodriver_hkticketing_type02_confirm_order(tab, config_dict):
             result = result[0] if isinstance(result[0], dict) else None
         if result and isinstance(result, dict) and result.get('success'):
             debug.log(f"[HKTICKETING TYPE02] Delivery method: {result.get('text')} ({result.get('action')})")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Delivery method error:")
 
     await asyncio.sleep(0.3)
@@ -2142,7 +2142,7 @@ async def nodriver_hkticketing_type02_confirm_order(tab, config_dict):
         else:
             debug_info = result.get('debug', '') if result and isinstance(result, dict) else ''
             debug.log(f"[HKTICKETING TYPE02] Agree checkbox not found ({debug_info}), continuing...")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Agree checkbox error:")
 
     await asyncio.sleep(0.5)
@@ -2178,7 +2178,7 @@ async def nodriver_hkticketing_type02_confirm_order(tab, config_dict):
         else:
             # No popup is normal - it only appears after checkbox click
             pass
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Popup agree button error:")
 
     await asyncio.sleep(0.3)
@@ -2259,7 +2259,7 @@ async def nodriver_hkticketing_type02_confirm_order(tab, config_dict):
         else:
             error = result.get('error', 'unknown') if result and isinstance(result, dict) else 'no_result'
             debug.log(f"[HKTICKETING TYPE02] Submit button failed: {error}")
-    except Exception as exc:
+    except Exception:
         debug.exception("[HKTICKETING TYPE02] Submit button error:")
 
     return False
@@ -2310,7 +2310,7 @@ async def nodriver_hkticketing_escape_robot_detection(tab, url):
         if el_iframe:
             robot_detection = True
             print("[HKTICKETING] Robot detection iframe detected!")
-    except Exception as exc:
+    except Exception:
         pass
 
     return robot_detection
@@ -2341,7 +2341,7 @@ async def nodriver_hkticketing_url_redirect(tab, url, config_dict):
                 await tab.get(entry_url)
                 is_redirected = True
                 debug.log(f"[HKTICKETING REDIRECT] Redirected to: {entry_url}")
-            except Exception as exc:
+            except Exception:
                 debug.exception("[HKTICKETING REDIRECT] redirect failed:")
 
             if config_dict["advanced"]["auto_reload_page_interval"] > 0:
@@ -2362,7 +2362,7 @@ async def nodriver_hkticketing_url_redirect(tab, url, config_dict):
                     if each_redirect_string in html_body:
                         is_need_refresh = True
                         break
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING REDIRECT] reading the page content failed:")
 
         if is_need_refresh:
@@ -2371,7 +2371,7 @@ async def nodriver_hkticketing_url_redirect(tab, url, config_dict):
                 await tab.get(entry_url)
                 is_redirected = True
                 debug.log(f"[HKTICKETING REDIRECT] Access denied, redirected to: {entry_url}")
-            except Exception as exc:
+            except Exception:
                 debug.exception("[HKTICKETING REDIRECT] redirect after access denied failed:")
 
     return is_redirected
@@ -2408,7 +2408,7 @@ async def nodriver_hkticketing_content_refresh(tab, url, config_dict):
                     if each_retry_string in html_body:
                         is_need_refresh = True
                         break
-        except Exception as exc:
+        except Exception:
             debug.exception("[HKTICKETING CONTENT] reading the page content failed:")
 
         if is_need_refresh:
@@ -2417,7 +2417,7 @@ async def nodriver_hkticketing_content_refresh(tab, url, config_dict):
                 await tab.get(new_url)
                 is_redirected = True
                 debug.log(f"[HKTICKETING CONTENT] Redirected to: {new_url}")
-            except Exception as exc:
+            except Exception:
                 debug.exception("[HKTICKETING CONTENT] redirect failed:")
 
             if config_dict["advanced"]["auto_reload_page_interval"] > 0:
@@ -2466,13 +2466,13 @@ async def nodriver_hkticketing_travel_iframe(tab, config_dict):
                             is_redirected = True
                             debug.log(f"[HKTICKETING IFRAME] Error detected in iframe, redirected to: {new_url}")
                             break
-            except Exception as exc:
+            except Exception:
                 pass
 
             if is_redirected:
                 break
 
-    except Exception as exc:
+    except Exception:
         pass
 
     return is_redirected
@@ -2662,7 +2662,7 @@ async def nodriver_hkticketing_main(tab, url, config_dict):
                                 debug.log(f"[HKTICKETING LOGIN] Redirecting to event page: {homepage}")
                                 await tab.get(homepage)
                                 await asyncio.sleep(1.0)
-                except Exception as redirect_error:
+                except Exception:
                     debug.exception("[HKTICKETING LOGIN] Redirect error:")
 
     # Date selection page (shows/show.aspx?)

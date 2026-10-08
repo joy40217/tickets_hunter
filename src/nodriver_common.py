@@ -352,7 +352,7 @@ async def nodriver_force_check_checkbox(tab, checkbox_element):
 
             is_finish_checkbox_click = bool(result)
 
-        except Exception as exc:
+        except Exception:
             pass
 
     return is_finish_checkbox_click
@@ -397,7 +397,7 @@ async def nodriver_check_checkbox_enhanced(tab, select_query, config_dict=None):
             is_checkbox_checked = bool(result)
             debug.log(f"Checkbox result: {is_checkbox_checked}")
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[nodriver_check_checkbox_enhanced] Checkbox error:")
 
     return is_checkbox_checked
@@ -452,7 +452,7 @@ async def nodriver_get_text_by_selector(tab, my_css_selector, attribute='innerHT
             # only this case to remove tags
             if attribute=="innerText":
                 div_text = util.remove_html_tags(div_text)
-    except Exception as exc:
+    except Exception:
         print("find verify textbox fail")
         pass
 
@@ -630,7 +630,7 @@ async def nodriver_current_url(tab, config_dict=None):
             str_exc = ""
             try:
                 str_exc = str(exc)
-            except Exception as exc2:
+            except Exception:
                 pass
             is_silent, is_exit_error = classify_url_error(str_exc)
             if is_exit_error:

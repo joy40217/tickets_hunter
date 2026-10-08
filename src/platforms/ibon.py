@@ -162,7 +162,7 @@ async def register_ibon_alert_handler(tab, config_dict):
         tab.add_handler(cdp.page.JavascriptDialogOpening, handle_ibon_alert)
         _state["alert_handler_registered"] = True
         debug.log("[IBON ALERT] Global alert handler registered")
-    except Exception as handler_exc:
+    except Exception:
         debug.exception("[IBON ALERT][DEGRADED] Failed to register alert handler:")
         debug.log("[IBON ALERT][DEGRADED] ibon homepage alerts will NOT be auto-dismissed until next retry")
 
@@ -318,7 +318,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     try:
         doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
         root_node_id = doc_result.node_id
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON DATE PIERCE] Failed to get document:")
         return False
 
@@ -355,7 +355,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
         except:
             pass
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON DATE PIERCE] perform_search failed:")
         return False
 
@@ -449,7 +449,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                 'date_context': date_context
             })
 
-        except Exception as e:
+        except Exception:
             debug.exception("[IBON DATE PIERCE] Failed to process button:")
             continue
 
@@ -554,7 +554,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
         await tab.sleep(0.5)
         return True
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON DATE PIERCE] Click failed:")
         return False
 
@@ -647,7 +647,7 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
             computed_styles=[],
             include_dom_rects=True
         ))
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON DATE] Error capturing snapshot:")
         return False
 
@@ -882,7 +882,7 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         else:
             debug.log(f"[IBON DATE] Click on the buy button returned {result}")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON DATE] Error clicking button:")
         is_date_assigned = False
 
@@ -918,7 +918,7 @@ async def nodriver_ibon_allow_not_adjacent_seat(tab, config_dict):
             if is_finish_checkbox_click:
                 debug.log("[IBON] Non-adjacent seat checkbox clicked")
                 break
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON] Non-adjacent seat checkbox error:")
 
     return is_finish_checkbox_click
@@ -1234,7 +1234,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
                     matched_areas = [area]
                     target_found = True
                     break
-        except Exception as e:
+        except Exception:
             debug.exception("[IBON EVENT AREA] Keyword parse error, treating it as no match:")
             matched_areas = []  # Let Feature 003 fallback logic handle this
     else:
@@ -1282,7 +1282,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
         # Request document first
         try:
             document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
-        except Exception as doc_exc:
+        except Exception:
             debug.exception("[NEW EVENT CDP CLICK] Document request failed:")
             return is_need_refresh, is_price_assign_by_bot
 
@@ -1301,13 +1301,13 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             # Scroll into view
             try:
                 await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
-            except Exception as e:
+            except Exception:
                 debug.exception("[NEW EVENT CDP CLICK] Scroll warning:")
 
             # Focus element
             try:
                 await tab.send(cdp.dom.focus(node_id=node_id))
-            except Exception as e:
+            except Exception:
                 debug.exception("[NEW EVENT CDP CLICK] Focus warning:")
 
             # Get box model
@@ -1449,7 +1449,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                 debug.log("[IBON AREA] Cloudflare verification timeout, letting main loop retry")
                 return False, False
 
-        except Exception as cf_exc:
+        except Exception:
             debug.exception("[IBON AREA] Cloudflare/page type check error:")
             pass
 
@@ -1512,7 +1512,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
 
             await tab.sleep(check_interval)
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON AREA] Error during auto-detect:")
         pass
 
@@ -1791,7 +1791,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                     matched_areas = [area]
                     target_found = True
                     break
-        except Exception as e:
+        except Exception:
             debug.exception("[IBON AREA] Keyword parse error, treating it as no match:")
             matched_areas = []  # Let Feature 003 fallback logic handle this
     else:
@@ -1840,7 +1840,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
             # Request document first (required for pushNodesByBackendIdsToFrontend)
             try:
                 document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
-            except Exception as doc_exc:
+            except Exception:
                 debug.exception("[CDP CLICK] Document request failed:")
                 return is_need_refresh, is_price_assign_by_bot
 
@@ -2351,7 +2351,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
                         try:
                             await tab.send(cdp.page.handle_java_script_dialog(accept=True))
                             debug.log("[CAPTCHA INPUT] Alert dismissed")
-                        except Exception as dismiss_exc:
+                        except Exception:
                             debug.exception("[CAPTCHA INPUT] Failed to dismiss alert:")
 
                     # Register alert handler
@@ -2820,7 +2820,7 @@ async def nodriver_ibon_check_sold_out(tab, config_dict):
             is_sold_out = True
             debug.log("[IBON] Event is sold out")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON] Check sold out error:")
 
     return is_sold_out
@@ -2986,7 +2986,7 @@ async def nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict):
                 else:
                     debug.log(f"[IBON] Tickets available ({select_count} selects, valid={has_valid})")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON SOLD OUT CHECK] Error:")
 
     return is_sold_out
@@ -3043,7 +3043,7 @@ async def nodriver_ibon_navigate_on_sold_out(tab, config_dict):
             await tab.back()
             navigation_success = True
 
-    except Exception as e:
+    except Exception:
         debug.exception("[IBON] Navigation error:")
         # Fallback to reload if navigation fails
         try:
@@ -3315,7 +3315,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
         debug.log("[IBON VAILDATE] Submit button not found")
         return False
 
-    except Exception as exc:
+    except Exception:
         debug.exception("[IBON VAILDATE] Error:")
         return False
 
@@ -3508,7 +3508,7 @@ async def nodriver_tour_ibon_event_detail(tab, config_dict):
         if not is_button_clicked:
             debug.log("[TOUR IBON] Purchase button not found")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[TOUR IBON] Event detail error:")
 
     return is_button_clicked
@@ -3589,7 +3589,7 @@ async def nodriver_tour_ibon_options(tab, config_dict):
                 debug.log("[TOUR IBON] Quantity not selected:",
                           select_result.get('reason', 'unknown') if isinstance(select_result, dict) else 'no result')
 
-        except Exception as e:
+        except Exception:
             debug.exception("[TOUR IBON] Quantity selection error:")
 
         # Step 2: Click the ENABLED "加入訂購" button (only enabled after quantity selected)
@@ -3622,7 +3622,7 @@ async def nodriver_tour_ibon_options(tab, config_dict):
                 debug.log("[TOUR IBON] Clicked: 加入訂購")
             elif result and isinstance(result, dict) and not result.get('success'):
                 debug.log(f"[TOUR IBON] Add button not ready: {result.get('reason')}")
-        except Exception as e:
+        except Exception:
             debug.exception("[TOUR IBON] Add to cart error:")
 
         # Step 3: Wait and click "確認付款方式" button
@@ -3646,10 +3646,10 @@ async def nodriver_tour_ibon_options(tab, config_dict):
                 debug.log("[TOUR IBON] Clicked: 確認付款方式")
             else:
                 debug.log("[TOUR IBON] Button not found: 確認付款方式")
-        except Exception as e:
+        except Exception:
             debug.exception("[TOUR IBON] Confirm payment error:")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[TOUR IBON] Options page error:")
 
     return is_all_completed
@@ -3730,7 +3730,7 @@ async def nodriver_tour_ibon_checkout(tab, config_dict):
                     debug.log(f"[TOUR IBON] Filled name: {real_name}")
                 if result.get('phone'):
                     debug.log(f"[TOUR IBON] Filled phone: {phone}")
-        except Exception as e:
+        except Exception:
             debug.exception("[TOUR IBON] Form fill error:")
 
         # Step 2: Check agreement checkbox (wait for form validation first)
@@ -3758,7 +3758,7 @@ async def nodriver_tour_ibon_checkout(tab, config_dict):
 
             if result:
                 debug.log(f"[TOUR IBON] Agreement checkbox: {result}")
-        except Exception as e:
+        except Exception:
             debug.exception("[TOUR IBON] Checkbox error:")
 
         # Step 3: Click submit button (下一步) - wait for validation to complete
@@ -3782,10 +3782,10 @@ async def nodriver_tour_ibon_checkout(tab, config_dict):
                 debug.log("[TOUR IBON] Clicked: 下一步")
             else:
                 debug.log("[TOUR IBON] Button not found or disabled: 下一步")
-        except Exception as e:
+        except Exception:
             debug.exception("[TOUR IBON] Submit error:")
 
-    except Exception as e:
+    except Exception:
         debug.exception("[TOUR IBON] Checkout error:")
 
     return is_form_submitted
@@ -3863,7 +3863,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
             await tab.get(ibon_base)
             await asyncio.sleep(random.uniform(1.5, 2.0))
             await dismiss_pending_ibon_dialog(tab, config_dict)
-        except Exception as e:
+        except Exception:
             debug.exception("[IBON LOGIN] Navigation to ibon base failed:")
 
         return False  # Don't quit bot, continue monitoring
@@ -3914,7 +3914,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     await tab.get(config_homepage)
                     await asyncio.sleep(2)
                     debug.log(f"[IBON] Successfully redirected to: {config_homepage}")
-                except Exception as redirect_exc:
+                except Exception:
                     debug.exception("[IBON] Redirect failed:")
 
             return False
@@ -4106,7 +4106,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                 livemap_debug.log("[IBON LIVEMAP] No matching area after filtering, falling back to DOM flow")
                         else:
                             livemap_debug.log("[IBON LIVEMAP] No areas parsed, falling back to DOM flow")
-                except Exception as exc:
+                except Exception:
                     livemap_debug.exception("[IBON LIVEMAP] Fast-path error:")
                 # === end live.map fast-path ===
 
@@ -4118,7 +4118,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     try:
                         import json
                         area_keyword_array = json.loads("["+ area_keyword +"]")
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[IBON AREA] area keyword could not be parsed, continuing without it:")
                         area_keyword_array = []
 
@@ -4163,7 +4163,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     if auto_reload_interval > 0:
                         try:
                             await tab.reload()
-                        except Exception as exc:
+                        except Exception:
                             debug.exception("[IBON] page reload failed:")
 
                 # Check if we need to handle ticket number and captcha (UTK0201_001 page)
@@ -4183,7 +4183,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                             form_select = await tab.query_selector(selector)
                             if form_select:
                                 is_do_ibon_performance_with_ticket_number = True
-                        except Exception as exc:
+                        except Exception:
                             debug.exception("[IBON] looking for the ticket number select failed:")
 
                 if is_do_ibon_performance_with_ticket_number:
@@ -4215,7 +4215,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     if config_dict["advanced"]["disable_adjacent_seat"]:
                         try:
                             await nodriver_ibon_allow_not_adjacent_seat(tab, config_dict)
-                        except Exception as exc:
+                        except Exception:
                             debug.exception("[IBON] Checkbox error:")
 
                     # Step 2: Assign ticket number FIRST (before captcha)
@@ -4241,7 +4241,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         if is_ticket_number_assigned:
                             # Wait for iBon to process ticket number change
                             await asyncio.sleep(random.uniform(0.15, 0.25))
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[IBON] Ticket number error:")
 
                     # Step 3: Handle captcha (after ticket number is selected)
@@ -4255,7 +4255,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                 ocr = ddddocr.DdddOcr(show_ad=False, beta=config_dict["ocr_captcha"]["beta"])
                                 ocr.set_ranges(0)
                         is_captcha_sent = await nodriver_ibon_captcha(tab, config_dict, ocr)
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[IBON] Captcha error:")
 
                     # Step 3.5: Final check if tickets are sold out (backup check)
@@ -4286,7 +4286,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                     if config_dict["advanced"]["play_sound"]["ticket"]:
                                         play_sound_while_ordering(config_dict)
                                     _state["played_sound_ticket"] = True
-                        except Exception as exc:
+                        except Exception:
                             debug = util.create_debug_logger(config_dict)
                             debug.exception("[IBON] Submit button error:")
 
@@ -4332,7 +4332,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     if config_dict["advanced"]["disable_adjacent_seat"]:
                         try:
                             await nodriver_ibon_allow_not_adjacent_seat(tab, config_dict)
-                        except Exception as exc:
+                        except Exception:
                             debug.exception("[IBON] Checkbox error:")
 
                     # Step 2: Handle captcha (only executed when tickets are available)
@@ -4346,7 +4346,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                 ocr = ddddocr.DdddOcr(show_ad=False, beta=config_dict["ocr_captcha"]["beta"])
                                 ocr.set_ranges(0)
                         is_captcha_sent = await nodriver_ibon_captcha(tab, config_dict, ocr)
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[IBON] Captcha error:")
 
                     # Step 3: Assign ticket number with retry
@@ -4370,7 +4370,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         if is_ticket_number_assigned:
                             # Wait for iBon to process ticket number change
                             await asyncio.sleep(random.uniform(0.15, 0.25))
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[IBON] Ticket number error:")
 
                     # Step 3.5: Final check if tickets are sold out (backup check)
@@ -4401,7 +4401,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                     if config_dict["advanced"]["play_sound"]["ticket"]:
                                         play_sound_while_ordering(config_dict)
                                     _state["played_sound_ticket"] = True
-                        except Exception as exc:
+                        except Exception:
                             debug.exception("[IBON] Submit button error:")
 
     # New ibon Event page format (Angular SPA): https://ticket.ibon.com.tw/Event/{eventId}/{sessionId}[/{activityId}]
@@ -4429,7 +4429,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     try:
                         import json
                         area_keyword_array = json.loads("["+ area_keyword +"]")
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[IBON AREA] area keyword could not be parsed, continuing without it:")
                         area_keyword_array = []
 
@@ -4477,7 +4477,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         try:
                             await tab.reload()
                             debug.log("[NEW EVENT] Page reloaded successfully")
-                        except Exception as reload_exc:
+                        except Exception:
                             debug.exception("[NEW EVENT] Page reload failed:")
 
             is_match_target_feature = True
@@ -4551,7 +4551,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         if ocr is None:
                             ocr = ddddocr.DdddOcr(show_ad=False, beta=config_dict["ocr_captcha"]["beta"])
                             ocr.set_ranges(0)
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[NEW EVENTBUY] OCR init error:")
 
                 # Call ibon captcha handler (handles both OCR and manual mode)
@@ -4582,7 +4582,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     try:
                         await tab.back()
                         await tab.reload()
-                    except Exception as exc:
+                    except Exception:
                         debug.exception("[NEW EVENTBUY] Back/reload failed:")
 
     if not is_match_target_feature:
@@ -4645,7 +4645,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                             try:
                                 await tab.reload()
                                 debug.log("[IBON AREA] Page reloaded successfully")
-                            except Exception as reload_exc:
+                            except Exception:
                                 debug.exception("[IBON AREA] Page reload failed:")
 
                     if not is_price_assign_by_bot:
@@ -4708,7 +4708,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                                 if ocr is None:
                                     ocr = ddddocr.DdddOcr(show_ad=False, beta=config_dict["ocr_captcha"]["beta"])
                                     ocr.set_ranges(0)
-                            except Exception as exc:
+                            except Exception:
                                 debug.exception("[IBON] OCR init error:")
 
                         # Call ibon captcha handler (handles both OCR and manual mode)
@@ -4774,7 +4774,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                             if len(html_body) > 1024:
                                 if '實名制' in html_body:
                                     is_name_based = True
-                    except Exception as exc:
+                    except Exception:
                         #print(exc)
                         debug.exception("[IBON] reading the page content failed:")
 

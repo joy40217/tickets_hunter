@@ -244,7 +244,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                             domain=".ticketmaster.sg"
                         ))
                     debug.log(f"[TIXCRAFT] Deleted existing SID and {cookie_name} cookies for domain: {cookie_domain}")
-                except Exception as del_e:
+                except Exception:
                     debug.exception("[TIXCRAFT] Note: Could not delete existing cookies:")
 
                 # Step 2: Set new session cookie using CDP
@@ -315,7 +315,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                 await asyncio.sleep(random.uniform(1.5, 2.5))
                 # ticket.ibon homepage re-fires the same onload notice
                 await dismiss_pending_ibon_dialog(tab, config_dict)
-            except Exception as e:
+            except Exception:
                 debug.exception("[TOUR IBON] Error visiting ticket.ibon.com.tw:")
 
         # Step 2: Set ibon cookie
@@ -332,7 +332,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                     await asyncio.sleep(random.uniform(1.0, 1.5))
                     await dismiss_pending_ibon_dialog(tab, config_dict)
                     debug.log("[IBON] Page reloaded to apply cookie session")
-                except Exception as reload_exc:
+                except Exception:
                     debug.exception("[IBON] Reload after cookie set failed:")
         else:
             debug.log(f"[IBON] login process failed: {login_result.get('reason', 'unknown')}")
@@ -348,7 +348,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                 await asyncio.sleep(random.uniform(1.5, 2.5))
                 # Clear any onload dialog from tour.ibon homepage (no-op if none)
                 await dismiss_pending_ibon_dialog(tab, config_dict)
-            except Exception as e:
+            except Exception:
                 debug.exception("[TOUR IBON] Error navigating to tour.ibon homepage:")
 
         # 不管成功與否，都繼續後續處理，讓使用者手動處理登入問題
@@ -386,7 +386,7 @@ async def nodriver_goto_homepage(driver, config_dict):
                 else:
                     debug.log("[FUNONE] Warning: ticket_session cookie not found after setting")
 
-            except Exception as e:
+            except Exception:
                 debug.exception("[FUNONE] Error setting cookie:")
 
     return tab
@@ -846,7 +846,7 @@ async def main(args):
             if len(config_dict["accounts"]["tixcraft_sid"]) > 1:
                 #set_non_browser_cookies(driver, config_dict["homepage"], Captcha_Browser)
                 pass
-    except Exception as exc:
+    except Exception:
         debug = util.create_debug_logger(config_dict)
         debug.exception("[OCR INIT] Failed to initialize OCR:")
 

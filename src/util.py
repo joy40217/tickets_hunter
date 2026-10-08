@@ -182,7 +182,7 @@ def format_config_keyword_for_json(user_input):
                 key=list(tmp_json.keys())[0]
                 first_item=tmp_json[key]
                 user_input = str(first_item)
-            except Exception as exc:
+            except Exception:
                 pass
 
         # Handle array format
@@ -237,7 +237,7 @@ def is_text_match_keyword(keyword_string, text, config_dict=None):
         keyword_array = []
         try:
             keyword_array = json.loads("["+ keyword_string +"]")
-        except Exception as exc:
+        except Exception:
             keyword_array = []
         for item_list in keyword_array:
             if len(item_list) > 0:
@@ -263,7 +263,7 @@ def save_json(config_dict, target_path):
     try:
         with open(target_path, 'w') as outfile:
             outfile.write(json_str)
-    except Exception as e:
+    except Exception:
         pass
 
 def write_string_to_file(filename, data):
@@ -286,7 +286,7 @@ def play_mp3(sound_filename):
             import winsound
             try:
                 winsound.PlaySound(sound_filename, winsound.SND_FILENAME)
-            except Exception as exc2:
+            except Exception:
                 pass
 
 
@@ -294,7 +294,7 @@ def force_remove_file(filepath):
     if os.path.exists(filepath):
         try:
             os.remove(filepath)
-        except Exception as exc:
+        except Exception:
             pass
 
 
@@ -432,7 +432,7 @@ def is_all_alpha_or_numeric(text):
         try:
             if char.encode('UTF-8').isalpha():
                 alpha_count += 1
-        except Exception as exc:
+        except Exception:
             pass
 
         #if char.isnumeric():
@@ -1760,7 +1760,7 @@ def is_row_match_keyword(keyword_string, row_text):
         keyword_array = []
         try:
             keyword_array = json.loads("["+ keyword_string +"]")
-        except Exception as exc:
+        except Exception:
             keyword_array = []
         for item_list in keyword_array:
             if len(item_list) > 0:
@@ -1869,7 +1869,7 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
         # The value is already in JSON format: "測試","測試2"
         try:
             local_array = json.loads("["+ user_guess_string +"]")
-        except Exception as exc:
+        except Exception:
             local_array = []
 
     # load from internet.
@@ -1880,14 +1880,14 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
         try:
             with open(answer_file_path, "r") as text_file:
                 user_guess_string = text_file.readline()
-        except Exception as e:
+        except Exception:
             pass
 
     if len(user_guess_string) > 0:
         # Direct JSON parsing (same logic as date_keyword in KKTIX date selection)
         try:
             online_array = json.loads("["+ user_guess_string +"]")
-        except Exception as exc:
+        except Exception:
             online_array = []
 
     return local_array + online_array
@@ -2156,7 +2156,7 @@ def get_answer_string_from_web_date(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, re
                 try:
                     if not date_time is None:
                         ans = date_time.strftime(my_datetime_foramted)
-                except Exception as exc:
+                except Exception:
                     pass
                 inferred_answer_string = ans
                 debug.log("web date_time anwser:", ans)
@@ -2242,7 +2242,7 @@ def get_answer_string_from_web_time(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, re
                 ans = None
                 try:
                     ans = date_time.strftime(my_datetime_foramted)
-                except Exception as exc:
+                except Exception:
                     pass
                 inferred_answer_string = ans
                 #print("my_anwser:", ans)
