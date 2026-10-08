@@ -21,6 +21,7 @@ import util
 from nodriver_common import (
     cdp_click_at,
     check_and_handle_pause,
+    wait_before_reload,
     detect_cloudflare_challenge,
     handle_cloudflare_challenge,
     has_turnstile_token_field,
@@ -599,7 +600,9 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
         # Clean stop words for all keywords
         kktix_area_keyword_array = [util.format_keyword_string(kw) for kw in kktix_area_keyword_array]
 
-        debug.log(f'[KKTIX AREA] Keywords (AND logic): {kktix_area_keyword_array}')
+        # Per-row outcomes are counted and reported in one line after the scan.
+        skipped = {"sold out": 0, "no quantity field": 0, "excluded by keyword_exclude": 0,
+                   "too few left": 0, "no keyword match": 0}
 
         for i, ticket_info in enumerate(ticket_price_list):
             row_text = ""
@@ -630,7 +633,7 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
 
                 if is_sold_out:
                     row_text = ""
-                    debug.log(f"  -> Filtered: sold out")
+                    skipped["sold out"] += 1
 
                 # Multi-language "not yet open" check (preserve these tickets for keyword matching)
                 not_yet_open_keywords = [
@@ -640,20 +643,16 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                 ]
                 has_not_yet_open_status = any(kw in row_text for kw in not_yet_open_keywords)
 
-                if has_not_yet_open_status:
-                    debug.log(f"  -> Preserved ticket with 'not yet open' status for keyword matching")
-
                 # Filter tickets without input field, EXCEPT "not yet open" tickets
                 if len(row_text) > 0 and row_input is None:
                     if not has_not_yet_open_status:
                         row_text = ""
-                        debug.log(f"  -> Filtered: no input field and not 'not yet open'")
-                    else:
-                        debug.log(f"  -> Kept 'not yet open' ticket for keyword matching (no input yet)")
+                        skipped["no quantity field"] += 1
 
             if len(row_text) > 0:
                 if util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
                     row_text = ""
+                    skipped["excluded by keyword_exclude"] += 1
 
             if len(row_text) > 0:
                 # clean stop word.
@@ -673,7 +672,6 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                             tmp_ticket_count = tmp_array[0].strip()
                             if tmp_ticket_count.isdigit():
                                 ticket_count = int(tmp_ticket_count)
-                                debug.log("found ticket 剩:", tmp_ticket_count)
                     # for ja.
                     if ' danger' in row_html and '残り' in row_text and '枚' in row_text:
                         tmp_array = row_html.split('残り')
@@ -682,7 +680,6 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                             tmp_ticket_count = tmp_array[0].strip()
                             if tmp_ticket_count.isdigit():
                                 ticket_count = int(tmp_ticket_count)
-                                debug.log("found ticket 残り:", tmp_ticket_count)
                     # for en.
                     if ' danger' in row_html and ' Left ' in row_html:
                         tmp_array = row_html.split(' Left ')
@@ -690,13 +687,12 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                         if len(tmp_array) > 0:
                             tmp_ticket_count = tmp_array[len(tmp_array)-1].strip()
                             if tmp_ticket_count.isdigit():
-                                debug.log("found ticket left:", tmp_ticket_count)
                                 ticket_count = int(tmp_ticket_count)
 
                     if ticket_count < ticket_number:
                         # skip this row, due to no ticket remaining.
-                        debug.log("found ticket left:", tmp_ticket_count, ",but target ticket:", ticket_number)
                         row_text = ""
+                        skipped["too few left"] += 1
 
             # Keyword matching for ALL preserved tickets (including "not yet open")
             # This is the key improvement: match keywords regardless of input field status
@@ -714,13 +710,14 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                 else:
                     # Check if all keywords match (AND logic)
                     is_match_area = all(kw in row_text for kw in kktix_area_keyword_array)
+                    if not is_match_area:
+                        skipped["no keyword match"] += 1
 
                 # Handle matched tickets based on input field availability
                 if is_match_area:
                     if row_input is not None:
                         # Has input field (purchasable) - add to selection list
                         areas.append(row_input)
-                        debug.log(f"[KKTIX AREA] Matched ticket: {original_text[:80]}")
 
                         # From top to bottom mode: match first then break
                         if kktix_area_auto_select_mode == CONST_FROM_TOP_TO_BOTTOM:
@@ -732,7 +729,6 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                             'text': original_text[:60],
                             'keywords': kktix_area_keyword_array
                         })
-                        debug.log(f"[KKTIX AREA] Matched ticket is waiting to open: {original_text[:80]}")
 
             if not is_dom_ready:
                 # DOM not ready, break the loop
@@ -741,22 +737,18 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
         debug.log("[KKTIX] No price list found")
         pass
 
-    # Keep area diagnostics concise. Detailed row logs already show the reason
-    # for each candidate; repeated summary counters make refresh loops noisy.
-    if debug.enabled:
-        total_matched_with_input = len(areas) if areas else 0
-        total_matched_pending = len(pending_tickets) if pending_tickets else 0
-        total_matched_all = total_matched_with_input + total_matched_pending
-
-        if total_matched_pending > 0:
-            debug.log(f"[KKTIX AREA] Waiting for matched tickets to open:")
-            for pending in pending_tickets[:5]:  # Show max 5 pending tickets
-                keywords_str = ', '.join(pending['keywords'])
-                debug.log(f"[KKTIX AREA]   - {pending['text']} (keywords: {keywords_str})")
-            if total_matched_pending > 5:
-                debug.log(f"[KKTIX AREA]   ... and {total_matched_pending - 5} more")
-        elif total_matched_all == 0:
-            debug.log(f"[KKTIX AREA] No ticket types matched")
+    # One line for the whole scan. A successful match is reported by the
+    # caller together with the ticket number it sets.
+    if debug.enabled and price_list_count > 0 and not areas and not is_ticket_number_assigned:
+        keyword_text = " ".join(kktix_area_keyword_array) if kktix_area_keyword_array else "(no area keyword)"
+        reasons = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
+        if pending_tickets:
+            names = "; ".join(p['text'] for p in pending_tickets[:3])
+            more = f" and {len(pending_tickets) - 3} more" if len(pending_tickets) > 3 else ""
+            debug.log(f"[KKTIX AREA] {len(pending_tickets)} ticket type(s) matching {keyword_text} not on sale yet: {names}{more}")
+        else:
+            debug.log(f"[KKTIX AREA] No ticket type matched {keyword_text} "
+                      f"({price_list_count} types" + (f": {reasons})" if reasons else ")"))
 
     # Check pause after traversal
     if await check_and_handle_pause(config_dict):
@@ -790,8 +782,8 @@ async def nodriver_kktix_assign_ticket_number(tab, config_dict, kktix_area_keywo
 
         if not matched_blocks is None:
             if len(matched_blocks) == 0:
+                # The scan above already said why nothing matched.
                 is_need_refresh = True
-                debug.log("matched_blocks is empty, is_need_refresh")
 
     if not target_area is None:
         current_ticket_number = ""
@@ -871,26 +863,19 @@ async def nodriver_kktix_assign_ticket_number(tab, config_dict, kktix_area_keywo
                     clean_ticket_name = ' '.join(ticket_name.split())
 
                     # T013 equivalent: Log selected area with selection type
-                    selection_type = "fallback" if is_fallback_selection else "keyword match"
-                    debug.log(f"[KKTIX AREA SELECT] Selected ticket: {clean_ticket_name} ({selection_type})")
-                    debug.log("[KKTIX AREA SELECT] assign ticket number:%s to [%s]" % (ticket_number_str, clean_ticket_name))
+                    selection_type = "no area keyword / fallback" if is_fallback_selection else f"keyword '{kktix_area_keyword}' matched"
+                    debug.log(f"[KKTIX AREA SELECT] Set {ticket_number_str} ticket(s) on: {clean_ticket_name[:80]} ({selection_type})")
                     is_ticket_number_assigned = True
                 elif assign_result.get('alreadySet'):
-                    debug.log("value already assigned to [%s]" % ticket_name)
+                    debug.log(f"[KKTIX AREA SELECT] Ticket number already set to {current_ticket_number} on: {' '.join(ticket_name.split())[:80]}")
                     is_ticket_number_assigned = True
-
-                debug.log(f"[TICKET] current_ticket_number: {current_ticket_number}")
-                debug.log(f"[TICKET] selected_ticket_name: {ticket_name}")
-
-                if is_ticket_number_assigned:
-                    debug.log("KKTIX ticket number input completed, skipping verification")
             else:
                 if debug.enabled:
                     error_msg = assign_result.get('error', 'Unknown error') if assign_result else 'No result'
-                    debug.log(f"Error in nodriver_kktix_assign_ticket_number: {error_msg}")
+                    debug.log(f"[KKTIX AREA SELECT] Ticket number not set: {error_msg}")
 
         except Exception as exc:
-            debug.log(f"Error in nodriver_kktix_assign_ticket_number: {exc}")
+            debug.log(f"[KKTIX AREA SELECT] Ticket number not set: {exc}")
 
     # 票數分配後檢查暫停
     if await check_and_handle_pause(config_dict):
@@ -1168,7 +1153,9 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
         try:
             session_list = await tab.query_selector_all('div.event-list ul.clearfix > li')
             if session_list and len(session_list) > 0:
-                debug.log(f"[KKTIX DATE] Found {len(session_list)} sessions after {attempt * check_interval:.1f}s")
+                if attempt > 0:
+                    # Only worth saying when the list took a while to appear.
+                    debug.log(f"[KKTIX DATE] Found {len(session_list)} sessions after {attempt * check_interval:.1f}s")
                 break
         except Exception as exc:
             if attempt == max_attempts - 1:
@@ -1192,8 +1179,6 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
     if not session_list or len(session_list) == 0:
         debug.log(f"[KKTIX DATE] Timeout after {max_wait}s waiting for session list")
         return False
-
-    debug.log(f"[KKTIX DATE] Found {len(session_list)} sessions on page")
 
     # Extract session info (text + button element)
     formated_session_list = []
@@ -1230,13 +1215,13 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
                 if not util.reset_row_text_if_match_keyword_exclude(config_dict, date_text):
                     formated_session_list.append(button_elem)
                     formated_session_list_text.append(date_text)
-                    debug.log(f"[KKTIX DATE] Available session: {date_text}")
         except Exception as exc:
             debug.log(f"[KKTIX DATE] Error processing session: {exc}")
             continue
 
     if len(formated_session_list) == 0:
-        debug.log("[KKTIX DATE] No available sessions found after filtering")
+        debug.log(f"[KKTIX DATE SELECT] No date selected: none of the {len(session_list)} sessions is available "
+                  "(excluded by keyword_exclude, or no date or buy button)")
         return False
 
     # T004-T008: NEW LOGIC - Early return pattern (Feature 003)
@@ -1244,8 +1229,8 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
     matched_blocks = None
 
     if not date_keyword:
+        # Reported with the selected session below.
         matched_blocks = formated_session_list
-        debug.log(f"[KKTIX DATE KEYWORD] No keyword specified, using all {len(formated_session_list)} sessions")
     else:
         # NEW: Early return pattern - iterate keywords in order
         matched_blocks = []
@@ -1257,14 +1242,10 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
             import re
             keyword_array = json.loads("[" + date_keyword + "]")
 
-            # T005: Start checking keywords log
-            debug.log(f"[KKTIX DATE KEYWORD] Start checking keywords in order: {keyword_array}")
-            debug.log(f"[KKTIX DATE KEYWORD] Total keyword groups: {len(keyword_array)}")
-            debug.log(f"[KKTIX DATE KEYWORD] Checking against {len(formated_session_list_text)} available sessions...")
+            # T005: the keywords are named in the line that reports the outcome.
 
             # NEW: Iterate keywords in priority order (early return)
             for keyword_index, keyword_item_set in enumerate(keyword_array):
-                debug.log(f"[KKTIX DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item_set}")
 
                 # Check all rows for this keyword
                 for i, session_text in enumerate(formated_session_list_text):
@@ -1286,55 +1267,52 @@ async def nodriver_kktix_date_auto_select(tab, config_dict):
                         matched_blocks = [formated_session_list[i]]
                         target_row_found = True
                         keyword_matched_index = keyword_index
-                        debug.log(f"[KKTIX DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item_set}'")
-                        debug.log(f"[KKTIX DATE SELECT] Selected session: {session_text[:80]} (keyword match)")
+                        debug.log(f"[KKTIX DATE SELECT] Selected session: {session_text[:80]} (keyword #{keyword_index + 1} '{keyword_item_set}' matched)")
                         break
 
                 if target_row_found:
                     # EARLY RETURN: Stop checking further keywords
                     break
 
-            # T007: All keywords failed log
-            if not target_row_found:
-                debug.log(f"[KKTIX DATE KEYWORD] All keywords failed to match")
+            # T007: "no keyword matched" is reported by the fallback or no-selection line.
 
         except Exception as e:
             debug.log(f"[KKTIX DATE KEYWORD] Parsing error: {e}")
             # On error, use mode selection
             matched_blocks = []
 
-    if debug.enabled and (not matched_blocks or len(matched_blocks) == 0):
-        debug.log(f"[KKTIX DATE KEYWORD] No sessions matched any keywords")
-
     # T018-T020: NEW - Conditional fallback based on date_auto_fallback switch
     if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and len(formated_session_list) > 0:
         if date_auto_fallback:
             # T018: Fallback enabled - use auto_select_mode
-            debug.log(f"[KKTIX DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[KKTIX DATE FALLBACK] Selecting available session based on date_select_order='{auto_select_mode}'")
+            debug.log(f"[KKTIX DATE FALLBACK] None of the {len(formated_session_list)} available sessions matched {date_keyword}, "
+                      f"date_auto_fallback=true: choosing by date_select_order='{auto_select_mode}'")
             matched_blocks = formated_session_list
         else:
             # T019: Fallback disabled - strict mode (no selection, but continue to check for reload)
-            debug.log(f"[KKTIX DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[KKTIX DATE SELECT] No date selected, will check if reload needed")
+            debug.log(f"[KKTIX DATE SELECT] No date selected: none of the {len(formated_session_list)} available sessions "
+                      f"matched {date_keyword} and date_auto_fallback is off")
             # Don't return - let the function continue to check if selection succeeded
             # matched_blocks remains empty (no selection will be made)
 
     # Select target using auto_select_mode
     target_button = util.get_target_item_from_matched_list(matched_blocks, auto_select_mode)
 
-    if debug.enabled:
-        if not matched_blocks or len(matched_blocks) == 0:
-            debug.log(f"[KKTIX DATE SELECT] No target selected (matched_blocks is empty)")
+    # A keyword match was already reported with its session; here only a
+    # choice among all available sessions (no keyword, or fallback) needs saying.
+    if debug.enabled and target_button and matched_blocks is formated_session_list:
+        target_index = formated_session_list.index(target_button)
+        no_keyword_note = "" if date_keyword else ", no date keyword"
+        debug.log(f"[KKTIX DATE SELECT] Selected session #{target_index + 1} of {len(formated_session_list)}: "
+                  f"{formated_session_list_text[target_index][:80]} (date_select_order: {auto_select_mode}{no_keyword_note})")
 
     # Click selected button
     is_date_clicked = False
     if target_button:
         try:
-            debug.log("[KKTIX DATE SELECT] Clicking selected session button...")
             await target_button.click()
             is_date_clicked = True
-            debug.log(f"[KKTIX DATE SELECT] Session selection completed successfully")
+            debug.log("[KKTIX DATE SELECT] Clicked the session button")
         except Exception as exc:
             debug.log(f"[KKTIX DATE SELECT] Click error: {exc}")
 
@@ -2154,12 +2132,12 @@ async def nodriver_kktix_check_ticket_page_status(tab, config_dict=None):
                 if debug.enabled:
                     status = "All Sold Out" if page_state.get('allSoldOut') else "All Not Yet Open"
                     stats = page_state.get('stats', {})
-                    debug.log(f"[KKTIX STATUS] {status}, will reload page")
-                    debug.log(f"  Ticket stats: total={stats.get('total')}, notYetOpen={stats.get('notYetOpen')}, soldOut={stats.get('soldOut')}, available={stats.get('available')}")
+                    debug.log(f"[KKTIX STATUS] {status} ({stats.get('total')} ticket types: {stats.get('notYetOpen')} not on sale yet, "
+                              f"{stats.get('soldOut')} sold out, {stats.get('available')} available), will reload the page")
             elif page_state.get('notYetOpen') or page_state.get('soldOut'):
                 stats = page_state.get('stats', {})
-                debug.log(f"[KKTIX STATUS] Partial tickets not yet open/sold out, continue matching")
-                debug.log(f"  Ticket stats: total={stats.get('total')}, notYetOpen={stats.get('notYetOpen')}, soldOut={stats.get('soldOut')}, available={stats.get('available')}")
+                debug.log(f"[KKTIX STATUS] Some ticket types unavailable ({stats.get('total')} ticket types: {stats.get('notYetOpen')} not on sale yet, "
+                          f"{stats.get('soldOut')} sold out, {stats.get('available')} available), continuing with the rest")
 
     except Exception as exc:
         debug.log(f"Check page status failed: {exc}")
@@ -2198,6 +2176,7 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
 
     # part 2: assign ticket number
     is_ticket_number_assigned = False
+    no_ticket_reason = ""  # said together with the reload, in one line
     if not registrationsNewApp_div is None:
         is_dom_ready = True
 
@@ -2230,8 +2209,6 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
 
                 if is_ticket_number_assigned:
                     break
-                else:
-                    debug.log("is_need_refresh for keyword:", area_keyword_item)
 
             # T022-T024: NEW - Conditional fallback based on area_auto_fallback switch
             if not is_ticket_number_assigned:
@@ -2239,20 +2216,19 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
                 if is_need_refresh_final:
                     if area_auto_fallback:
                         # T022: Fallback enabled - use auto_select_mode without keyword
-                        debug.log(f"[KKTIX AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
-                        debug.log(f"[KKTIX AREA FALLBACK] Selecting available ticket based on area_select_order='{auto_select_mode}'")
+                        debug.log(f"[KKTIX AREA FALLBACK] No ticket type matched {area_keyword}, "
+                                  f"area_auto_fallback=true: choosing by area_select_order='{auto_select_mode}'")
                         is_dom_ready, is_ticket_number_assigned, is_need_refresh = await nodriver_kktix_assign_ticket_number(tab, config_dict, "")
+                        no_ticket_reason = "no usable ticket type, even without the area keyword"
                     else:
                         # T023: Fallback disabled - strict mode (no selection, but still reload)
-                        debug.log(f"[KKTIX AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
-                        debug.log(f"[KKTIX AREA SELECT] No area selected, will reload page and retry")
+                        no_ticket_reason = f"no ticket type matched {area_keyword} and area_auto_fallback is off"
                         # Don't return - let reload logic execute below
                         # is_ticket_number_assigned remains False (no selection made)
                         # Continue to line 2261 where is_need_refresh check happens
                 else:
                     # T024: is_need_refresh_final=False but no ticket assigned (all options sold out or excluded)
-                    debug.log(f"[KKTIX AREA FALLBACK] No available options after exclusion")
-                    debug.log(f"[KKTIX AREA SELECT] Will reload page and retry")
+                    no_ticket_reason = "every ticket type is sold out, excluded or not on sale"
 
                 # If fallback still failed (or was attempted), then refresh
                 if not is_ticket_number_assigned:
@@ -2320,10 +2296,16 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
                     # reset to play sound when ticket avaiable.
                     played_sound_ticket = False
 
-                    debug.log("[KKTIX] no match any price, start to refresh page...")
+                    reload_interval = config_dict["advanced"]["auto_reload_page_interval"]
+                    debug.log("[KKTIX AREA SELECT] No ticket selected"
+                              + (f": {no_ticket_reason}" if no_ticket_reason else "")
+                              + (f"; reloading in {reload_interval}s" if reload_interval > 0 else "; reloading now"))
 
                     if config_dict["advanced"]["auto_reload_page_interval"] > 0:
-                        await asyncio.sleep(config_dict["advanced"]["auto_reload_page_interval"])
+                        # The wait ends early on pause or stop, which the main loop then handles.
+                        if await wait_before_reload(config_dict["advanced"]["auto_reload_page_interval"], config_dict):
+                            debug.log("[KKTIX AREA SELECT] Reload cancelled: pause or stop requested")
+                            return fail_list, played_sound_ticket
 
                     try:
                         await tab.reload()
