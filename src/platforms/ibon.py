@@ -3957,17 +3957,19 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         debug = util.create_debug_logger(config_dict)
                         auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
                         debug.log("[IBON DATE] No date selected; "
-                                  + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
+                                  + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "auto reload is off (0)"))
                         if auto_reload_interval > 0:
                             # The wait ends early on pause or stop, which the main loop then handles.
                             if await wait_before_reload(auto_reload_interval, config_dict):
                                 debug.log("[IBON DATE] Reload cancelled: pause or stop requested")
                                 return False
 
-                        try:
-                            await tab.reload()
-                        except:
-                            debug.exception("[IBON] page reload failed:")
+                        # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX.
+                        if auto_reload_interval > 0:
+                            try:
+                                await tab.reload()
+                            except:
+                                debug.exception("[IBON] page reload failed:")
 
     if 'ibon.com.tw/error.html?' in url.lower():
         # tab.back() is a coroutine; without await it never ran.
@@ -4150,17 +4152,19 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     debug = util.create_debug_logger(config_dict)
                     auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
                     debug.log("[IBON ORDERS] No area selected; "
-                              + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
+                              + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "auto reload is off (0)"))
                     if auto_reload_interval > 0:
                         # The wait ends early on pause or stop, which the main loop then handles.
                         if await wait_before_reload(auto_reload_interval, config_dict):
                             debug.log("[IBON ORDERS] Reload cancelled: pause or stop requested")
                             return False
 
-                    try:
-                        await tab.reload()
-                    except Exception as exc:
-                        debug.exception("[IBON] page reload failed:")
+                    # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX.
+                    if auto_reload_interval > 0:
+                        try:
+                            await tab.reload()
+                        except Exception as exc:
+                            debug.exception("[IBON] page reload failed:")
 
                 # Check if we need to handle ticket number and captcha (UTK0201_001 page)
                 is_do_ibon_performance_with_ticket_number = False
@@ -4461,18 +4465,20 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     # Use auto_reload_page_interval setting
                     auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
                     debug.log("[NEW EVENT] No ticket area available; "
-                              + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
+                              + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "auto reload is off (0)"))
                     if auto_reload_interval > 0:
                         # The wait ends early on pause or stop, which the main loop then handles.
                         if await wait_before_reload(auto_reload_interval, config_dict):
                             debug.log("[NEW EVENT] Reload cancelled: pause or stop requested")
                             return False
 
-                    try:
-                        await tab.reload()
-                        debug.log("[NEW EVENT] Page reloaded successfully")
-                    except Exception as reload_exc:
-                        debug.log(f"[NEW EVENT] Page reload failed: {reload_exc}")
+                    # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX.
+                    if auto_reload_interval > 0:
+                        try:
+                            await tab.reload()
+                            debug.log("[NEW EVENT] Page reloaded successfully")
+                        except Exception as reload_exc:
+                            debug.log(f"[NEW EVENT] Page reload failed: {reload_exc}")
 
             is_match_target_feature = True
 
@@ -4627,18 +4633,20 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         # Use auto_reload_page_interval setting
                         auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
                         debug.log("[IBON AREA] No ticket area available; "
-                                  + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "reloading now"))
+                                  + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "auto reload is off (0)"))
                         if auto_reload_interval > 0:
                             # The wait ends early on pause or stop, which the main loop then handles.
                             if await wait_before_reload(auto_reload_interval, config_dict):
                                 debug.log("[IBON AREA] Reload cancelled: pause or stop requested")
                                 return False
 
-                        try:
-                            await tab.reload()
-                            debug.log("[IBON AREA] Page reloaded successfully")
-                        except Exception as reload_exc:
-                            debug.log(f"[IBON AREA] Page reload failed: {reload_exc}")
+                        # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX.
+                        if auto_reload_interval > 0:
+                            try:
+                                await tab.reload()
+                                debug.log("[IBON AREA] Page reloaded successfully")
+                            except Exception as reload_exc:
+                                debug.log(f"[IBON AREA] Page reload failed: {reload_exc}")
 
                     if not is_price_assign_by_bot:
                         # this case show captcha and ticket-number in this page.

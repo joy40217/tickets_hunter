@@ -796,18 +796,22 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
             debug.log("JavaScript date selection click failed:", exc)
 
     if not is_date_clicked:
-        will_reload = auto_reload_coming_soon_page_enable and is_vue_ready and (not formated_area_list or len(formated_area_list) == 0)
+        # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX; it
+        # used to reload after a fixed 1 s.
+        interval_setting = config_dict["advanced"].get("auto_reload_page_interval", 0)
+        will_reload = (auto_reload_coming_soon_page_enable and is_vue_ready and (not formated_area_list or len(formated_area_list) == 0)
+                       and isinstance(interval_setting, (int, float)) and interval_setting > 0)
         if debug.enabled:
             reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
             if not is_vue_ready:
                 debug.log("[TicketPlus DATE] Page still loading (Vue not ready), checking again")
             elif not area_list:
                 debug.log("[TicketPlus DATE] No date list on the page yet"
-                          + (f"; reloading in {reload_interval if reload_interval > 0 else 1}s" if will_reload else ""))
+                          + (f"; reloading in {reload_interval}s" if will_reload else ""))
             elif not formated_area_list:
                 debug.log(f"[TicketPlus DATE] No date selected: none of the {len(area_list)} dates can be bought "
                           "(sold out, excluded by keyword_exclude, or no buy button)"
-                          + (f"; reloading in {reload_interval if reload_interval > 0 else 1}s" if will_reload else ""))
+                          + (f"; reloading in {reload_interval}s" if will_reload else ""))
 
         if will_reload:
             try:
@@ -1769,8 +1773,10 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
         groups = f" (none of the {len(keyword_array)} keyword groups worked)" if len(keyword_array) > 1 else ""
         debug.log(f"[TicketPlus AREA] No ticket selected{groups}"
                   + (f"; refreshing the ticket count in {auto_reload_interval}s" if auto_reload_interval > 0
-                     else "; refreshing the ticket count now" if auto_reload_interval >= 0 else ""))
-        if auto_reload_interval >= 0:
+                     else "; auto reload is off (0)"))
+        # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX; it
+        # used to refresh on every pass.
+        if auto_reload_interval > 0:
             if auto_reload_interval > 0:
                 # The wait ends early on pause or stop, which the main loop then handles.
                 if await wait_before_reload(auto_reload_interval, config_dict):
