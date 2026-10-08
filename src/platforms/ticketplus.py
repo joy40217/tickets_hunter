@@ -1083,7 +1083,7 @@ async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
             is_selected = result.get('success', False) and result.get('clicked', False)
 
             if result.get('needRetry', False):
-                debug.log(f"[RETRY] Panel expanded but plus button not found, retrying...")
+                debug.log("[RETRY] Panel expanded but plus button not found, retrying...")
 
                 await asyncio.sleep(0.3)
 

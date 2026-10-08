@@ -1484,7 +1484,7 @@ async def nodriver_get_captcha_image_from_dom_snapshot(tab, config_dict):
                         if hasattr(doc.nodes, 'backend_node_id') and idx < len(doc.nodes.backend_node_id):
                             img_backend_node_id = doc.nodes.backend_node_id[idx]
 
-                            debug.log(f"[CAPTCHA] Found CANVAS element")
+                            debug.log("[CAPTCHA] Found CANVAS element")
                             break
 
                 if img_backend_node_id:

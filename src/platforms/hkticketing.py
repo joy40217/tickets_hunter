@@ -443,18 +443,18 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
                         break
                 if is_match:
                     is_date_assigned = True
-                    debug.log(f"[HKTICKETING DATE] Selected date matches keyword, keeping selection")
+                    debug.log("[HKTICKETING DATE] Selected date matches keyword, keeping selection")
                     break
 
             if not is_date_assigned:
-                debug.log(f"[HKTICKETING DATE] Selected date does not match keyword, will select target date")
+                debug.log("[HKTICKETING DATE] Selected date does not match keyword, will select target date")
         else:
             # No keyword specified - only keep selection if date_auto_fallback is enabled
             if date_auto_fallback:
                 is_date_assigned = True
-                debug.log(f"[HKTICKETING DATE] No keyword, date_auto_fallback=true, keeping current selection")
+                debug.log("[HKTICKETING DATE] No keyword, date_auto_fallback=true, keeping current selection")
             else:
-                debug.log(f"[HKTICKETING DATE] No keyword, date_auto_fallback=false, will select based on mode")
+                debug.log("[HKTICKETING DATE] No keyword, date_auto_fallback=false, will select based on mode")
 
     debug.log("[HKTICKETING DATE] is_date_assigned:", is_date_assigned)
 
@@ -1599,11 +1599,11 @@ async def nodriver_hkticketing_type02_date_assign(tab, config_dict):
                             break
                     if is_match:
                         is_date_assigned = True
-                        debug.log(f"[HKTICKETING TYPE02 DATE] Selected date matches keyword, keeping selection")
+                        debug.log("[HKTICKETING TYPE02 DATE] Selected date matches keyword, keeping selection")
                         break
 
                 if not is_date_assigned:
-                    debug.log(f"[HKTICKETING TYPE02 DATE] Selected date does not match keyword, will select target date")
+                    debug.log("[HKTICKETING TYPE02 DATE] Selected date does not match keyword, will select target date")
             elif selected_date_text and len(date_keyword) == 0:
                 # No keyword = any date is acceptable. Keep current selection unconditionally.
                 # Matches Type01 area "already selected" pattern (line 21279-21298).

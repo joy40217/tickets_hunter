@@ -1964,7 +1964,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                         # 檢查是否已跳轉到訂單頁面
                         current_url = await tab.evaluate('window.location.href')
                         if '/registrations/' in current_url and '-' in current_url and '/new' not in current_url:
-                            debug.log(f"Processing completed, redirected to order page")
+                            debug.log("Processing completed, redirected to order page")
                             return True
                     except Exception:
                         debug.exception("[KKTIX] reading the address after pressing next failed:")
@@ -1989,7 +1989,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                         # 檢查是否已跳轉到訂單頁面
                         current_url = await tab.evaluate('window.location.href')
                         if '/registrations/' in current_url and '-' in current_url and '/new' not in current_url:
-                            debug.log(f"Button click completed, redirected to order page")
+                            debug.log("Button click completed, redirected to order page")
                             return True
                     except Exception:
                         debug.exception("[KKTIX] reading the address after pressing next failed:")
@@ -2007,7 +2007,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                     try:
                         current_url = await tab.evaluate('window.location.href')
                         if '/registrations/' in current_url and '-' in current_url and '/new' not in current_url:
-                            debug.log(f"System processing but already redirected to order page, considered successful")
+                            debug.log("System processing but already redirected to order page, considered successful")
                             return True
                     except Exception:
                         debug.exception("[KKTIX] reading the address after pressing next failed:")

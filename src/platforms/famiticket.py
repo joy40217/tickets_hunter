@@ -524,12 +524,12 @@ async def nodriver_fami_date_to_area(tab, config_dict, last_activity_url):
     if len(keyword_groups) == 0:
         keyword_groups.append("")
 
-    debug.log(f"[FAMI DATE TO AREA] ========================================")
+    debug.log("[FAMI DATE TO AREA] ========================================")
     debug.log(f"[FAMI DATE TO AREA] Raw area_keyword: '{area_keyword}'")
     debug.log(f"[FAMI DATE TO AREA] Raw area_keyword_and: {area_keyword_and}")
     debug.log(f"[FAMI DATE TO AREA] Parsed keyword_groups: {keyword_groups}")
     debug.log(f"[FAMI DATE TO AREA] Total groups to try: {len(keyword_groups)}")
-    debug.log(f"[FAMI DATE TO AREA] ========================================")
+    debug.log("[FAMI DATE TO AREA] ========================================")
 
     is_area_selected = False
 
@@ -776,7 +776,7 @@ async def nodriver_famiticket_main(tab, url, config_dict):
                 debug.log("[FAMITICKET MAIN] On homepage, no redirect needed")
 
         else:
-            debug.log(f"[FAMITICKET MAIN] Unknown URL pattern, clearing fail_list")
+            debug.log("[FAMITICKET MAIN] Unknown URL pattern, clearing fail_list")
             _state["fail_list"] = []
 
     except Exception as exc:

@@ -634,7 +634,7 @@ async def nodriver_cityline_ticket_number_auto_select(tab, config_dict):
         select_obj = await tab.query_selector(my_css_selector)
 
         if select_obj:
-            debug.log(f"[CITYLINE TICKET] Ticket number selector found")
+            debug.log("[CITYLINE TICKET] Ticket number selector found")
 
             # Use JavaScript to set the select value
             is_ticket_number_assigned = await tab.evaluate(f'''

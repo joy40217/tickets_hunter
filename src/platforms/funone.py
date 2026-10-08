@@ -1132,7 +1132,7 @@ async def nodriver_funone_assign_ticket_number(tab, config_dict):
                 if reason == 'sold_out':
                     debug.log(f"[FUNONE] Keyword '{result.get('keyword', '')}' ticket is sold out, will refresh")
                 elif reason == 'no_match':
-                    debug.log(f"[FUNONE] No ticket matching keyword found")
+                    debug.log("[FUNONE] No ticket matching keyword found")
                 else:
                     debug.log("[FUNONE] Could not find quantity selector")
                 _state["qty_selector_notfound"] = True

@@ -381,7 +381,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
             if debug.enabled:
                 zone_type = "dict" if isinstance(zone_info, dict) else "list"
                 debug.log(f"[TICKETMASTER ZONE] Successfully parsed zone_info ({len(zone_info)} zones, type: {zone_type})")
-                debug.log(f"[TICKETMASTER ZONE] RemoteObject converted to standard format")
+                debug.log("[TICKETMASTER ZONE] RemoteObject converted to standard format")
 
                 # Print detailed structure for debugging
                 if len(zone_info) > 0:
@@ -407,7 +407,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                                         break
 
                                 if not zone_id_field:
-                                    debug.log(f"[TICKETMASTER ZONE] WARNING: No zone_id field found (sectionCode, id, zoneId, areaNo)")
+                                    debug.log("[TICKETMASTER ZONE] WARNING: No zone_id field found (sectionCode, id, zoneId, areaNo)")
 
                             elif isinstance(sample, (list, tuple)):
                                 debug.log(f"[TICKETMASTER ZONE] List item is tuple/list with {len(sample)} elements")
@@ -423,7 +423,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                                         if "groupName" in zone_data:
                                             debug.log(f"[TICKETMASTER ZONE] [OK] groupName found: {zone_data.get('groupName')}")
                                         elif "type" in zone_data and "value" in zone_data:
-                                            debug.log(f"[TICKETMASTER ZONE] [FAIL] Still RemoteObject format (has 'type' and 'value' keys)")
+                                            debug.log("[TICKETMASTER ZONE] [FAIL] Still RemoteObject format (has 'type' and 'value' keys)")
                                             # Try to convert again
                                             zone_data = convert_remote_object(zone_data)
                                             # Update in the list
@@ -434,7 +434,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                                         else:
                                             debug.log(f"[TICKETMASTER ZONE] zone_data keys: {list(zone_data.keys())[:10]}")
                             else:
-                                debug.log(f"[TICKETMASTER ZONE] WARNING: Unknown list item format")
+                                debug.log("[TICKETMASTER ZONE] WARNING: Unknown list item format")
                         else:
                             # Dict format
                             sample_id = list(zone_info.keys())[0]
@@ -834,30 +834,30 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
 
             # T007: All keywords failed log
             if not target_row_found:
-                debug.log(f"[TICKETMASTER DATE KEYWORD] All keywords failed to match")
+                debug.log("[TICKETMASTER DATE KEYWORD] All keywords failed to match")
 
         except Exception as e:
             debug.log(f"[TICKETMASTER DATE KEYWORD] Parsing error: {e}")
             matched_blocks = []
 
     # Match result summary
-    debug.log(f"[TICKETMASTER DATE KEYWORD] ========================================")
-    debug.log(f"[TICKETMASTER DATE KEYWORD] Match Summary:")
+    debug.log("[TICKETMASTER DATE KEYWORD] ========================================")
+    debug.log("[TICKETMASTER DATE KEYWORD] Match Summary:")
     debug.log(f"[TICKETMASTER DATE KEYWORD]   Total dates available: {len(formated_area_list) if formated_area_list else 0}")
     debug.log(f"[TICKETMASTER DATE KEYWORD]   Total dates matched: {len(matched_blocks) if matched_blocks else 0}")
-    debug.log(f"[TICKETMASTER DATE KEYWORD] ========================================")
+    debug.log("[TICKETMASTER DATE KEYWORD] ========================================")
 
     # T018-T020: Conditional fallback based on date_auto_fallback switch
     if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and formated_area_list is not None and len(formated_area_list) > 0:
         if date_auto_fallback:
             # T018: Fallback enabled - use auto_select_mode
-            debug.log(f"[TICKETMASTER DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
+            debug.log("[TICKETMASTER DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
             debug.log(f"[TICKETMASTER DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
             matched_blocks = formated_area_list
         else:
             # T019: Fallback disabled - strict mode
-            debug.log(f"[TICKETMASTER DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[TICKETMASTER DATE SELECT] No date selected, will reload page and retry")
+            debug.log("[TICKETMASTER DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
+            debug.log("[TICKETMASTER DATE SELECT] No date selected, will reload page and retry")
 
     # Select target
     if formated_area_list is None or len(formated_area_list) == 0:
@@ -1387,7 +1387,7 @@ async def nodriver_ticketmaster_captcha(tab, config_dict, ocr, captcha_browser):
 
                         if modal_content and isinstance(modal_content, dict) and modal_content.get('found'):
                             error_detected = True
-                            debug.log(f"[TICKETMASTER CAPTCHA] Error modal detected")
+                            debug.log("[TICKETMASTER CAPTCHA] Error modal detected")
 
                             # Try to click confirm/OK button to dismiss modal
                             dismiss_result = await tab.evaluate('''
@@ -1787,9 +1787,9 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 # Check coming soon
                 if all(cond in row_text for cond in coming_soon_condictions_list):
                     is_coming_soon = True
-                    debug.log(f"[DATE SELECT] Detected coming soon countdown")
+                    debug.log("[DATE SELECT] Detected coming soon countdown")
                     if auto_reload_coming_soon_page_enable:
-                        debug.log(f"[DATE SELECT] auto_reload_coming_soon_page=true, will reload and retry")
+                        debug.log("[DATE SELECT] auto_reload_coming_soon_page=true, will reload and retry")
                         break
                     else:
                         # Skip this row (don't add to formated_area_list)
@@ -2176,7 +2176,7 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
         try:
             area_list = await el.query_selector_all('a')
         except:
-            debug.log(f"[AREA KEYWORD] Failed to query area list")
+            debug.log("[AREA KEYWORD] Failed to query area list")
             return True, None
 
     if not area_list or len(area_list) == 0:
@@ -3052,7 +3052,7 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                                 ocr_answer = candidates[0]
                                 debug.log(f"[TIXCRAFT OCR] Hash edit1 corrected to: {ocr_answer}")
                             else:
-                                debug.log(f"[TIXCRAFT OCR] Hash mismatch, no edit1 solution, reloading")
+                                debug.log("[TIXCRAFT OCR] Hash mismatch, no edit1 solution, reloading")
                                 is_need_redo_ocr = True
                                 await nodriver_tixcraft_reload_captcha(tab, domain_name)
                                 ocr_answer = None
@@ -3392,7 +3392,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             _state["captcha_alert_detected"] = True
             # Wrong answer submitted: clear the submit guard so retry is immediate.
             _state["captcha_submit_until"] = 0
-            debug.log(f"[GLOBAL ALERT] Captcha error detected, flagging for retry")
+            debug.log("[GLOBAL ALERT] Captcha error detected, flagging for retry")
 
         # Issue #188: Detect sold out alerts to add cooldown delay
         sold_out_keywords = ['售完', '已售完', '選購一空', 'sold out', 'no tickets']
@@ -3456,7 +3456,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
         try:
             tab.add_handler(cdp.page.JavascriptDialogOpening, handle_global_alert)
             _state["alert_handler_registered"] = True
-            debug.log(f"[GLOBAL ALERT] Global alert handler registered")
+            debug.log("[GLOBAL ALERT] Global alert handler registered")
         except Exception as handler_exc:
             debug.log(f"[GLOBAL ALERT] Failed to register alert handler: {handler_exc}")
 

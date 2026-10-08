@@ -1276,7 +1276,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
         backend_node_id = target_area.get('backend_node_id')
 
         if not backend_node_id:
-            debug.log(f"[NEW EVENT CDP CLICK] No backend_node_id available for TR")
+            debug.log("[NEW EVENT CDP CLICK] No backend_node_id available for TR")
             return is_need_refresh, is_price_assign_by_bot
 
         # Request document first
@@ -1292,7 +1292,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             node_ids = result if isinstance(result, list) else (result.node_ids if hasattr(result, 'node_ids') else [])
 
             if not node_ids or len(node_ids) == 0:
-                debug.log(f"[NEW EVENT CDP CLICK] Failed to convert backend_node_id to node_id")
+                debug.log("[NEW EVENT CDP CLICK] Failed to convert backend_node_id to node_id")
                 return is_need_refresh, is_price_assign_by_bot
 
             node_id = node_ids[0]
@@ -1835,7 +1835,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
         backend_node_id = target_area.get('backend_node_id')
 
         if not backend_node_id:
-            debug.log(f"[CDP CLICK] No backend_node_id available for TR")
+            debug.log("[CDP CLICK] No backend_node_id available for TR")
         else:
             # Request document first (required for pushNodesByBackendIdsToFrontend)
             try:
@@ -1850,7 +1850,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                 node_ids = result if isinstance(result, list) else (result.node_ids if hasattr(result, 'node_ids') else [])
 
                 if not node_ids or len(node_ids) == 0:
-                    debug.log(f"[CDP CLICK] Failed to convert backend_node_id to node_id")
+                    debug.log("[CDP CLICK] Failed to convert backend_node_id to node_id")
                     return is_need_refresh, is_price_assign_by_bot
 
                 node_id = node_ids[0]
@@ -2024,7 +2024,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
         ticket_types_parsed = util.parse_nodriver_result(ticket_types_result)
 
         if not isinstance(ticket_types_parsed, dict):
-            debug.log(f"[TICKET] Failed to parse ticket types")
+            debug.log("[TICKET] Failed to parse ticket types")
             return False
 
         ticket_types = ticket_types_parsed.get('ticketTypes', [])
@@ -2036,7 +2036,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
                 debug.log(f"  [{tt.get('index')}] {tt.get('name')} - {tt.get('price')} ({status})")
 
         if len(ticket_types) == 0:
-            debug.log(f"[TICKET] No ticket types found")
+            debug.log("[TICKET] No ticket types found")
             return False
 
         # Step 3: Check if any ticket type is already selected
@@ -2049,7 +2049,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
         valid_tickets = [tt for tt in ticket_types if tt.get('hasValidOption')]
 
         if len(valid_tickets) == 0:
-            debug.log(f"[TICKET] All ticket types sold out")
+            debug.log("[TICKET] All ticket types sold out")
             return False
 
         # Step 5: Apply keyword_exclude filter
@@ -2063,7 +2063,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
             filtered_tickets.append(ticket)
 
         if len(filtered_tickets) == 0:
-            debug.log(f"[TICKET] All ticket types excluded by keyword_exclude")
+            debug.log("[TICKET] All ticket types excluded by keyword_exclude")
             # Fallback to valid_tickets if all excluded
             filtered_tickets = valid_tickets
 
@@ -2121,7 +2121,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
                 debug.log(f"[TICKET] Fallback selection: {matched_ticket.get('name') if matched_ticket else 'None'}")
 
         if not matched_ticket:
-            debug.log(f"[TICKET] No suitable ticket type found")
+            debug.log("[TICKET] No suitable ticket type found")
             return False
 
         # Step 8: Set the ticket quantity for the matched ticket type
@@ -2350,14 +2350,14 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
                         # Auto-dismiss alert
                         try:
                             await tab.send(cdp.page.handle_java_script_dialog(accept=True))
-                            debug.log(f"[CAPTCHA INPUT] Alert dismissed")
+                            debug.log("[CAPTCHA INPUT] Alert dismissed")
                         except Exception as dismiss_exc:
                             debug.log(f"[CAPTCHA INPUT] Failed to dismiss alert: {dismiss_exc}")
 
                     # Register alert handler
                     try:
                         tab.add_handler(cdp.page.JavascriptDialogOpening, handle_submit_dialog)
-                        debug.log(f"[CAPTCHA INPUT] Alert handler registered before submit")
+                        debug.log("[CAPTCHA INPUT] Alert handler registered before submit")
                     except Exception as handler_exc:
                         debug.log(f"[CAPTCHA INPUT] Failed to register alert handler: {handler_exc}")
 
@@ -2428,9 +2428,9 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
 
                         if debug.enabled:
                             if alert_handled:
-                                debug.log(f"[CAPTCHA INPUT] Alert was handled during wait")
+                                debug.log("[CAPTCHA INPUT] Alert was handled during wait")
                             else:
-                                debug.log(f"[CAPTCHA INPUT] No alert appeared (captcha may be correct)")
+                                debug.log("[CAPTCHA INPUT] No alert appeared (captcha may be correct)")
                     else:
                         debug.log("[CAPTCHA INPUT] Submit button not found or disabled")
 
@@ -2602,7 +2602,7 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
             if is_form_submitted and away_from_keyboard_enable:
                 # Alert is already handled inside nodriver_ibon_keyin_captcha_code()
                 # Just check URL change to determine if captcha was correct
-                debug.log(f"[CAPTCHA OCR] Checking URL for verification...")
+                debug.log("[CAPTCHA OCR] Checking URL for verification...")
 
                 try:
                     current_url_after_submit, _ = await nodriver_current_url(tab)
@@ -2659,7 +2659,7 @@ async def nodriver_ibon_captcha(tab, config_dict, ocr):
     if not config_dict["ocr_captcha"]["enable"]:
         away_from_keyboard_enable = False
 
-    debug.log(f"[IBON CAPTCHA] Starting captcha handling")
+    debug.log("[IBON CAPTCHA] Starting captcha handling")
     debug.log(f"[IBON CAPTCHA] OCR enabled: {config_dict['ocr_captcha']['enable']}")
     debug.log(f"[IBON CAPTCHA] Auto submit: {away_from_keyboard_enable}")
 
@@ -3170,7 +3170,7 @@ async def nodriver_ibon_fill_verify_form(tab, config_dict, answer_list, fail_lis
                         is_answer_sent = True
                         fail_list.append(answer_1)
                         fail_list.append(answer_2)
-                        debug.log(f"[IBON VERIFY] Submitted multi-field answers")
+                        debug.log("[IBON VERIFY] Submitted multi-field answers")
                 except Exception as btn_exc:
                     debug.log(f"[IBON VERIFY] Click button error: {btn_exc}")
 
@@ -3277,7 +3277,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
             }})()
         ''')
         if current_val and str(current_val).strip():
-            debug.log(f"[IBON VAILDATE] Input already has value, skipping")
+            debug.log("[IBON VAILDATE] Input already has value, skipping")
             return False
 
         # Use the shared native setter so ngModel picks up the change
@@ -3291,7 +3291,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
         ''')
 
         if not fill_ok:
-            debug.log(f"[IBON VAILDATE] Failed to fill input")
+            debug.log("[IBON VAILDATE] Failed to fill input")
             return False
 
         debug.log(f"[IBON VAILDATE] Filled prefix (length: {len(prefix)})")
@@ -3835,7 +3835,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
             except:
                 debug.exception("[IBON] reading targeturl from the address failed:")
         if debug.enabled:
-            debug.log(f"[IBON LOGIN] Detected login page redirect")
+            debug.log("[IBON LOGIN] Detected login page redirect")
             if target_url:
                 debug.log(f"[IBON LOGIN] Target URL: {target_url}")
 
@@ -3858,7 +3858,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
         # directly -- that SSO endpoint redirects back to huiwan when there is
         # no existing session, causing an infinite redirect loop.
         ibon_base = "https://ticket.ibon.com.tw/"
-        debug.log(f"[IBON LOGIN] Navigating to ibon base URL to activate cookie session")
+        debug.log("[IBON LOGIN] Navigating to ibon base URL to activate cookie session")
         try:
             await tab.get(ibon_base)
             await asyncio.sleep(random.uniform(1.5, 2.0))

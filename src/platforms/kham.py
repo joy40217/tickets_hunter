@@ -616,7 +616,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                                 is_all_price_disabled = False
                                 break
                         if is_all_price_disabled:
-                            debug.log(f"Skipping row: all prices are disabled")
+                            debug.log("Skipping row: all prices are disabled")
                             continue
 
             formated_area_list.append(row)
@@ -685,7 +685,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
 
                 # All keywords failed log
                 if not target_row_found:
-                    debug.log(f"[KHAM DATE KEYWORD] All keywords failed to match")
+                    debug.log("[KHAM DATE KEYWORD] All keywords failed to match")
 
             except Exception as e:
                 debug.log(f"keyword parsing error: {e}")
@@ -704,18 +704,18 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
         if formated_area_list and len(formated_area_list) > 0:
             if date_auto_fallback:
                 # Fallback enabled - use auto_select_mode
-                debug.log(f"[KHAM DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
+                debug.log("[KHAM DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
                 debug.log(f"[KHAM DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
                 matched_blocks = formated_area_list
             else:
                 # Fallback disabled - strict mode (no selection, will reload)
-                debug.log(f"[KHAM DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-                debug.log(f"[KHAM DATE SELECT] No date selected, will reload page and retry")
+                debug.log("[KHAM DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
+                debug.log("[KHAM DATE SELECT] No date selected, will reload page and retry")
                 return False  # Return False to trigger reload logic in caller
 
     # Handle case when formated_area_list is empty or None (all options excluded)
     if formated_area_list is None or len(formated_area_list) == 0:
-        debug.log(f"[KHAM DATE FALLBACK] No available options after exclusion")
+        debug.log("[KHAM DATE FALLBACK] No available options after exclusion")
         return False
 
     # Get target date using mode
@@ -1030,7 +1030,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                 if len(available_options) > 0:
                     if area_auto_fallback:
                         # Fallback enabled - use auto_select_mode
-                        debug.log(f"[KHAM AREA FALLBACK] area_auto_fallback=true, triggering auto fallback (dropdown)")
+                        debug.log("[KHAM AREA FALLBACK] area_auto_fallback=true, triggering auto fallback (dropdown)")
                         debug.log(f"[KHAM AREA FALLBACK] Selecting from {len(available_options)} available options using mode='{auto_select_mode}'")
                         matched_options = available_options
                     elif fallback_deferred:
@@ -1038,12 +1038,12 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                         return False, False, False
                     else:
                         # Fallback disabled - strict mode (no selection, will reload)
-                        debug.log(f"[KHAM AREA FALLBACK] area_auto_fallback=false, fallback is disabled (dropdown)")
-                        debug.log(f"[KHAM AREA SELECT] No area selected, will reload page and retry")
+                        debug.log("[KHAM AREA FALLBACK] area_auto_fallback=false, fallback is disabled (dropdown)")
+                        debug.log("[KHAM AREA SELECT] No area selected, will reload page and retry")
                         return False, False, False  # Return to trigger reload logic
                 else:
                     # No available options (all excluded)
-                    debug.log(f"[KHAM AREA FALLBACK] No available options after exclusion (dropdown)")
+                    debug.log("[KHAM AREA FALLBACK] No available options after exclusion (dropdown)")
                     return False, False, False
 
             # Select target option by simulating user interaction
@@ -1097,7 +1097,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                                     debug.log(f"  Checking option: '{option_text}'")
 
                                     if option_text == target_text:
-                                        debug.log(f"  Match found! Clicking...")
+                                        debug.log("  Match found! Clicking...")
 
                                         # Use JavaScript to click the link (avoid CDP click error)
                                         await link.apply('function(el) { el.click(); }')
@@ -1254,7 +1254,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
 
                 # All keywords failed log
                 if not area_found:
-                    debug.log(f"[KHAM AREA KEYWORD] All keywords failed to match (table)")
+                    debug.log("[KHAM AREA KEYWORD] All keywords failed to match (table)")
             else:
                 # No keyword filter - use all available rows
                 matched_blocks = final_rows
@@ -1268,7 +1268,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                 if len(final_rows) > 0:
                     if area_auto_fallback:
                         # Fallback enabled - use auto_select_mode
-                        debug.log(f"[KHAM AREA FALLBACK] area_auto_fallback=true, triggering auto fallback (table)")
+                        debug.log("[KHAM AREA FALLBACK] area_auto_fallback=true, triggering auto fallback (table)")
                         debug.log(f"[KHAM AREA FALLBACK] Selecting from {len(final_rows)} available rows using mode='{auto_select_mode}'")
                         matched_blocks = final_rows
                     elif fallback_deferred:
@@ -1276,12 +1276,12 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                         return False, False, False
                     else:
                         # Fallback disabled - strict mode (no selection, will reload)
-                        debug.log(f"[KHAM AREA FALLBACK] area_auto_fallback=false, fallback is disabled (table)")
-                        debug.log(f"[KHAM AREA SELECT] No area selected, will reload page and retry")
+                        debug.log("[KHAM AREA FALLBACK] area_auto_fallback=false, fallback is disabled (table)")
+                        debug.log("[KHAM AREA SELECT] No area selected, will reload page and retry")
                         return False, False, False  # Return to trigger reload logic
                 else:
                     # No available rows (all filtered out or sold out)
-                    debug.log(f"[KHAM AREA FALLBACK] No available rows after filtering (table)")
+                    debug.log("[KHAM AREA FALLBACK] No available rows after filtering (table)")
                     return False, False, False
 
         # Get target and click
@@ -1297,7 +1297,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
             # Click target row directly (like Chrome version line 8891)
             # For Kham, the entire row is clickable
             try:
-                debug.log(f"Clicking target area row...")
+                debug.log("Clicking target area row...")
                 await target_row.click()
                 is_price_assign_by_bot = True
                 debug.log("Area row clicked successfully")
@@ -1492,8 +1492,8 @@ async def nodriver_kham_performance(tab, config_dict, ocr, domain_name, model_na
                 if is_last_keyword:
                     # Last keyword failed in strict mode - trigger reload and retry
                     is_need_refresh = True
-                    debug.log(f"[KHAM PERFORMANCE] All keywords exhausted, strict mode stops")
-                    debug.log(f"[KHAM PERFORMANCE] Will reload page and retry")
+                    debug.log("[KHAM PERFORMANCE] All keywords exhausted, strict mode stops")
+                    debug.log("[KHAM PERFORMANCE] Will reload page and retry")
                     break
                 else:
                     # Not last keyword - continue trying
@@ -2113,7 +2113,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                             else:
                                 # Strict mode: no fallback, use first date as default
                                 target_date_idx = 0
-                                debug.log(f"[UDN QUICK BUY] Fallback disabled, using first date")
+                                debug.log("[UDN QUICK BUY] Fallback disabled, using first date")
 
                         # Click the date button
                         await tab.evaluate(f'''
@@ -2313,7 +2313,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                                     debug.log(f"[UDN QUICK BUY] Fallback selected area: {target_ticket.get('areaName')}")
                         else:
                             # Strict mode: no fallback, don't select anything
-                            debug.log(f"[UDN QUICK BUY] No keyword match, fallback disabled, waiting for manual selection")
+                            debug.log("[UDN QUICK BUY] No keyword match, fallback disabled, waiting for manual selection")
 
                     # Click the buy button
                     if target_ticket and target_ticket.get('fastcode'):
@@ -2862,7 +2862,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
 
                     if debug.enabled:
                         # NoDriver returns a complex format, just confirm execution
-                        debug.log(f"[TICKET] Ticket selection JavaScript executed")
+                        debug.log("[TICKET] Ticket selection JavaScript executed")
 
                 except Exception as exc:
                     debug.log(f"Set ticket number error: {exc}")
@@ -3387,7 +3387,7 @@ async def nodriver_kham_seat_type_auto_select(tab, config_dict, area_keyword_ite
                             # Step 6.2: Scroll into view to ensure element is visible
                             try:
                                 await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
-                                debug.log(f"[KHAM SEAT TYPE] Scrolled button into view")
+                                debug.log("[KHAM SEAT TYPE] Scrolled button into view")
                             except Exception as scroll_exc:
                                 debug.log(f"[KHAM SEAT TYPE] Scroll into view exception (non-critical): {scroll_exc}")
 
@@ -3406,7 +3406,7 @@ async def nodriver_kham_seat_type_auto_select(tab, config_dict, area_keyword_ite
 
                                     # Step 6.4: Use JavaScript to click (CDP input module not available)
                                     # Since JavaScript fallback already works, skip CDP mouse event
-                                    debug.log(f"[KHAM SEAT TYPE] Using JavaScript click (CDP input unavailable)")
+                                    debug.log("[KHAM SEAT TYPE] Using JavaScript click (CDP input unavailable)")
                                 else:
                                     debug.log(f"[KHAM SEAT TYPE] Failed to get box model content: {box_model}")
                                     debug.log("[KHAM SEAT TYPE] Falling back to JavaScript click...")
@@ -3419,12 +3419,12 @@ async def nodriver_kham_seat_type_auto_select(tab, config_dict, area_keyword_ite
                     except Exception as cdp_exc:
                         debug.log(f"[KHAM SEAT TYPE] CDP operation error: {cdp_exc}")
                 else:
-                    debug.log(f"[KHAM SEAT TYPE] backend_node_id is None, using JavaScript fallback")
+                    debug.log("[KHAM SEAT TYPE] backend_node_id is None, using JavaScript fallback")
 
                 # Fallback: If CDP click failed, try JavaScript click
                 if not is_seat_type_assigned:
                     try:
-                        debug.log(f"[KHAM SEAT TYPE] Attempting JavaScript fallback click")
+                        debug.log("[KHAM SEAT TYPE] Attempting JavaScript fallback click")
                         result = await tab.evaluate('''
                             (function() {
                                 const buttons = document.querySelectorAll('button[onclick*="setType"]');
@@ -3444,9 +3444,9 @@ async def nodriver_kham_seat_type_auto_select(tab, config_dict, area_keyword_ite
                             is_seat_type_assigned = result
 
                         if is_seat_type_assigned:
-                            debug.log(f"[KHAM SEAT TYPE] JavaScript fallback click succeeded")
+                            debug.log("[KHAM SEAT TYPE] JavaScript fallback click succeeded")
                         else:
-                            debug.log(f"[KHAM SEAT TYPE] JavaScript fallback click failed")
+                            debug.log("[KHAM SEAT TYPE] JavaScript fallback click failed")
                     except Exception as js_exc:
                         debug.log(f"[KHAM SEAT TYPE] JavaScript fallback exception: {js_exc}")
 
@@ -4153,7 +4153,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                     for i in range(30):  # 30 attempts * 0.5s = 15 seconds (extended from 10s)
                         new_url = tab.target.url
                         if new_url != pre_submit_url:
-                            debug.log(f"[KHAM SUBMIT] Page transitioned successfully")
+                            debug.log("[KHAM SUBMIT] Page transitioned successfully")
                             debug.log(f"[KHAM SUBMIT] New URL: {new_url}")
                             url_changed = True
                             break
@@ -4714,7 +4714,7 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             elif hasattr(resolved, 'object_id'):
                 remote_object_id = resolved.object_id
             else:
-                debug.log(f"[TICKET SEAT TYPE] Error: Could not find object_id in resolved node")
+                debug.log("[TICKET SEAT TYPE] Error: Could not find object_id in resolved node")
                 return False
 
             debug.log(f"[TICKET SEAT TYPE] Resolved button object_id: {remote_object_id}")
