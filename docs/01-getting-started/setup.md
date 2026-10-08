@@ -70,14 +70,22 @@ pip install -r requirement.txt
 
 搶票程式固定使用 zendriver（nodriver 的活躍 fork）驅動 Chrome，沒有其他模式可以選擇。`settings.json` 裡的 `webdriver_type` 是舊版留下的欄位，目前程式不會讀取。
 
-### ZenDriver 支援平台（13 個完全支援）
+### 支援平台（17 個）
 
-| 類別 | 平台 | 完成度 |
-|------|------|--------|
-| **TixCraft Family** | 拓元、添翼、獨立音樂 | 95% |
-| **台灣主流** | KKTIX、TicketPlus、iBon | 95% |
-| **年代/寬宏** | KHAM、年代售票、UDN | 90-100% |
-| **其他** | TicketMaster、HK Ticketing、FamiTicket、FunOne | 89-98% |
+| 模組 | 平台 |
+|------|------|
+| `tixcraft.py` | 拓元、添翼、獨立音樂、Ticketmaster SG |
+| `kktix.py` | KKTIX |
+| `ibon.py` | iBon |
+| `ticketplus.py` | 遠大 TicketPlus |
+| `kham.py` | 寬宏 KHAM、年代售票、UDN 售票網 |
+| `famiticket.py` | FamiTicket |
+| `cityline.py` | Cityline 買飛 |
+| `hkticketing.py` | HK Ticketing 快達票、澳門銀河、Ticketek |
+| `fansigo.py` | FANSI GO |
+| `funone.py` | FunOne |
+
+各平台的完成度見 [專案架構概覽](project_overview.md#平台支援狀態)。Urbtix 雖然出現在設定介面的首頁選單中，但尚未實作，選了不會動作。
 
 ---
 

@@ -10,10 +10,10 @@
 
 ## 專案概述
 
-Tickets Hunter 是一個多平台搶票自動化系統，支援台灣與香港主流售票平台，採用 ZenDriver First 開發策略，提供強大的反偵測能力與自動化購票功能。
+Tickets Hunter 是一個多平台搶票自動化系統，支援台灣及海外（港澳、新加坡、澳洲）主要售票平台，採用 ZenDriver First 開發策略，提供強大的反偵測能力與自動化購票功能。
 
 ### 主要特色
-- **多平台支援**：支援 14 個售票平台
+- **多平台支援**：支援 17 個售票平台（另有 Urbtix 列在設定選單中，但尚未實作）
 - **反偵測能力**：ZenDriver 引擎提供最強反偵測（zendriver 是 nodriver 的活躍 fork，支援 Chrome 145+）
 - **智慧選擇**：支援 AND/OR 邏輯關鍵字篩選
 - **OCR 驗證碼**：自動辨識與填寫驗證碼
@@ -53,7 +53,7 @@ debug.log("[TAG] message")
 
 ## 平台支援狀態
 
-### ZenDriver 完全支援（13 個平台）✅
+### ZenDriver 完全支援（15 個平台）✅
 
 | 平台 | 完成度 | 說明 |
 |------|--------|------|
@@ -66,8 +66,10 @@ debug.log("[TAG] message")
 | **KHAM 寬宏** | 90% | 年代/寬宏系統 |
 | **年代售票** | 100% | 年代/寬宏系統 |
 | **UDN 售票** | 90% | 年代/寬宏系統 |
-| **TicketMaster** | 89% | ZenDriver 專用 |
+| **Ticketmaster SG** | 89% | 新加坡，與拓元共用 `tixcraft.py` |
 | **HK Ticketing** | 90% | 香港平台 |
+| **澳門銀河** | — | 與 HK Ticketing 共用 `hkticketing.py`，完成度未單獨評估 |
+| **Ticketek** | — | 澳洲，與 HK Ticketing 共用 `hkticketing.py`，完成度未單獨評估 |
 | **FamiTicket** | 80% | 全家網票務 |
 | **FunOne** | 92% | 台灣平台 |
 
@@ -80,25 +82,18 @@ debug.log("[TAG] message")
 ### 未實作（1 個平台）❌
 | 平台 | 完成度 | 說明 |
 |------|--------|------|
-| **Urbtix** | 0% | 唯一未有 ZenDriver 實作 |
+| **Urbtix** | 0% | 設定介面的首頁選單選得到，但主迴圈沒有對應的處理，選了不會動作 |
 
 ---
 
-## WebDriver 策略層級
+## 瀏覽器驅動
 
 **遵循憲法第 I 條 ZenDriver First 原則**
 
-### 優先順序 1：ZenDriver（推薦）
-- **特色**：最強反偵測，進階規避能力
-- **適用**：所有票務網站（推薦預設選擇）
-- **要求**：Python 3.10–3.11（建議 3.11.9），async/await
-- **維護狀態**：✅ 積極開發，接受新功能與 Bug 修復
-- **備注**：zendriver 是 nodriver 的活躍 fork，設定值 `webdriver_type: "nodriver"` 保持不變
+搶票程式固定使用 ZenDriver（nodriver 的活躍 fork）驅動 Chrome，沒有其他模式可以選擇。
 
-### 優先順序 2：Chrome（維護模式）
-- **特色**：傳統同步架構，API 穩定
-- **適用**：尚未移植至 ZenDriver 的平台（如 Urbtix）
-- **維護狀態**：⚠️ 僅嚴重錯誤修復，不接受新功能
+- **要求**：Python 3.10–3.11（建議 3.11.9），async/await
+- **備注**：`settings.json` 裡的 `webdriver_type` 是舊版留下的欄位，目前程式不會讀取
 
 ---
 
@@ -162,7 +157,7 @@ tickets_hunter/
 │   └── www/                      # 網頁設定介面
 │       ├── settings.html
 │       └── settings.js
-├── tests/                        # 測試目錄
+├── tests/                        # 測試目錄（維護者另行維護，公開庫不含）
 │   ├── unit/                     # util.py 純函式單元測試
 │   ├── integration/              # 整合測試（含平台選擇器）
 │   ├── platform_logic/           # 平台邏輯測試
