@@ -1033,7 +1033,7 @@ Captcha answer filled successfully: SUNSET
 
 - `util.get_answer_list_from_user_guess_string()` - 讀取使用者預定義答案
 - `util.get_answer_list_from_question_string()` - 從問題推測答案
-- `write_question_to_file()` - 記錄問題至 `src/question.txt`
+- `write_question_to_file()` - 記錄問題至 `MAXBOT_QUESTION.txt`（預設實例在程式根目錄，其他實例在各自的狀態資料夾）
 - `nodriver_kktix_press_next_button()` - 點擊下一步按鈕
 
 ### 測試方式

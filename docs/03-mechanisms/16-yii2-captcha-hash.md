@@ -72,7 +72,7 @@ OCR 辨識 answer
 | `nodriver_get_yii_captcha_hash` | `src/platforms/tixcraft.py` | 從 DOM 讀取 hash1 |
 | 預驗證流程 | `src/platforms/tixcraft.py` | `nodriver_tixcraft_auto_ocr` 內 |
 
-單元測試：`tests/unit/test_util_yii_hash.py`（13 個測試）
+單元測試：`tests/unit/test_util_yii_hash.py`（13 個測試）（測試由維護者另行維護，公開庫不含 `tests/`）
 
 ---
 

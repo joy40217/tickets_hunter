@@ -183,6 +183,8 @@ if input_text_element is None:
 
 ## 10. 測試
 
+測試由維護者另行維護，公開庫不含 `tests/`。
+
 | 檔案 | 涵蓋 |
 |------|------|
 | `tests/integration/test_kktix_qualification.py` | DOM 事實（radio 與 member-code 共存、作用域、ng-disabled 實況）|

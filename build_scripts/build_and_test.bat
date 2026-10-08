@@ -112,7 +112,7 @@ echo [OK] Requirements installed
 echo.
 
 echo [2.2] Installing PyInstaller...
-python -m pip install pyinstaller --quiet
+python -m pip install pyinstaller==6.22.3 --quiet
 if %errorlevel% neq 0 (
     echo [ERROR] Failed to install PyInstaller
     goto :error_exit

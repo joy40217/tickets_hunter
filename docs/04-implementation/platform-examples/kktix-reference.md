@@ -339,7 +339,7 @@ async def kktix_purchase_flow_example():
 
 **使用者行動**：
 1. 準備常見答案關鍵字（地點、樂團名、日期）
-2. 監控問題記錄（`question.txt`）
+2. 監控問題記錄（`MAXBOT_QUESTION.txt`）
 3. 根據失敗問題補充答案庫
 
 ### 2. 價格列表關鍵字
@@ -373,7 +373,7 @@ async def kktix_purchase_flow_example():
 **A**: 檢查並補充答案庫。
 
 **步驟**：
-1. 檢視問題記錄：`question.txt` 或 `MAXBOT_QUESTION.txt`
+1. 檢視問題記錄：`MAXBOT_QUESTION.txt`
 2. 找出常見問題型別（地點/樂團/日期）
 3. 補充到 `user_guess_string`:
 ```json

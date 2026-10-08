@@ -168,7 +168,7 @@ def _is_submit_cooldown(url, submitted_url, submitted_time, now):
     return (now - submitted_time) < CONST_{PLATFORM}_SUBMIT_COOLDOWN
 ```
 
-這樣就能寫 Layer 3 測試（`tests/platform_logic/`），不需要瀏覽器。既有先例：
+這樣就能寫 Layer 3 測試（`tests/platform_logic/`），不需要瀏覽器（測試由維護者另行維護，公開庫不含 `tests/`）。既有先例：
 `tixcraft._should_leave_dialog_to_user` 由 `tests/platform_logic/test_tixcraft_dialog_guard.py`
 測試；FunOne 的兩個述詞由 `test_funone_submit_guard.py` 測試。
 
