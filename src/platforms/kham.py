@@ -645,9 +645,10 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                         is_match = False
 
                         if isinstance(keyword_item_set, str):
-                            # OR logic: single keyword
-                            normalized_keyword = re.sub(r'\s+', ' ', keyword_item_set)
-                            is_match = normalized_keyword in normalized_row_text
+                            # Single keyword: space-separated words are ANDed ("週六 19:30"
+                            # needs both words), as the settings help and guide describe.
+                            keyword_parts = re.sub(r'\s+', ' ', keyword_item_set).strip().split(' ')
+                            is_match = all(kw in normalized_row_text for kw in keyword_parts)
                         elif isinstance(keyword_item_set, list):
                             # AND logic: all keywords must match
                             normalized_keywords = [re.sub(r'\s+', ' ', kw) for kw in keyword_item_set]
