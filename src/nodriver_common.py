@@ -172,8 +172,8 @@ def get_config_dict(args):
                 config_dict = json.load(json_data)
                 config_dict = settings.migrate_config(config_dict)
         except Exception as e:
-            print(f"[ERROR] Failed to load settings: {config_filepath}")
-            print(f"[ERROR] {e}")
+            util.create_process_debug_logger().error(
+                f"Failed to load settings: {config_filepath}: {util.describe_exception(e)}")
             config_dict = None
 
         if config_dict is not None:
@@ -1348,8 +1348,9 @@ def get_extension_config(config_dict, args=None):
     webdriver_dir = os.path.join(app_root, "webdriver")
     chrome_path = chrome_downloader.ensure_chrome_available(download_dir=webdriver_dir)
     if not chrome_path:
-        print("[ERROR] Chrome not found and download failed.")
-        print("[ERROR] Please install Chrome manually or check your internet connection.")
+        util.create_debug_logger(config_dict).error(
+            "Chrome not found and download failed. "
+            "Please install Chrome manually or check your internet connection.")
         raise FileNotFoundError("Could not find or download Chrome browser")
 
     # Normal mode: auto-detect (host=None, port=None) to let NoDriver start the browser

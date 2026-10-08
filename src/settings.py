@@ -41,8 +41,9 @@ from typing import (
 try:
     import ddddocr
 except Exception as exc:
-    print(f"[WARNING] ddddocr module not available: {exc}")
-    print("[WARNING] OCR captcha auto-solve will be disabled.")
+    util.create_debug_logger().warn(
+        f"ddddocr module not available ({util.describe_exception(exc)}); "
+        "OCR captcha auto-solve will be disabled.")
 
 # Get script directory for resource paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -288,7 +289,7 @@ def read_last_url_from_file(profile_name=""):
             with open(last_url_filepath, "r", encoding="utf-8") as text_file:
                 text = text_file.readline().strip()
         except Exception as e:
-            print(f"[ERROR] Failed to read last_url from {last_url_filepath}: {e}")
+            util.create_debug_logger().error(f"Failed to read last_url from {last_url_filepath}: {util.describe_exception(e)}")
     return text
 
 def list_instance_ids():
@@ -384,8 +385,9 @@ def load_json(profile_name=""):
             with open(config_filepath, encoding='utf-8') as json_data:
                 config_dict = json.load(json_data)
         except Exception as e:
-            print(f"[ERROR] Failed to load {config_filepath}: {e}")
-            print("[ERROR] Settings file may be corrupted. Using default settings.")
+            util.create_debug_logger().error(
+                f"Failed to load {config_filepath}: {util.describe_exception(e)}. "
+                "Settings file may be corrupted. Using default settings.")
             config_dict = get_default_config()
     else:
         config_dict = get_default_config()
@@ -415,7 +417,7 @@ def maxbot_idle(profile_name=""):
         with open(idle_filepath, "w") as text_file:
             text_file.write("")
     except Exception as e:
-        print(f"[ERROR] Failed to create idle file: {e}")
+        util.create_debug_logger().error(f"Failed to create idle file: {util.describe_exception(e)}")
 
 def maxbot_resume(profile_name=""):
     idle_filepath = get_instance_state_filepath(profile_name, CONST_MAXBOT_INT28_FILE)
@@ -431,7 +433,7 @@ def maxbot_stop(profile_name=""):
         with open(stop_filepath, "w") as text_file:
             text_file.write("")
     except Exception as e:
-        print(f"[ERROR] Failed to create stop file: {e}")
+        util.create_debug_logger().error(f"Failed to create stop file: {util.describe_exception(e)}")
 
 def launch_maxbot(profile_name="", instance_override=""):
     global launch_counter
@@ -525,7 +527,7 @@ def clean_tmp_file():
             try:
                 os.remove(os.path.join(Root_Dir, item))
             except Exception as e:
-                print(f"[WARNING] Failed to remove {item}: {e}")
+                util.create_debug_logger().warn(f"Failed to remove {item}: {util.describe_exception(e)}")
 
     # Remove orphan instance state dirs whose profile json no longer exists.
     # Note: instances launched with a custom --instance name (no matching
@@ -541,7 +543,7 @@ def clean_tmp_file():
                     shutil.rmtree(item_path)
                     print(f"[CLEANUP] Removed orphan instance dir: {item}")
                 except Exception as e:
-                    print(f"[WARNING] Failed to remove orphan instance dir {item}: {e}")
+                    util.create_debug_logger().warn(f"Failed to remove orphan instance dir {item}: {util.describe_exception(e)}")
 
 class NoCacheStaticFileHandler(StaticFileHandler):
     """Custom StaticFileHandler that prevents stale settings UI assets."""
@@ -1123,7 +1125,7 @@ async def main_server():
 
     # Validate port range
     if not isinstance(server_port, int) or server_port < 1024 or server_port > 65535:
-        print(f"[WARNING] Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
+        util.create_debug_logger().warn(f"Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
         server_port = CONST_SERVER_PORT
 
     # Loopback only: /load returns the whole settings.json, credentials included.
