@@ -3970,10 +3970,12 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                             debug.exception("[IBON] page reload failed:")
 
     if 'ibon.com.tw/error.html?' in url.lower():
+        # tab.back() is a coroutine; without await it never ran.
         try:
-            tab.back()
-        except Exception as exc:
-            pass
+            util.create_debug_logger(config_dict).log("[IBON] Error page, going back")
+            await tab.back()
+        except Exception:
+            util.create_debug_logger(config_dict).exception("[IBON] going back from the error page failed:")
 
     is_enter_verify_mode = False
     if not is_match_target_feature:
@@ -4719,15 +4721,25 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     else:
                         is_sold_out = await nodriver_ibon_check_sold_out(tab, config_dict)
                         if is_sold_out:
-                            debug.log("[IBON] is_sold_out, go back and refresh.")
                             # plan-A
                             #is_button_clicked = press_button(tab, By.CSS_SELECTOR, 'a.btn.btn-primary')
-                            # plan-B, easy and better than plan-A
+                            # plan-B, easy and better than plan-A.
+                            # back() and reload() are coroutines; without await neither
+                            # ran. The reload waits auto_reload_page_interval like the
+                            # other polling reloads (0 = no automatic reload) so going
+                            # back cannot turn into a reload every 50 ms.
+                            auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                            debug.log("[IBON] Sold out, going back"
+                                      + (f" and reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else " (auto reload is off)"))
                             try:
-                                tab.back()
-                                tab.reload()
-                            except Exception as exc:
-                                pass
+                                await tab.back()
+                                if auto_reload_interval > 0:
+                                    if await wait_before_reload(auto_reload_interval, config_dict):
+                                        debug.log("[IBON] Reload cancelled: pause or stop requested")
+                                    else:
+                                        await tab.reload()
+                            except Exception:
+                                debug.exception("[IBON] going back after sold out failed:")
 
     if not is_match_target_feature:
         #https://orders.ibon.com.tw/application/UTK02/UTK0206_.aspx
