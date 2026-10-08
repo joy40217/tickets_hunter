@@ -1992,6 +1992,7 @@ def _tixcraft_area_counts(stats):
 
 
 async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
+    """Select and click an area on the TixCraft area page. Returns True when an area was clicked."""
     # 函數開始時檢查暫停
     if await check_and_handle_pause(config_dict):
         return False
@@ -2013,11 +2014,11 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         el = await tab.query_selector('.zone')
     except:
         debug.exception("[AREA SELECT] query for the .zone block failed:")
-        return
+        return False
 
     if not el:
         debug.log("[AREA SELECT] No area list (.zone) on the page yet")
-        return
+        return False
 
     # Batch pre-fetch: one JS call to get all area text and font data
     area_list_cache = None
@@ -2038,6 +2039,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         area_text_cache = None
 
     is_need_refresh = False
+    is_area_clicked = False
     matched_blocks = None
     scan_stats = {}       # filled by nodriver_get_tixcraft_target_area, for the one-line summary
     selection_note = ""   # how the selected area was chosen
@@ -2110,6 +2112,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
 
         try:
             await target_area.click()
+            is_area_clicked = True
         except:
             debug.exception("[AREA SELECT] click on the area failed, trying a script click:")
             try:
@@ -2117,6 +2120,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
                 # evaluate on Tab only and Element.__getattr__ returns None for
                 # unknown names, so .evaluate(...) is a TypeError.
                 await target_area.apply('(el) => el.click()')
+                is_area_clicked = True
             except:
                 debug.exception("[AREA SELECT] script click on the area failed too:")
 
@@ -2138,13 +2142,15 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         # The wait ends early on pause or stop, which the main loop then handles.
         if interval > 0 and await wait_before_reload(interval, config_dict):
             debug.log("[AREA SELECT] Reload cancelled: pause or stop requested")
-            return
+            return is_area_clicked
 
         debug.log("[AREA SELECT] Reloading the page")
         try:
             await tab.reload()
         except Exception:
             debug.exception("[AREA SELECT] page reload failed:")
+
+    return is_area_clicked
 
 async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                                             area_list_cache=None, area_text_cache=None, stats=None):
@@ -2619,6 +2625,7 @@ async def nodriver_tixcraft_ticket_main_agree(tab, config_dict):
         debug.log("Warning: Failed to check agreement checkbox")
 
 async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, domain_name):
+    """Handle the TixCraft ticket page. Returns True when the ticket number is set."""
     # 函數開始時檢查暫停
     if await check_and_handle_pause(config_dict):
         return False
@@ -2633,7 +2640,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
     # Skip this iteration while a captcha submit is in flight (awaiting navigation).
     if _state.get("captcha_submit_until", 0) > time.time():
         debug.log("[TIXCRAFT OCR] Submit in progress, waiting for navigation")
-        return
+        return True
 
     if ticket_state_key in _state and _state[ticket_state_key]:
         debug.log(f"Ticket number already set ({ticket_number}), skipping")
@@ -2650,7 +2657,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
         is_force_submit = config_dict["ocr_captcha"]["force_submit"]
         if is_force_submit or _state.get("ocr_completed_url", "") != current_url:
             await nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Browser, domain_name)
-        return
+        return True
 
     # Always check agreement checkbox in NoDriver mode
     await nodriver_tixcraft_ticket_main_agree(tab, config_dict)
@@ -2685,10 +2692,12 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
             interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
             if interval > 0 and await wait_before_reload(interval, config_dict):
                 debug.log("[TICKET SELECT] Reload cancelled: pause or stop requested")
-                return
+                return False
             await tab.reload()
         except Exception as reload_exc:
             debug.log(f"[TICKET SELECT] Reload failed: {reload_exc}")
+
+    return is_ticket_number_assigned
 
 async def nodriver_tixcraft_keyin_captcha_code(tab, answer="", auto_submit=False, config_dict=None):
     """輸入驗證碼到表單"""
