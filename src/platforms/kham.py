@@ -545,8 +545,6 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
     # Feature 003: Safe access for conditional fallback switch
     date_auto_fallback = config_dict.get('date_auto_fallback', False)
 
-    debug.log("date_keyword:", date_keyword)
-    debug.log("auto_reload_coming_soon_page_enable:", auto_reload_coming_soon_page_enable)
 
     # Get all date rows using query_selector_all (similar to TixCraft)
     selector = "table.eventTABLE > tbody > tr"
@@ -689,15 +687,18 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                 return False  # Return False to trigger reload logic in caller
 
     # Handle case when formated_area_list is empty or None (all options excluded)
-    if formated_area_list is None or len(formated_area_list) == 0:
+    # An empty list used to return here, so the auto reload at the end of this
+    # function, which is written for exactly this case, could never run.
+    is_date_list_empty = formated_area_list is None or len(formated_area_list) == 0
+    if is_date_list_empty:
         debug.log("[KHAM DATE SELECT] No date selected: no date row can be bought (sold out, excluded, or none on the page)")
-        return False
-
-    # Get target date using mode
-    target_row = util.get_target_item_from_matched_list(matched_blocks, auto_select_mode)
+        target_row = None
+    else:
+        # Get target date using mode
+        target_row = util.get_target_item_from_matched_list(matched_blocks, auto_select_mode)
 
     # A keyword match was already reported with its date.
-    if debug.enabled:
+    if debug.enabled and not is_date_list_empty:
         if target_row and matched_blocks is formated_area_list:
             how = "no date keyword" if not date_keyword else "no keyword matched, date_auto_fallback=true"
             try:
