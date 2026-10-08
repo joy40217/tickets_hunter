@@ -180,8 +180,6 @@ auto_reload_page(driver, config_dict, state_dict) -> bool
 │   └── detect_error_page(driver) -> bool
 ├── calculate_reload_interval(config_dict, state_dict) -> float
 │   └── 根據設定計算下次重載間隔
-├── check_overheat_status(state_dict, threshold: int) -> bool
-│   └── 檢查是否達到過熱閾值
 ├── reload_with_backoff(driver, state_dict) -> bool
 │   ├── 執行頁面重載
 │   └── 更新狀態字典（重載次數、時間戳等）
@@ -191,8 +189,7 @@ auto_reload_page(driver, config_dict, state_dict) -> bool
 
 **回退策略**：
 1. **優先**：按 `auto_reload_page_interval` 定期重載
-2. **回退 1**：達到 `overheat_count` 時啟動冷卻時間
-3. **回退 2**：若 `auto_reload_coming_soon_page=false`，不重載即將開賣頁面
+2. **回退**：若 `auto_reload_coming_soon_page=false`，不重載即將開賣頁面
 
 **函式命名規範**：
 - 通用功能：`auto_reload_page()`
