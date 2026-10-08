@@ -990,9 +990,10 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
             # Keyword specified but no match → might need to wait for availability
             debug.log("[TICKETMASTER AREA] No areas matched keyword, reloading page...")
             try:
-                if config_dict.get("advanced", {}).get("auto_reload_page_interval", 0) > 0:
-                    await tab.sleep(config_dict["advanced"]["auto_reload_page_interval"])
-                await tab.reload()
+                interval = config_dict.get("advanced", {}).get("auto_reload_page_interval", 0)
+                # wait_before_reload ends early on pause or stop; skip the reload then.
+                if not (interval > 0 and await wait_before_reload(interval, config_dict)):
+                    await tab.reload()
             except:
                 debug.exception("[TICKETMASTER AREA] auto reload failed:")
         elif not area_keyword:
@@ -3302,7 +3303,9 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
             if await check_and_handle_pause(config_dict):
                 return True
             chunk = min(10, wait_seconds - waited)
-            await asyncio.sleep(chunk)
+            # Checks pause and stop every 0.5 s instead of once per 10 s chunk.
+            if await wait_before_reload(chunk, config_dict):
+                return True
             waited += chunk
             remaining = wait_seconds - waited
             if remaining > 0 and waited % 60 == 0:
@@ -3530,7 +3533,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
                 if _state["area_retry_count"] >= (60 * 15):
                     # Cool-down
                     _state["area_retry_count"] = 0
-                    await asyncio.sleep(5)
+                    await wait_before_reload(5, config_dict)  # ends early on pause or stop
             else:
                 # T013+T017: Ticketmaster area + ticket number (phase-based state machine)
                 # Ticketmaster uses AJAX on same URL: area selection -> ticketPriceList loads -> set ticket number
