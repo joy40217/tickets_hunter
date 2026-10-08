@@ -141,19 +141,21 @@ if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and 
    formated_area_list is not None and len(formated_area_list) > 0:
     if date_auto_fallback:
         # T018: Fallback enabled - use auto_select_mode
-        debug.log(f"[DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-        debug.log(f"[DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
+        debug.log(f"[DATE FALLBACK] None of the {len(formated_area_list)} available dates matched {date_keyword}, date_auto_fallback=true: choosing by date_select_order='{auto_select_mode}'")
         matched_blocks = formated_area_list  # 使用所有可用選項
     else:
-        # T019: Fallback disabled - strict mode (no selection, but still reload)
-        debug.log(f"[DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-        debug.log(f"[DATE SELECT] No date selected, will reload page and retry")
-        # Don't return - let reload logic execute below
+        # T019: Fallback disabled - strict mode (no selection, but still reload).
+        # Don't return - let reload logic execute below; the reason is
+        # logged there, together with the reload.
+        pass
 
 # T020: Handle case when formated_area_list is empty or None (all options excluded)
 if formated_area_list is None or len(formated_area_list) == 0:
-    debug.log(f"[DATE FALLBACK] No available options after exclusion")
-    debug.log(f"[DATE SELECT] Will reload page and retry")
+    # Don't return - let reload logic execute at function end, which logs why.
+    ...
+
+# 函式結尾：沒有開啟任何日期時，用一行說明原因與接下來的動作，例如
+# [DATE SELECT] No date selected: none of the 3 dates is available (sold out, excluded by keyword_exclude, or no buy button); reloading in 35s
 ```
 
 **設計決策**：

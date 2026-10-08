@@ -296,8 +296,8 @@ type .temp\test_output.txt | findstr /C:"AND logic" /C:"All AND keywords matched
 **預期輸出範例**：
 ```
 [DATE KEYWORD] Total dates matched: 3
-[DATE SELECT] Auto-select mode: from top to bottom
-[DATE SELECT] Successfully clicked via button[data-href]
+[DATE SELECT] Selected date #1 of 3: 2026/12/25 (四) 19:00 ... (date_select_order: from top to bottom)
+[DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
 ```
 
 #### 2. 區域選擇邏輯驗證
@@ -389,12 +389,11 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
    ```
 3. 驗證選擇策略：
    ```
-   [DATE SELECT] Auto-select mode: from top to bottom
-   [DATE SELECT] Selected target: #1/3
+   [DATE SELECT] Selected date #1 of 3: 2026/12/25 (四) 19:00 ... (date_select_order: from top to bottom)
    ```
 4. 確認點擊成功：
    ```
-   [DATE SELECT] Successfully clicked via button[data-href]
+   [DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
    ```
 
 **成功標準**：
@@ -462,7 +461,7 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 1. 如果關鍵字比對失敗（`Total dates matched: 0`）
 2. 檢查是否執行自動選擇模式：
    ```
-   [DATE SELECT] Auto-select mode: from top to bottom
+   [DATE FALLBACK] None of the 5 available dates matched "12/25", date_auto_fallback=true: choosing by date_select_order='from top to bottom'
    ```
 
 **成功標準**：
@@ -477,12 +476,8 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 
 **預期記錄**：
 ```
-[DATE KEYWORD] Raw input: '12/25'
-[DATE KEYWORD] Checking 5 available dates...
-[DATE KEYWORD]   Matched keyword: '12/25'
-[DATE KEYWORD] Total dates matched: 1
-[DATE SELECT] Selected target: #1/1
-[DATE SELECT] Successfully clicked via button[data-href]
+[DATE SELECT] Selected date: 2026/12/25 (四) 19:00 ... (keyword #1 '12/25' matched)
+[DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
 ```
 
 #### 情境 2：測試 AND 邏輯
@@ -506,11 +501,16 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 ```
 [DATE KEYWORD] Total dates matched: 0
 [DATE KEYWORD]   No dates matched any keywords
-[DATE SELECT] Auto-select mode: from top to bottom
-[DATE SELECT] Target selected from 0 matched dates
+[DATE FALLBACK] None of the 5 available dates matched "12/25", date_auto_fallback=true: choosing by date_select_order='from top to bottom'
+[DATE SELECT] Selected date #1 of 5: 2026/12/20 (六) 19:00 ... (date_select_order: from top to bottom)
 ```
 
-**注意**：即使 `matched_blocks` 為空，程式應該回退到選擇所有可用日期
+`date_auto_fallback` 關閉時則不會選擇，改為一行：
+```
+[DATE SELECT] No date selected: none of the 5 available dates matched "12/25" and date_auto_fallback is off; reloading in 5s
+```
+
+**注意**：只有 `date_auto_fallback` 開啟時，`matched_blocks` 為空才會回退到選擇所有可用日期
 
 #### 情境 4：測試區域座位數驗證
 
@@ -663,7 +663,7 @@ echo === DATE SELECTION LOGIC ===
 type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"Total dates matched"
 echo.
 echo === DATE CLICK RESULT ===
-type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Successfully clicked"
+type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Opened the date" /C:"Clicked the date"
 echo.
 echo [TEST] Full output saved to .temp\test_output.txt
 pause
@@ -773,7 +773,7 @@ goto loop
    type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"Total dates matched"
 
    # 查看日期選擇執行
-   type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Successfully clicked"
+   type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Opened the date" /C:"Clicked the date"
    ```
 
    **區域選擇測試**：

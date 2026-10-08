@@ -1674,6 +1674,23 @@ async def nodriver_tixcraft_input_check_code(tab, config_dict, fail_list, questi
 
     return fail_list
 
+def _tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword=""):
+    """Why nodriver_tixcraft_date_auto_select ended without opening a date, in one phrase."""
+    if not area_list:
+        return "no date rows on the page"
+    if is_coming_soon:
+        return "sale has not started (countdown on the page)"
+    if not formated_area_list:
+        return (f"none of the {len(area_list)} dates is available "
+                "(sold out, excluded by keyword_exclude, or no buy button)")
+    if not matched_blocks:
+        return (f"none of the {len(formated_area_list)} available dates matched {date_keyword} "
+                "and date_auto_fallback is off")
+    if target_area:
+        return "the selected date could not be clicked"
+    return "no date chosen"
+
+
 async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name):
     debug = util.create_debug_logger(config_dict)
 
@@ -1796,8 +1813,8 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         # T004-T008: NEW LOGIC - Early return pattern (Feature 003)
         # Keyword priority matching: first match wins and stops immediately
         if not date_keyword:
+            # Reported with the selected date below, or with the reason when none is left.
             matched_blocks = formated_area_list
-            debug.log(f"[DATE KEYWORD] No keyword specified, using all {len(formated_area_list)} dates")
         else:
             # NEW: Early return pattern - iterate keywords in order
             matched_blocks = []
@@ -1809,15 +1826,10 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 import re
                 keyword_array = json.loads("[" + date_keyword + "]")
 
-                # T005: Start checking keywords log
-                debug.log(f"[DATE KEYWORD] Start checking keywords in order: {keyword_array}")
-                debug.log(f"[DATE KEYWORD] Total keyword groups: {len(keyword_array)}")
-                debug.log(f"[DATE KEYWORD] Checking against {len(formated_area_list_text)} available dates...")
+                # T005: the keywords are named in the line that reports the outcome.
 
                 # NEW: Iterate keywords in priority order (early return)
                 for keyword_index, keyword_item_set in enumerate(keyword_array):
-                    debug.log(f"[DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item_set}")
-
                     # Check all rows for this keyword
                     for i, row_text in enumerate(formated_area_list_text):
                         normalized_row_text = re.sub(r'\s+', ' ', row_text)
@@ -1838,17 +1850,15 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                             matched_blocks = [formated_area_list[i]]
                             target_row_found = True
                             keyword_matched_index = keyword_index
-                            debug.log(f"[DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item_set}'")
-                            debug.log(f"[DATE SELECT] Selected date: {row_text[:80]} (keyword match)")
+                            debug.log(f"[DATE SELECT] Selected date: {row_text[:80]} (keyword #{keyword_index + 1} '{keyword_item_set}' matched)")
                             break
 
                     if target_row_found:
                         # EARLY RETURN: Stop checking further keywords
                         break
 
-                # T007: All keywords failed log
-                if not target_row_found:
-                    debug.log(f"[DATE KEYWORD] All keywords failed to match")
+                # T007: "no keyword matched" is reported by the fallback line or,
+                # with fallback off, by the reason logged before the reload.
 
             except Exception as e:
                 debug.log(f"[DATE KEYWORD] Parsing error: {e}")
@@ -1859,21 +1869,17 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
     if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and formated_area_list is not None and len(formated_area_list) > 0:
         if date_auto_fallback:
             # T018: Fallback enabled - use auto_select_mode
-            debug.log(f"[DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
+            debug.log(f"[DATE FALLBACK] None of the {len(formated_area_list)} available dates matched {date_keyword}, date_auto_fallback=true: choosing by date_select_order='{auto_select_mode}'")
             matched_blocks = formated_area_list
         else:
-            # T019: Fallback disabled - strict mode (no selection, but still reload)
-            debug.log(f"[DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[DATE SELECT] No date selected, will reload page and retry")
-            # Don't return - let reload logic execute below
-            # matched_blocks remains None (no selection will be made)
+            # T019: Fallback disabled - strict mode (no selection, but still reload).
+            # Don't return - let reload logic execute below; the reason is
+            # logged there, together with the reload.
+            pass
 
     # T020: Handle case when formated_area_list is empty or None (all options excluded or sold out)
     if formated_area_list is None or len(formated_area_list) == 0:
-        debug.log(f"[DATE FALLBACK] No available options after exclusion")
-        debug.log(f"[DATE SELECT] Will reload page and retry")
-        # Don't return - let reload logic execute at function end
+        # Don't return - let reload logic execute at function end, which logs why.
         is_date_clicked = False
         target_area = None  # Skip selection when no options available
     elif matched_blocks is None or len(matched_blocks) == 0:
@@ -1883,18 +1889,16 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
     else:
         target_area = util.get_target_item_from_matched_list(matched_blocks, auto_select_mode)
 
-    if debug.enabled:
-        if target_area and matched_blocks:
-            # Find which index was selected
-            try:
-                target_index = matched_blocks.index(target_area) if target_area in matched_blocks else -1
-                debug.log(f"[DATE SELECT] Auto-select mode: {auto_select_mode}")
-                debug.log(f"[DATE SELECT] Selected target: #{target_index + 1}/{len(matched_blocks)}")
-            except:
-                debug.log(f"[DATE SELECT] Auto-select mode: {auto_select_mode}")
-                debug.log(f"[DATE SELECT] Target selected from {len(matched_blocks)} matched dates")
-        elif not matched_blocks or len(matched_blocks) == 0:
-            debug.log(f"[DATE SELECT] No target selected (matched_blocks is empty)")
+    # A keyword match was already reported with its date; here only a choice
+    # among all available dates (no keyword, or fallback) needs saying.
+    if debug.enabled and target_area and matched_blocks and matched_blocks is formated_area_list:
+        no_keyword_note = "" if date_keyword else ", no date keyword"
+        try:
+            target_index = matched_blocks.index(target_area)
+            debug.log(f"[DATE SELECT] Selected date #{target_index + 1} of {len(matched_blocks)}: "
+                      f"{formated_area_list_text[target_index][:80]} (date_select_order: {auto_select_mode}{no_keyword_note})")
+        except:
+            debug.log(f"[DATE SELECT] Selected a date from {len(matched_blocks)} candidates (date_select_order: {auto_select_mode}{no_keyword_note})")
 
     is_date_clicked = False
 
@@ -1905,8 +1909,6 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         # IMPORTANT: Search within target_area, not the whole page
         click_method_used = None
         try:
-            debug.log("[DATE SELECT] Trying button[data-href] method within target_area...")
-
             # Method 1: button[data-href] within target_area (tixcraft/indievox specific)
             # 使用 NoDriver Element API 取得 data-href
             button_with_href = await target_area.query_selector('button[data-href]')
@@ -1917,73 +1919,57 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 button_attrs = button_with_href.attrs or {}
                 data_href = button_attrs.get('data-href')
 
-                if debug.enabled:
-                    if data_href:
-                        debug.log(f"[DATE SELECT] button[data-href] found in target_area: {data_href}")
-                    else:
-                        debug.log("[DATE SELECT] button[data-href] found but no href value")
+                if not data_href:
+                    debug.log("[DATE SELECT] button[data-href] found but no href value")
 
                 if data_href:
-                    debug.log("[DATE SELECT] Navigating via button[data-href]...")
                     await tab.get(data_href)
                     is_date_clicked = True
                     click_method_used = "button[data-href]"
-                    debug.log("[DATE SELECT] Successfully navigated via button[data-href]")
+                    debug.log(f"[DATE SELECT] Opened the date via button[data-href]: {data_href}")
             else:
-                debug.log("[DATE SELECT] No button[data-href] in target_area, will try fallback methods")
+                debug.log("[DATE SELECT] No button[data-href] in the date row, trying a link or button")
         except Exception as e:
             debug.log(f"[DATE SELECT] button[data-href] method failed: {e}")
 
         # Method 2: regular link or button click
         if not is_date_clicked:
             try:
-                debug.log("[DATE SELECT] Trying link <a[href]> method within target_area...")
-
                 # Try link first (ticketmaster, etc)
                 link = await target_area.query_selector('a[href]')
                 if link:
-                    debug.log("[DATE SELECT] Link found in target_area, clicking...")
                     await link.click()
                     is_date_clicked = True
                     click_method_used = "link <a[href]>"
-                    debug.log("[DATE SELECT] Successfully clicked via link")
+                    debug.log("[DATE SELECT] Clicked the date via its link")
                 else:
-                    debug.log("[DATE SELECT] No link found, trying regular button within target_area...")
-
                     # Try regular button
                     button = await target_area.query_selector('button')
                     if button:
-                        debug.log("[DATE SELECT] Regular button found in target_area, clicking...")
                         await button.click()
                         is_date_clicked = True
                         click_method_used = "regular button"
-                        debug.log("[DATE SELECT] Successfully clicked via regular button")
+                        debug.log("[DATE SELECT] Clicked the date via its button")
                     else:
-                        debug.log("[DATE SELECT] No clickable element found in target_area")
+                        debug.log("[DATE SELECT] No link or button in the date row")
             except Exception as e:
                 debug.log(f"[DATE SELECT] Click error: {e}")
 
-        # Final summary
-        if debug.enabled:
-            if is_date_clicked and click_method_used:
-                debug.log(f"[DATE SELECT] ========================================")
-                debug.log(f"[DATE SELECT] Date selection completed successfully")
-                debug.log(f"[DATE SELECT] Method used: {click_method_used}")
-                debug.log(f"[DATE SELECT] ========================================")
-            elif not is_date_clicked:
-                debug.log(f"[DATE SELECT] ========================================")
-                debug.log("[DATE SELECT] All click methods failed")
-                debug.log(f"[DATE SELECT] ========================================")
-
-    # Auto refresh if no date was selected (for strict mode or sold out scenarios)
-    if not is_date_clicked and _is_page_reload_enabled(config_dict, debug, "DATE SELECT"):
+    # Auto refresh if no date was selected (for strict mode or sold out scenarios).
+    # One line says why nothing was opened and what happens next.
+    is_reload_enabled = not is_date_clicked and _is_page_reload_enabled(config_dict, debug, "DATE SELECT")
+    if not is_date_clicked:
+        reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+        debug.log(f"[DATE SELECT] No date selected: "
+                  f"{_tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword)}; "
+                  + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
+    if is_reload_enabled:
         # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket)
         interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
         if interval > 0:
-            debug.log(f"[DATE SELECT] Waiting {interval}s before reload...")
             await asyncio.sleep(interval)
 
-        debug.log(f"[DATE SELECT] No date selected, reloading page...")
+        debug.log("[DATE SELECT] Reloading the page")
         try:
             await tab.reload()
         except Exception:

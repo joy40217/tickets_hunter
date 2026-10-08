@@ -44,19 +44,25 @@ except Exception:
 **函式**：`nodriver_tixcraft_date_auto_select()`
 
 ```python
-# Auto refresh if no date was selected (for strict mode or sold out scenarios)
+# Auto refresh if no date was selected (for strict mode or sold out scenarios).
+# One line says why nothing was opened and what happens next.
+is_reload_enabled = not is_date_clicked and _is_page_reload_enabled(config_dict, debug, "DATE SELECT")
 if not is_date_clicked:
+    reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+    debug.log(f"[DATE SELECT] No date selected: "
+              f"{_tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword)}; "
+              + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
+if is_reload_enabled:
     # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket)
     interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
     if interval > 0:
-        debug.log(f"[DATE SELECT] Waiting {interval}s before reload...")
         await asyncio.sleep(interval)
 
-    debug.log(f"[DATE SELECT] No date selected, reloading page...")
+    debug.log("[DATE SELECT] Reloading the page")
     try:
         await tab.reload()
     except Exception:
-        pass
+        debug.exception("[DATE SELECT] page reload failed:")
 ```
 
 #### Stage 5: 區域選擇
