@@ -475,7 +475,8 @@ def launch_maxbot(profile_name="", instance_override=""):
 
     # instance_override (dup-RUN) becomes --instance so a second instance of the
     # same profile gets its own state dir; main() prefers --instance over stem.
-    threading.Thread(target=util.launch_maxbot, args=(script_name,input_filepath,"","","",window_size,), kwargs={"instance": instance_override}).start()
+    threading.Thread(target=util.launch_maxbot, args=(script_name, input_filepath),
+                     kwargs={"window_size": window_size, "instance": instance_override}).start()
 
 def change_maxbot_status_by_keyword():
     # Per-instance schedule: every profile (incl. default) pauses/resumes its

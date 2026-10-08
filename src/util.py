@@ -2487,7 +2487,10 @@ def kktix_get_event_code(url):
     #print('event_code:',event_code)
     return event_code
 
-def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", kktix_account = "", kktix_password="", window_size="", headless="", instance=""):
+def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", window_size="", headless="", instance=""):
+    # Account names and passwords are never passed here: the child reads them
+    # from its settings file, and a command line is visible to every process
+    # on the machine (Task Manager, ps).
     cmd_argument = []
     if len(filename) > 0:
         cmd_argument.append('--input=' + filename)
@@ -2496,10 +2499,6 @@ def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", kkt
         cmd_argument.append('--instance=' + instance)
     if len(homepage) > 0:
         cmd_argument.append('--homepage=' + homepage)
-    if len(kktix_account) > 0:
-        cmd_argument.append('--kktix_account=' + kktix_account)
-    if len(kktix_password) > 0:
-        cmd_argument.append('--kktix_password=' + kktix_password)
     if len(window_size) > 0:
         cmd_argument.append('--window_size=' + window_size)
     if len(headless) > 0:
@@ -2536,6 +2535,17 @@ def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", kkt
             msg=str(exc)
             print("exeption:", msg)
             pass
+
+def get_launch_input_path():
+    """The --input settings file this process was started with, or "" for settings.json."""
+    argv = sys.argv[1:]
+    for i, arg in enumerate(argv):
+        if arg.startswith("--input="):
+            return arg.split("=", 1)[1]
+        if arg == "--input" and i + 1 < len(argv):
+            return argv[i + 1]
+    return ""
+
 
 def parse_nodriver_result(result):
     """

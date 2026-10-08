@@ -2616,7 +2616,6 @@ async def nodriver_kktix_main(tab, url, config_dict):
             if config_dict["advanced"]["headless"]:
                 if not _state["is_popup_checkout"]:
                     kktix_account = config_dict["accounts"]["kktix_account"]
-                    kktix_password = config_dict["accounts"]["kktix_password"].strip()
 
                     debug.log(f"[KKTIX] Registration/real-name URL: {url}")
                     if len(kktix_account) > 0:
@@ -2629,7 +2628,15 @@ async def nodriver_kktix_main(tab, url, config_dict):
 
                         script_name = "nodriver_tixcraft"
 
-                        threading.Thread(target=util.launch_maxbot, args=(script_name,"", url, kktix_account, kktix_password,"","false",)).start()
+                        # Open a visible browser for checkout. It signs in with the
+                        # same settings file (passwords are not passed on the
+                        # command line) and runs as its own instance so pausing or
+                        # stopping it does not touch this one. The account and
+                        # password used to be passed as --kktix_account /
+                        # --kktix_password, which the argument parser does not
+                        # accept, so the checkout window exited right away.
+                        checkout_instance = (util.get_instance_id() + "-checkout")[:32]
+                        threading.Thread(target=util.launch_maxbot, args=(script_name, util.get_launch_input_path(), url, "", "false", checkout_instance)).start()
                         #driver.quit()
                         #sys.exit()
 
