@@ -194,6 +194,15 @@ def get_config_dict(args):
             # Update the config_dict based on the arguments
             for arg, path in arg_to_path.items():
                 value = getattr(args, arg)
+                if arg == "headless" and isinstance(value, str) and len(value) > 0:
+                    # --headless=false is a non-empty string, which used to be
+                    # stored as is and read as true.
+                    value = value.strip().lower() in ("1", "true", "yes", "on")
+                    d = config_dict
+                    for key in path[:-1]:
+                        d = d[key]
+                    d[path[-1]] = value
+                    continue
                 if value and len(str(value)) > 0:
                     d = config_dict
                     for key in path[:-1]:
