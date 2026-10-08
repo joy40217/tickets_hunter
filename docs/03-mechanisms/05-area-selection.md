@@ -3,6 +3,8 @@
 **文件說明**：詳細說明搶票系統的區域選擇機制、座位區域比對與自動選擇策略
 **最後更新**：2026-07-02
 
+> **記錄訊息（2026-10-08 起，拓元）**：區域選擇不再逐區、逐關鍵字輸出，改為每次只輸出一行結果，例如 `[AREA SELECT] Selected area: 搖滾A區 (keyword #1 '搖滾 A區' matched; 12 areas: 2 excluded by keyword_exclude)`，沒選到時為 `[AREA SELECT] No area selected: <原因>; reloading in Ns`。下方程式碼節錄中的 `debug.log` 仍是舊版的逐區記錄，用來說明比對邏輯；比對邏輯本身沒有改變。
+
 ---
 
 ## 概述
@@ -535,13 +537,9 @@ if is_need_refresh and matched_blocks is None:
 - **避免誤選**：`"搖滾 特別 加演"` → 只選「搖滾特別加演場」，不選普通「搖滾場」
 - **精確比對**：`"A區 前排"` → 只選「A區前排」，不選「A區後排」
 
-**除錯記錄範例**：
+**除錯記錄範例**（拓元）：
 ```
-[AREA KEYWORD] Checking keyword #1: 搖滾 A區
-[AREA KEYWORD]   Matching AND keywords: ['搖滾', 'A區']
-[AREA KEYWORD]     PASS '搖滾': True
-[AREA KEYWORD]     PASS 'A區': True
-[AREA KEYWORD]   All AND keywords matched
+[AREA SELECT] Selected area: 搖滾A區 $2280 (keyword #1 '搖滾 A區' matched; 12 areas)
 ```
 
 ---

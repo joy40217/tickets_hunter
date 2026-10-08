@@ -826,15 +826,16 @@
 
 **警告**：僅當您需要除錯時使用，輸出大量記錄可能影響效能。
 
-您會看到類似輸出：
+您會看到類似輸出（以拓元為例，每個步驟一行）：
 ```
-[DATE KEYWORD] Trying keyword: "11/16"
-[DATE KEYWORD] Match found! Total: 1
-[DATE SELECT] Selected: 2024/11/16 (六) 19:30
+[DATE SELECT] Selected date: 2024/11/16 (六) 19:30 ... (keyword #1 '11/16' matched)
+[DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
+[AREA SELECT] Selected area: 搖滾A區 $2280 (keyword #1 '搖滾A' matched; 12 areas: 2 excluded by keyword_exclude)
+```
 
-[AREA KEYWORD] Trying keyword: "搖滾A"
-[AREA KEYWORD] Match found! Total: 1
-[AREA SELECT] Selected: 搖滾A區 $2280
+沒有選到時，會用一行說明原因與接下來的動作：
+```
+[AREA SELECT] No area selected: no area matched "搖滾A" (12 areas: 2 excluded by keyword_exclude), area_auto_fallback is off; reloading in 5s
 ```
 
 ---

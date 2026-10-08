@@ -1179,6 +1179,32 @@ async def asyncio_sleep_with_pause_check(seconds, config_dict=None):
     await asyncio.sleep(seconds)
     return False  # not paused
 
+CONST_RELOAD_WAIT_STEP = 0.5
+
+
+async def wait_before_reload(seconds, config_dict=None, step=CONST_RELOAD_WAIT_STEP):
+    """Wait before a polling reload, giving up as soon as pause or stop is requested.
+
+    The other sleep helpers check pause once, before sleeping, so a 30 s
+    reload interval left the pause and stop buttons without effect for up to
+    30 s. This one checks every `step` seconds. Returns True when the wait was
+    cut short; the caller should then skip the reload and return, and the main
+    loop handles the pause or stop on its next pass.
+    """
+    loop = asyncio.get_running_loop()
+    try:
+        deadline = loop.time() + max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        deadline = loop.time()
+    while True:
+        if await check_and_handle_pause(config_dict) or await check_and_handle_quit(config_dict):
+            return True
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            return False
+        await asyncio.sleep(min(step, remaining))
+
+
 async def evaluate_with_pause_check(tab, javascript_code, config_dict=None):
     """execute JavaScript with pause state check"""
     if await check_and_handle_pause(config_dict):

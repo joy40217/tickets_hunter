@@ -53,10 +53,12 @@ if not is_date_clicked:
               f"{_tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword)}; "
               + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
 if is_reload_enabled:
-    # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket)
+    # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket). The
+    # wait ends early on pause or stop, which the main loop then handles.
     interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-    if interval > 0:
-        await asyncio.sleep(interval)
+    if interval > 0 and await wait_before_reload(interval, config_dict):
+        debug.log("[DATE SELECT] Reload cancelled: pause or stop requested")
+        return is_date_clicked
 
     debug.log("[DATE SELECT] Reloading the page")
     try:
@@ -71,19 +73,23 @@ if is_reload_enabled:
 **函式**：`nodriver_tixcraft_area_auto_select()`
 
 ```python
-# Auto refresh if needed (simple wait mode, consistent with TicketPlus/iBon/FamiTicket)
-if is_need_refresh:
+# Auto refresh if needed. The reason and the next step are logged in one
+# line just before this (see the date stage above).
+if is_reload_enabled:
     interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-    if interval > 0:
-        debug.log(f"[AREA SELECT] Waiting {interval}s before reload...")
-        await asyncio.sleep(interval)
+    # The wait ends early on pause or stop, which the main loop then handles.
+    if interval > 0 and await wait_before_reload(interval, config_dict):
+        debug.log("[AREA SELECT] Reload cancelled: pause or stop requested")
+        return
 
-    debug.log(f"[AREA SELECT] Page reloading...")
+    debug.log("[AREA SELECT] Reloading the page")
     try:
         await tab.reload()
     except Exception:
-        pass
+        debug.exception("[AREA SELECT] page reload failed:")
 ```
+
+等待一律用 `nodriver_common.wait_before_reload()`：每 0.5 秒檢查一次暫停與停止，按下暫停或停止後會立刻結束等待並略過這次重新整理。原本的 `sleep_with_pause_check()` 只在開始等待前檢查一次。
 
 ### 新平台實作檢查清單
 

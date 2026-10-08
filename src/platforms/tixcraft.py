@@ -26,6 +26,7 @@ import util
 from nodriver_common import (
     check_and_handle_pause,
     sleep_with_pause_check,
+    wait_before_reload,
     convert_remote_object,
     nodriver_check_checkbox,
     nodriver_check_checkbox_enhanced,
@@ -1964,10 +1965,12 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                   f"{_tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword)}; "
                   + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
     if is_reload_enabled:
-        # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket)
+        # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket). The
+        # wait ends early on pause or stop, which the main loop then handles.
         interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-        if interval > 0:
-            await asyncio.sleep(interval)
+        if interval > 0 and await wait_before_reload(interval, config_dict):
+            debug.log("[DATE SELECT] Reload cancelled: pause or stop requested")
+            return is_date_clicked
 
         debug.log("[DATE SELECT] Reloading the page")
         try:
@@ -1976,6 +1979,17 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
             debug.exception("[DATE SELECT] page reload failed:")
 
     return is_date_clicked
+
+def _tixcraft_area_counts(stats):
+    """'20 areas: 5 excluded by keyword_exclude, 3 with too few seats' from a scan's stats."""
+    parts = []
+    if stats.get("excluded"):
+        parts.append(f"{stats['excluded']} excluded by keyword_exclude")
+    if stats.get("short"):
+        parts.append(f"{stats['short']} with too few seats")
+    total = f"{stats.get('total', 0)} areas"
+    return f"{total}: {', '.join(parts)}" if parts else total
+
 
 async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
     # 函數開始時檢查暫停
@@ -2002,6 +2016,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         return
 
     if not el:
+        debug.log("[AREA SELECT] No area list (.zone) on the page yet")
         return
 
     # Batch pre-fetch: one JS call to get all area text and font data
@@ -2017,8 +2032,6 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         """)
         if area_list_cache and area_text_cache and len(area_list_cache) != len(area_text_cache):
             area_text_cache = None
-        if area_text_cache:
-            debug.log(f"[AREA KEYWORD] Batch pre-fetch: {len(area_text_cache)} areas cached")
     except:
         debug.exception("[AREA SELECT] reading the area list failed:")
         area_list_cache = None
@@ -2026,6 +2039,8 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
 
     is_need_refresh = False
     matched_blocks = None
+    scan_stats = {}       # filled by nodriver_get_tixcraft_target_area, for the one-line summary
+    selection_note = ""   # how the selected area was chosen
 
     if area_keyword:
         # Parse keywords using JSON to avoid splitting keywords containing commas (e.g., "5,600")
@@ -2034,60 +2049,48 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
         area_keyword_array = list(dict.fromkeys(area_keyword_array))
 
-        # T012: Start checking keywords log
-        debug.log(f"[AREA KEYWORD] Start checking keywords in order: {area_keyword_array}")
-        debug.log(f"[AREA KEYWORD] Total keyword groups: {len(area_keyword_array)}")
-
-        # T011: Early return pattern - iterate keywords in priority order
+        # T011: Early return pattern - iterate keywords in priority order.
+        # The outcome is logged once, with the selected area or the reason.
         keyword_matched = False
         for keyword_index, area_keyword_item in enumerate(area_keyword_array):
-            debug.log(f"[AREA KEYWORD] Checking keyword #{keyword_index + 1}: {area_keyword_item}")
-
             is_need_refresh, matched_blocks = await nodriver_get_tixcraft_target_area(
                 el, config_dict, area_keyword_item,
-                area_list_cache=area_list_cache, area_text_cache=area_text_cache)
+                area_list_cache=area_list_cache, area_text_cache=area_text_cache, stats=scan_stats)
 
             if not is_need_refresh:
-                # T013: Keyword matched log
                 keyword_matched = True
-                debug.log(f"[AREA KEYWORD] Keyword #{keyword_index + 1} matched: '{area_keyword_item}'")
+                selection_note = f"keyword #{keyword_index + 1} '{area_keyword_item}' matched"
                 break
-
-        # T014: All keywords failed log
-        if not keyword_matched:
-            debug.log(f"[AREA KEYWORD] All keywords failed to match")
 
         # T022-T024: NEW - Conditional fallback based on area_auto_fallback switch
         is_fallback_selection = False  # Track selection type for logging
         if is_need_refresh and matched_blocks is None:
             if area_auto_fallback:
                 # T022: Fallback enabled - use auto_select_mode without keyword
-                debug.log(f"[AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
-                debug.log(f"[AREA FALLBACK] Selecting available area based on area_select_order='{auto_select_mode}'")
                 is_need_refresh, matched_blocks = await nodriver_get_tixcraft_target_area(
                     el, config_dict, "",
-                    area_list_cache=area_list_cache, area_text_cache=area_text_cache)
+                    area_list_cache=area_list_cache, area_text_cache=area_text_cache, stats=scan_stats)
                 is_fallback_selection = True  # Mark as fallback selection
+                selection_note = (f"no area matched {area_keyword}, area_auto_fallback=true: "
+                                  f"chosen by area_select_order='{auto_select_mode}'")
             else:
                 # T023: Fallback disabled - strict mode (no selection, but still reload)
-                debug.log(f"[AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
-                debug.log(f"[AREA SELECT] No area selected, will reload page and retry")
-                # Don't return - let reload logic execute below
+                # Don't return - let reload logic execute below, which logs why.
                 # matched_blocks remains None (no selection will be made)
                 # is_need_refresh remains True (will trigger reload)
+                pass
     else:
         is_need_refresh, matched_blocks = await nodriver_get_tixcraft_target_area(
             el, config_dict, "",
-            area_list_cache=area_list_cache, area_text_cache=area_text_cache)
+            area_list_cache=area_list_cache, area_text_cache=area_text_cache, stats=scan_stats)
         # No keyword specified, treat as mode-based selection (similar to fallback)
         if not area_keyword:
             is_fallback_selection = True
+            selection_note = f"no area keyword, area_select_order='{auto_select_mode}'"
 
     # T024: Handle case when matched_blocks is empty or None (all options excluded or sold out)
     if matched_blocks is None or len(matched_blocks) == 0:
-        debug.log(f"[AREA FALLBACK] No available options after exclusion")
-        debug.log(f"[AREA SELECT] Will reload page and retry")
-        # Don't return - let reload logic execute below
+        # Don't return - let reload logic execute below, which logs why.
         is_need_refresh = True  # Ensure reload will happen
         target_area = None  # Skip selection when no options available
     else:
@@ -2101,8 +2104,7 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
                 area_html = await target_area.get_html()
                 area_text = util.remove_html_tags(area_html)
                 area_text = area_text[:80] if area_text else "Unknown"
-                selection_type = "fallback" if is_fallback_selection else "keyword match"
-                debug.log(f"[AREA SELECT] Selected area: {area_text} ({selection_type})")
+                debug.log(f"[AREA SELECT] Selected area: {area_text} ({selection_note}; {_tixcraft_area_counts(scan_stats)})")
             except:
                 debug.exception("[AREA SELECT] reading the text of the selected area failed:")
 
@@ -2118,41 +2120,48 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
             except:
                 debug.exception("[AREA SELECT] script click on the area failed too:")
 
-    # Auto refresh if needed (simple wait mode, consistent with TicketPlus/iBon/FamiTicket)
-    if is_need_refresh and _is_page_reload_enabled(config_dict, debug, "AREA SELECT"):
+    # Auto refresh if needed (simple wait mode, consistent with TicketPlus/iBon/FamiTicket).
+    # One line says why nothing was selected and what happens next.
+    is_reload_enabled = is_need_refresh and _is_page_reload_enabled(config_dict, debug, "AREA SELECT")
+    if is_need_refresh:
+        if not scan_stats.get("total"):
+            reason = "no areas on the page"
+        elif area_keyword and not area_auto_fallback:
+            reason = f"no area matched {area_keyword} ({_tixcraft_area_counts(scan_stats)}), area_auto_fallback is off"
+        else:
+            reason = f"no usable area ({_tixcraft_area_counts(scan_stats)})"
+        reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+        debug.log(f"[AREA SELECT] No area selected: {reason}; "
+                  + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
+    if is_reload_enabled:
         interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-        if interval > 0:
-            debug.log(f"[AREA SELECT] Waiting {interval}s before reload...")
-            await asyncio.sleep(interval)
+        # The wait ends early on pause or stop, which the main loop then handles.
+        if interval > 0 and await wait_before_reload(interval, config_dict):
+            debug.log("[AREA SELECT] Reload cancelled: pause or stop requested")
+            return
 
-        debug.log(f"[AREA SELECT] Page reloading...")
+        debug.log("[AREA SELECT] Reloading the page")
         try:
             await tab.reload()
         except Exception:
             debug.exception("[AREA SELECT] page reload failed:")
 
 async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
-                                            area_list_cache=None, area_text_cache=None):
+                                            area_list_cache=None, area_text_cache=None, stats=None):
+    """Scan the area list for usable areas matching area_keyword_item.
+
+    Nothing is logged per area: when `stats` (a dict) is given it receives
+    total / excluded / short (too few seats) / matched counts, and the caller
+    reports the outcome in one line.
+    """
     area_auto_select_mode = config_dict["area_auto_select"]["mode"]
     debug = util.create_debug_logger(config_dict)
     is_need_refresh = False
     matched_blocks = None
-
-    # Display keyword information
-    if debug.enabled:
-        debug.log(f"[AREA KEYWORD] ========================================")
-        if area_keyword_item:
-            keyword_parts = area_keyword_item.split(' ')
-            debug.log(f"[AREA KEYWORD] Raw input: '{area_keyword_item}'")
-            debug.log(f"[AREA KEYWORD] Parsed (AND logic): {keyword_parts}")
-            debug.log(f"[AREA KEYWORD] Total sub-keywords: {len(keyword_parts)}")
-            debug.log(f"[AREA KEYWORD] Auto-select mode: {area_auto_select_mode}")
-        else:
-            debug.log(f"[AREA KEYWORD] No keyword specified, matching all areas")
-            debug.log(f"[AREA KEYWORD] Auto-select mode: {area_auto_select_mode}")
+    counts = stats if stats is not None else {}
+    counts.update(total=0, excluded=0, short=0, matched=0)
 
     if not el:
-        debug.log(f"[AREA KEYWORD] Element is None, cannot select area")
         return True, None
 
     if area_list_cache is not None:
@@ -2165,12 +2174,9 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
             return True, None
 
     if not area_list or len(area_list) == 0:
-        debug.log(f"[AREA KEYWORD] No areas found")
         return True, None
 
-    debug.log(f"[AREA KEYWORD] Found {len(area_list)} area(s) to check")
-    debug.log(f"[AREA KEYWORD] ========================================")
-
+    counts["total"] = len(area_list)
     matched_blocks = []
     area_index = 0
     for row in area_list:
@@ -2187,42 +2193,24 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                 break
 
         if not row_text or util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
-            debug.log(f"[AREA KEYWORD] [{area_index}] Excluded by keyword_exclude")
+            counts["excluded"] += 1
             continue
-
-        debug.log(f"[AREA KEYWORD] [{area_index}/{len(area_list)}] Checking: {row_text[:80]}...")
 
         row_text = util.format_keyword_string(row_text)
 
-        # Check keyword match
+        # Check keyword match (space-separated parts are ANDed)
         if area_keyword_item:
             keyword_parts = area_keyword_item.split(' ')
-
-            debug.log(f"[AREA KEYWORD]   Matching AND keywords: {keyword_parts}")
-
-            # Check each keyword individually for detailed feedback
             match_results = {}
             for kw in keyword_parts:
                 formatted_kw = util.format_keyword_string(kw)
                 kw_match = formatted_kw in row_text
                 match_results[kw] = kw_match
 
-                if debug.enabled:
-                    status = "PASS" if kw_match else "FAIL"
-                    debug.log(f"[AREA KEYWORD]     {status} '{kw}': {kw_match}")
-
             is_match = all(match_results.values())
-
-            if debug.enabled:
-                if is_match:
-                    debug.log(f"[AREA KEYWORD]   All AND keywords matched")
-                else:
-                    debug.log(f"[AREA KEYWORD]   AND logic failed")
 
             if not is_match:
                 continue
-        else:
-            debug.log(f"[AREA KEYWORD]   No keyword filter, accepting this area")
 
         # Check seat availability for multiple tickets
         allow_less_tickets = config_dict.get("tixcraft", {}).get("allow_less_tickets", False)
@@ -2240,8 +2228,6 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                 if font_text:
                     font_text = font_text.strip()
 
-                    debug.log(f"[AREA KEYWORD]   Checking seats: {font_text}")
-
                     # The count is embedded in localized text, never a bare
                     # number: "剩餘 1" (zh) / "1 seat(s) remaining" (en). The old
                     # "@1@".."@9@" substring test therefore never matched and
@@ -2254,20 +2240,16 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                     if seats_match:
                         remaining = int(seats_match.group())
                         if remaining < config_dict["ticket_number"]:
-                            debug.log(f"[AREA KEYWORD]   Insufficient seats (need {config_dict['ticket_number']}, only {remaining} available)")
+                            counts["short"] += 1
                             continue
-                        debug.log(f"[AREA KEYWORD]   Sufficient seats available ({remaining})")
-                    else:
-                        debug.log(f"[AREA KEYWORD]   No seat count in '{font_text}', keeping this area")
             except:
                 debug.exception("[AREA KEYWORD] reading an area row failed:")
 
         matched_blocks.append(row)
-
-        debug.log(f"[AREA KEYWORD]   → Area added to matched list (total: {len(matched_blocks)})")
+        counts["matched"] = len(matched_blocks)
 
         if area_auto_select_mode == util.CONST_FROM_TOP_TO_BOTTOM:
-            debug.log(f"[AREA KEYWORD]   Mode is '{area_auto_select_mode}', stopping at first match")
+            # First match wins in this mode, so the rest are not scanned.
             break
 
     if not matched_blocks:
@@ -2708,8 +2690,9 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
         try:
             # Wait based on auto_reload_page_interval setting
             interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-            if interval > 0:
-                await asyncio.sleep(interval)
+            if interval > 0 and await wait_before_reload(interval, config_dict):
+                debug.log("[TICKET SELECT] Reload cancelled: pause or stop requested")
+                return
             await tab.reload()
         except Exception as reload_exc:
             debug.log(f"[TICKET SELECT] Reload failed: {reload_exc}")
