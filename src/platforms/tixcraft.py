@@ -2378,9 +2378,6 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
 
     form_select_count = len(form_select_list)
 
-    if form_select_count > 0:
-        debug.log(f"[TICKET SELECT] Found {form_select_count} select element(s)")
-
     # Get area keyword configuration
     import json
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
@@ -2389,11 +2386,11 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
 
     # Parse keywords using JSON
     area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
-    if area_keyword_array:
-        debug.log(f"[TICKET SELECT] Area keywords: {area_keyword_array}")
 
-    # 過濾並收集票種資訊（包含票種名稱）
+    # 過濾並收集票種資訊（包含票種名稱）。Skipped types are counted and
+    # reported with the outcome instead of one line each.
     valid_ticket_types = []
+    skipped = {"disabled": 0, "sold out": 0, "excluded by keyword_exclude": 0}
     sold_out_keywords = ["選購一空", "已售完", "Sold out", "No tickets available", "空席なし", "完売した"]
 
     # 使用 NoDriver Element API 檢查每個 select 元素
@@ -2408,7 +2405,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             is_select_disabled = 'disabled' in select_attrs
 
             if is_select_disabled:
-                debug.log(f"[TICKET SELECT] Skipping disabled select: {select_id}")
+                skipped["disabled"] += 1
                 continue
 
             # 檢查 option 元素
@@ -2438,7 +2435,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                     continue
 
             if not has_valid_option:
-                debug.log(f"[TICKET SELECT] Skipping select (all options sold out or disabled): {select_id}")
+                skipped["sold out"] += 1
                 continue
 
             # 嘗試獲取票種名稱（從父元素 <tr> 中的 <h4> 或 <td> 提取）
@@ -2478,7 +2475,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             # empty text, so a ticket type whose name could not be read would
             # otherwise count as excluded and drop out of the fallback too.
             if ticket_type_name and util.reset_row_text_if_match_keyword_exclude(config_dict, ticket_type_name):
-                debug.log(f"[TICKET SELECT] Excluded by keyword_exclude: '{ticket_type_name}'")
+                skipped["excluded by keyword_exclude"] += 1
                 continue
 
             # 加入 valid_ticket_types
@@ -2489,15 +2486,16 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 'index': idx
             })
 
-            debug.log(f"[TICKET SELECT] Valid ticket type: {select_id} - '{ticket_type_name}'")
-
         except Exception as exc:
             debug.log(f"[TICKET SELECT] Error checking select element: {exc}")
 
-    debug.log(f"[TICKET SELECT] Valid ticket types: {len(valid_ticket_types)}/{form_select_count}")
+    type_counts = f"{form_select_count} ticket types, {len(valid_ticket_types)} usable"
+    skipped_text = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
+    if skipped_text:
+        type_counts += f"; {skipped_text}"
 
     if len(valid_ticket_types) == 0:
-        debug.log("[TICKET SELECT] Warning: All ticket types are sold out or disabled")
+        debug.log(f"[TICKET SELECT] No ticket type selected: none is usable ({type_counts})")
         return False, None, None
 
     # Keyword matching logic (similar to area selection)
@@ -2505,10 +2503,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
     is_keyword_matched = False
 
     if area_keyword_array:
-        debug.log(f"[TICKET SELECT] Starting keyword matching with {len(area_keyword_array)} keyword(s)")
-
         for keyword_index, keyword_item in enumerate(area_keyword_array):
-            debug.log(f"[TICKET SELECT] Checking keyword #{keyword_index + 1}: '{keyword_item}'")
 
             # Check each valid ticket type
             for ticket_info in valid_ticket_types:
@@ -2528,32 +2523,28 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 if is_match:
                     matched_ticket = ticket_info
                     is_keyword_matched = True
-                    debug.log(f"[TICKET SELECT]   [OK] Keyword matched: '{ticket_name}'")
+                    debug.log(f"[TICKET SELECT] Selected ticket type: '{ticket_name}' "
+                              f"(keyword #{keyword_index + 1} '{keyword_item}' matched; {type_counts})")
                     break
 
             if matched_ticket:
                 break  # Early return: first match wins
 
-        if not matched_ticket:
-            debug.log(f"[TICKET SELECT] All keywords failed to match")
-
     # Single option auto-select: when only one valid ticket type exists, select it
     # directly. keyword_exclude was already applied while collecting candidates.
     if not matched_ticket and len(valid_ticket_types) == 1:
         matched_ticket = valid_ticket_types[0]
-        debug.log(f"[TICKET SELECT] Single option auto-select: '{matched_ticket['name']}'")
+        debug.log(f"[TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' (the only usable one"
+                  + (f", no keyword matched; {type_counts})" if area_keyword_array else f"; {type_counts})"))
 
     # Fallback logic (similar to area selection)
     if not matched_ticket:
         if area_keyword_array and not area_auto_fallback:
             # Strict mode: no keyword match and fallback disabled
-            debug.log(f"[TICKET SELECT] area_auto_fallback=false, fallback is disabled")
-            debug.log(f"[TICKET SELECT] No ticket type selected")
+            debug.log(f"[TICKET SELECT] No ticket type selected: none matched {area_keyword} ({type_counts}), area_auto_fallback is off")
             return False, None, None
         else:
-            # Fallback enabled or no keyword specified
-            if area_keyword_array:
-                debug.log(f"[TICKET SELECT] area_auto_fallback=true, using fallback selection")
+            # Fallback enabled or no keyword specified (reported with the selection below)
 
             # Select based on auto_select_mode
             matched_ticket = util.get_target_item_from_matched_list(
@@ -2567,8 +2558,10 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                     break
 
             if matched_ticket:
-                selection_type = "fallback" if area_keyword_array else "mode-based"
-                debug.log(f"[TICKET SELECT] Selected ticket type ({selection_type}): '{matched_ticket['name']}'")
+                selection_type = (f"none matched {area_keyword}, area_auto_fallback=true" if area_keyword_array
+                                  else "no area keyword")
+                debug.log(f"[TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' "
+                          f"({selection_type}, area_select_order='{auto_select_mode}'; {type_counts})")
 
     # Use the matched ticket select
     select_obj = matched_ticket['select'] if matched_ticket else None
