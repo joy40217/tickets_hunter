@@ -14,6 +14,7 @@ except Exception:
 
 import util
 from nodriver_common import (
+    wait_before_reload,
     check_and_handle_pause,
     nodriver_current_url_safe,
     play_sound_while_ordering,
@@ -132,6 +133,7 @@ async def nodriver_funone_check_login_status(tab):
         return False
 
     except Exception as exc:
+        util.create_process_debug_logger().exception("[FUNONE] reading the login cookie failed:")
         return False
 
 async def nodriver_funone_verify_login(tab, config_dict):
@@ -255,7 +257,7 @@ async def nodriver_funone_close_popup(tab):
         closed_any = result > 0
 
     except Exception as exc:
-        pass
+        util.create_process_debug_logger().exception("[FUNONE] closing popups failed:")
 
     return closed_any
 
@@ -1498,6 +1500,7 @@ async def nodriver_funone_detect_step(tab):
         return int(step) if step else 0
 
     except Exception as exc:
+        util.create_process_debug_logger().exception("[FUNONE] detecting the purchase step failed:")
         return 0
 
 async def nodriver_funone_ticket_agree(tab):
@@ -1578,6 +1581,7 @@ async def nodriver_funone_ticket_agree(tab):
         return result >= 0
 
     except Exception as exc:
+        util.create_process_debug_logger().exception("[FUNONE] ticking the agreement checkbox failed:")
         return False
 
 async def nodriver_funone_order_submit(tab, config_dict):
@@ -1660,7 +1664,7 @@ async def nodriver_funone_auto_reload(tab, config_dict):
         if '/purchase_waiting_jump/' in current_url or '/purchase_fill_form/' in current_url:
             return False
     except:
-        pass
+        debug.exception("[FUNONE] reading the tab address failed:")
 
     try:
         # Check for error pages or coming soon
@@ -1794,7 +1798,7 @@ async def nodriver_funone_error_handler(tab, error, config_dict):
             await tab.reload()
             return True
         except:
-            pass
+            debug.exception("[FUNONE] page reload failed:")
 
     if 'network' in error_str or 'connection' in error_str:
         debug.log("[FUNONE] Network error, waiting and retrying...")
@@ -1803,7 +1807,7 @@ async def nodriver_funone_error_handler(tab, error, config_dict):
             await tab.reload()
             return True
         except:
-            pass
+            debug.exception("[FUNONE] page reload failed:")
 
     return False
 
@@ -1919,7 +1923,7 @@ async def nodriver_funone_main(tab, url, config_dict):
                     _state["last_homepage_redirect_time"] = current_time
                     await tab.get(homepage)
                 except Exception:
-                    pass
+                    debug.exception("[FUNONE] redirect to the homepage failed:")
 
     elif page_type == "ACTIVITY_DETAIL":
         # Activity detail page - select session and click next
@@ -2027,11 +2031,11 @@ async def nodriver_funone_main(tab, url, config_dict):
                         if refresh_clicked:
                             # Wait for WebSocket response - use asyncio.sleep for reliable timing
                             debug.log(f"[FUNONE] Waiting {auto_reload_interval} seconds...")
-                            await asyncio.sleep(auto_reload_interval)
+                            await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                         else:
                             # Fallback: reload page if refresh button not found
                             debug.log("[FUNONE] Refresh button not found, reloading page...")
-                            await asyncio.sleep(auto_reload_interval)
+                            await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                             await tab.reload()
 
                         return tab  # Next iteration will re-check status
@@ -2057,9 +2061,9 @@ async def nodriver_funone_main(tab, url, config_dict):
                                 debug.log(f"[FUNONE] Keyword ticket sold out, auto-refreshing every {auto_reload_interval}s...")
                                 _state["qty_sold_out_refreshing"] = True
                             if refresh_clicked:
-                                await asyncio.sleep(auto_reload_interval)
+                                await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                             else:
-                                await asyncio.sleep(auto_reload_interval)
+                                await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                                 # Never reload a POST result (see
                                 # _is_past_ticket_selection).
                                 live_url = await nodriver_current_url_safe(tab)
