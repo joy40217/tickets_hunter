@@ -250,7 +250,7 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 | KHAM | `kham.com` + 有帳號 | `CONST_KHAM_SIGN_IN_URL` |
 | ticket.com.tw | `ticket.com.tw` + 有帳號 | `CONST_TICKET_SIGN_IN_URL` |
 | UDN | `udnfunlife.com` + 有帳號 | `CONST_UDN_SIGN_IN_URL` |
-| URBTIX | `urbtix.hk` + 有帳號 | `CONST_URBTIX_SIGN_IN_URL` |
+| URBTIX（待實作） | `urbtix.hk` + 有帳號 | `CONST_URBTIX_SIGN_IN_URL`（僅保留入口，尚無登入流程） |
 | Cityline | `cityline.com` + 有帳號 | `CONST_CITYLINE_SIGN_IN_URL` |
 | HKTicketing | `hkticketing.com` + 有帳號 | Type01/Type02 兩種 |
 | TicketPlus | `ticketplus.com.tw` + 有帳號 | 導向首頁 `ticketplus.com.tw/` |

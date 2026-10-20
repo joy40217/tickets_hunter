@@ -441,7 +441,7 @@ function renderBasicTabTranslations() {
 
 <h6><strong>International</strong></h6>
 <div class="mb-0">
-  <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://ticket.urbtix.hk')">Urbtix</button>
+  <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://ticket.urbtix.hk')">Urbtix（待實作）</button>
   <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.cityline.com')">Cityline</button>
   <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://hotshow.hkticketing.com/')">HKTicketing</button>
   <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.galaxymacau.com')">Galaxy Macau</button>
@@ -840,7 +840,7 @@ const PROFILE_PLATFORMS = [
     { slug: 'funone',       label: 'FunOne',           homepage: 'https://tickets.funone.io' },
     { slug: 'fansigo',      label: 'FANSI GO',         homepage: 'https://go.fansi.me' },
     { slug: 'cityline',     label: 'Cityline',         homepage: 'https://www.cityline.com' },
-    { slug: 'urbtix',       label: 'Urbtix',           homepage: 'https://ticket.urbtix.hk' },
+    { slug: 'urbtix',       label: 'Urbtix（待實作）',  homepage: 'https://ticket.urbtix.hk' },
     { slug: 'hkticketing',  label: 'HKTicketing',      homepage: 'https://hotshow.hkticketing.com/' },
     { slug: 'ticketmaster', label: 'TicketMaster SG',  homepage: 'https://www.ticketmaster.sg' },
 ];

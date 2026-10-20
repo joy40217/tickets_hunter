@@ -520,7 +520,7 @@ def platform_function(driver, config_dict):
 - [ ] **展開式面板** `{platform}_order_expansion_panel()`（如 TicketPlus）
 - [ ] **密碼輸入** `{platform}_date_password_input()`（如 HKTicketing）
 - [ ] **iframe 處理** `{platform}_travel_iframe()`（如 HKTicketing）
-- [ ] **問卷調查** `{platform}_auto_survey()`（如 Urbtix）
+- [ ] **問卷調查** `{platform}_auto_survey()`（Urbtix 待實作範例）
 - [ ] **座點陣圖選座** `{platform}_seat_auto_select()`（如 年代售票）
 - [ ] **最佳座位演算法** `{platform}_find_best_seats()`（如 年代售票）
 

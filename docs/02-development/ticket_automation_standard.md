@@ -546,7 +546,7 @@ config_dict["advanced"]["auto_guess_options"]   # 是否自動猜測答案
 ├── handle_special_dialogs(driver, config_dict) -> bool
 │   ├── accept_realname_card(driver)          # TicketPlus 專用
 │   ├── accept_other_activity(driver)         # TicketPlus 專用
-│   └── accept_survey(driver)                 # Urbtix 專用
+│   └── accept_survey(driver)                 # Urbtix 預留，平台尚待實作
 └── verify_agreements_checked(driver, elements: list) -> bool
 ```
 
@@ -877,7 +877,9 @@ state_manager
 | {platform}_account | `config_dict["accounts"]["{platform}_account"]` | str | 平台帳號 |
 | {platform}_password | `config_dict["accounts"]["{platform}_password"]` | str | 密碼 |
 
-**支援平台**：facebook, kktix, fami, cityline, urbtix, hkticketing, kham, ticket, udn, ticketplus, fansigo
+**已實作平台**：facebook, kktix, fami, cityline, hkticketing, kham, ticket, udn, ticketplus, fansigo
+
+**待實作平台**：urbtix（目前僅保留設定入口與 URL 路由佔位）
 
 #### Cookie 設定
 

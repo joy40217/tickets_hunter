@@ -89,7 +89,7 @@
 - **TicketPlus 遠大** - https://ticketplus.com.tw/
 
 #### 海外地區
-- **Urbtix 城市** - http://www.urbtix.hk/
+- **Urbtix 城市（待實作）** - http://www.urbtix.hk/
 - **Cityline 買飛** - https://www.cityline.com/
 - **HKTicketing 快達票** - https://hotshow.hkticketing.com/
 - **澳門銀河** - https://ticketing.galaxymacau.com/
@@ -236,7 +236,7 @@ iBon 主流程
 
 #### 函式清單
 ```
-❌ 完全未實作
+⏸️ 待實作：目前僅保留設定入口與 URL 路由佔位
 ```
 
 ### 🎪 **KHAM 寬宏售票**
@@ -621,7 +621,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 | HK Ticketing | platforms/hkticketing.py | ✅/🏅 |
 | FunOne | platforms/funone.py | -/✅ |
 | Fansigo | platforms/fansigo.py | -/✅ |
-| Urbtix | 未實作 | ✅/❌ |
+| Urbtix | 待實作 | ⏸️/❌ |
 
 ---
 
@@ -725,7 +725,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 | 拓元 TixCraft | 金 82 | 不做自動登入，靠 chrome profile 保 session |
 | Ticketmaster SG | 金 80 | 與拓元同檔 |
 | Cityline 買飛 | 銀 60 | 待補強 |
-| Urbtix | 未實作 | `settings.py` 仍列出，但主檔路由為空實作 |
+| Urbtix | 待實作 | `settings.py` 與設定介面仍保留入口，但主檔路由目前為空實作 |
 
 #### 📋 建議開發優先度
 
@@ -734,7 +734,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
    - 補完缺失功能
 
 **Phase 2（重要）**：
-2. **Urbtix 去留決定** —— 目前 `settings.py` 列出但未實作，使用者選得到卻不會動作
+2. **Urbtix 平台實作** —— 目前僅保留設定入口與主檔路由佔位，尚未提供任何 ZenDriver 搶票階段
 
 **Phase 3（次要）**：
 3. **TicketPlus OCR 功能補完** (暫時忽略，等待實際需求)
@@ -997,7 +997,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 1. **Cityline 功能補完** - 補完缺失功能（60% → 85%）
 
 **Phase 2（重要）**：
-2. **Urbtix 尚未實作** - `settings.py` 的 `CONST_SUPPORTED_SITES` 仍列出該站，但主檔路由為空實作
+2. **Urbtix 尚未實作** - `settings.py` 與設定介面仍保留該站入口，但主檔路由為空實作
 
 **Phase 3（次要）**：
 3. ⏸️ **TicketPlus OCR** - 暫時忽略（目前活動無圖形驗證碼需求）

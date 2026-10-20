@@ -61,7 +61,7 @@ while True:
 | `ibon.com` | `nodriver_ibon_main()` |
 | `kham.com.tw` / `ticket.com.tw` / `tickets.udnfunlife.com` | `nodriver_kham_main()` |
 | `ticketplus.com` | `nodriver_ticketplus_main()` |
-| `urbtix.hk` | (保留，未實作) |
+| `urbtix.hk` | 待實作（保留 URL 路由佔位，不執行平台流程） |
 | `cityline.com` | `nodriver_cityline_main()` |
 | `hkticketing.com` / `galaxymacau.com` / `ticketek.com` | `nodriver_hkticketing_main()` |
 | `tickets.funone.io` | `nodriver_funone_main()` |
