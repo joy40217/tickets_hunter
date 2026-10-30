@@ -889,10 +889,12 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     return is_date_assigned
 
 async def nodriver_ibon_ticket_agree(tab):
+    is_finish_checkbox_click = False
     for i in range(3):
-        is_finish_checkbox_click = await nodriver_check_checkbox(tab, '#agreen:not(:checked)')
+        is_finish_checkbox_click = await nodriver_check_checkbox(tab, '#agreen')
         if is_finish_checkbox_click:
             break
+    return is_finish_checkbox_click
 
 async def nodriver_ibon_allow_not_adjacent_seat(tab, config_dict):
     """
@@ -1229,11 +1231,20 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
                 sub_keywords = [kw.strip() for kw in keyword_item.split(' ') if kw.strip()]
                 is_match = all(sub_kw.lower() in row_text.lower() for sub_kw in sub_keywords)
 
+                # Collect every area this keyword hits: the select order
+                # (from bottom to top / center / random) picks among them below.
+                # Stopping at the first hit always took the top one (#416).
                 if is_match:
-                    # Keyword matched - IMMEDIATELY select and stop
-                    matched_areas = [area]
+                    matched_areas.append(area)
                     target_found = True
-                    break
+
+            if target_found:
+                debug.log(f"[IBON EVENT AREA KEYWORD] Keyword '{keyword_item}' matched "
+                          f"{len(matched_areas)} area(s): {[a['areaName'] for a in matched_areas]}")
+
+            # All keywords failed log
+            if not target_found:
+                debug.log(f"[IBON EVENT AREA KEYWORD] Keyword '{keyword_item}' failed to match")
         except Exception:
             debug.exception("[IBON EVENT AREA] Keyword parse error, treating it as no match:")
             matched_areas = []  # Let Feature 003 fallback logic handle this
@@ -1786,11 +1797,20 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                 sub_keywords = [kw.strip() for kw in keyword_item.split(' ') if kw.strip()]
                 is_match = all(sub_kw.lower() in row_text.lower() for sub_kw in sub_keywords)
 
+                # Collect every area this keyword hits: the select order
+                # (from bottom to top / center / random) picks among them below.
+                # Stopping at the first hit always took the top one (#416).
                 if is_match:
-                    # Keyword matched - IMMEDIATELY select and stop
-                    matched_areas = [area]
+                    matched_areas.append(area)
                     target_found = True
-                    break
+
+            if target_found:
+                debug.log(f"[IBON AREA KEYWORD] Keyword '{keyword_item}' matched "
+                          f"{len(matched_areas)} area(s): {[a['areaName'] for a in matched_areas]}")
+
+            # All keywords failed log
+            if not target_found:
+                debug.log(f"[IBON AREA KEYWORD] Keyword '{keyword_item}' failed to match")
         except Exception:
             debug.exception("[IBON AREA] Keyword parse error, treating it as no match:")
             matched_areas = []  # Let Feature 003 fallback logic handle this

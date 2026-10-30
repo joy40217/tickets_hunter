@@ -323,7 +323,7 @@ function applyOrRestore(selector, property, englishValue) {
 function renderReadmePane() {
     const englishHtml = `
 <div class="alert alert-info" role="alert">
-  <p class="mb-0"><strong>Version</strong>: Tickets Hunter (2026.09.24) | <strong>Technical support</strong>: Claude Code AI-assisted development</p>
+  <p class="mb-0"><strong>Version</strong>: Tickets Hunter (2026.10.17) | <strong>Technical support</strong>: Claude Code AI-assisted development</p>
 </div>
 
 <div class="accordion mb-3" id="devStatusAccordion">
@@ -607,11 +607,11 @@ function renderAutofillTabTranslations() {
     applyOrRestore('#autofill-tab-pane .card-header h6', 'textContent', 'Shared personal information');
     setRowLabelForField('real_name', 'Full name');
     setRowLabelForField('phone', 'Mobile number');
-    setRowLabelForField('credit_card_prefix', 'First 6 digits of card');
+    setRowLabelForField('credit_card_prefix', 'Card number prefix (digits)');
     applyOrRestore('#real_name', 'placeholder', 'Enter your legal name');
     applyOrRestore('#phone', 'placeholder', 'Example: 0912345678');
-    applyOrRestore('#credit_card_prefix', 'placeholder', 'Example: 412345');
-    setNearestFormText('credit_card_prefix', 'Some platforms may require the first 6 digits of the credit card for verification.');
+    applyOrRestore('#credit_card_prefix', 'placeholder', 'Example: 412345 or 41234567');
+    setNearestFormText('credit_card_prefix', 'Some platforms may require a card number prefix for verification; enter the number of leading digits required by the event.');
 
     setRowLabelForField('tixcraft_sid', fieldLabel('Tixcraft family cookie (TIXUISID / IVUISID / TIXPUISID)', 'tixcraft_sid'));
     setRowLabelForField('ibonqware', fieldLabel('iBon cookie ibonqware', 'ibonqware'));
