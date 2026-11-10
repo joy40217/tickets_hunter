@@ -496,9 +496,6 @@ OCR 與驗證碼
 ├── permutations
 ├── get_answer_list_by_question
 ├── check_answer_keep_symbol
-├── kktix_get_web_datetime
-├── get_answer_string_from_web_date
-├── get_answer_string_from_web_time
 ├── get_answer_list_from_question_string
 ├── guess_tixcraft_question
 ├── get_answer_list_from_user_guess_string
