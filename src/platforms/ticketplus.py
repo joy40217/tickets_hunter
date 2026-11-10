@@ -79,6 +79,7 @@ CONST_TICKETPLUS_FAILURE_KEYWORDS = [
     "本活動有限制購票總張數",
     "已被購買",
     "無法購票",
+    "銷售一空",
 ]
 
 # Wording that marks the in-page queue.
@@ -99,6 +100,8 @@ CONST_TICKETPLUS_DISMISS_BUTTON_TEXTS = [
     "我知道了",
     "知道了",
     "確定",
+    "關閉",
+    "繼續",
     "OK",
     "Ok",
 ]
