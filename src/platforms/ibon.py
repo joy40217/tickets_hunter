@@ -101,6 +101,31 @@ def _ensure_state():
         _state.setdefault(key, default)
 
 
+def _get_ibon_auto_reload_interval(config_dict, default=0.0):
+    try:
+        return float(config_dict.get("advanced", {}).get("auto_reload_page_interval", default) or 0)
+    except Exception:
+        return default
+
+
+def _ibon_cap_wait_by_reload_interval(config_dict, normal_wait, minimum_wait=0.3):
+    auto_reload_interval = _get_ibon_auto_reload_interval(config_dict)
+    if auto_reload_interval > 0 and auto_reload_interval < normal_wait:
+        return max(minimum_wait, min(normal_wait, auto_reload_interval + 0.2))
+    return normal_wait
+
+
+def _ibon_poll_interval(max_wait, normal_interval=0.1):
+    if max_wait <= 0.6:
+        return 0.05
+    return normal_interval
+
+
+def _ibon_poll_attempts(config_dict, normal_wait, minimum_wait=0.3, interval=0.1):
+    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, normal_wait, minimum_wait)
+    return max(1, int(max_wait / interval))
+
+
 async def register_ibon_alert_handler(tab, config_dict):
     """
     Register the global JavaScriptDialogOpening handler for ibon native alerts.
@@ -280,8 +305,8 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
     # Auto-detect: fast polling until buttons found or timeout
     import time
-    max_wait = 3  # Maximum wait (safety limit)
-    check_interval = 0.1  # Fast polling for quick response
+    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 3.0, minimum_wait=0.3)
+    check_interval = _ibon_poll_interval(max_wait)  # Fast polling for quick response
     start_time = time.time()
     button_found = False
 
@@ -530,7 +555,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     try:
         # Scroll into view
         await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=target_button['node_id']))
-        await tab.sleep(0.2)
+        await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 0.2, minimum_wait=0.05))
 
         # Resolve node to RemoteObject
         resolved = await tab.send(cdp.dom.resolve_node(node_id=target_button['node_id']))
@@ -551,7 +576,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
         debug.log("[IBON DATE PIERCE] Clicked the buy button")
 
-        await tab.sleep(0.5)
+        await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 0.5, minimum_wait=0.1))
         return True
 
     except Exception:
@@ -607,8 +632,8 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         debug.exception("[IBON DATE] refreshing the DOM tree failed:")
 
     import time
-    max_wait = 3  # Maximum wait (safety limit)
-    check_interval = 0.1  # Fast polling for quick response
+    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 3.0, minimum_wait=0.3)
+    check_interval = _ibon_poll_interval(max_wait)  # Fast polling for quick response
     start_time = time.time()
     content_appeared = False
 
@@ -847,7 +872,7 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
 
         # Scroll element into view
         await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
-        await tab.sleep(0.2)
+        await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 0.2, minimum_wait=0.05))
 
         # Use CDP Runtime.callFunctionOn to click button in closed Shadow DOM
         from zendriver.cdp import runtime
@@ -878,7 +903,7 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         if result:
             debug.log("[IBON DATE] Clicked the buy button")
             is_date_assigned = True
-            await tab.sleep(0.5)
+            await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 0.5, minimum_wait=0.1))
         else:
             debug.log(f"[IBON DATE] Click on the buy button returned {result}")
 
@@ -951,13 +976,22 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
     is_need_refresh = False
 
 
-    # Optimized wait for Angular app to fully load (reduced from 2.3-2.7s to 1.0-1.4s)
+    # Wait only as long as needed for the Angular area table. Short reload
+    # intervals should not be stretched by a fixed 1.2s+ pre-scan delay.
     try:
-        import random
-        wait_time = random.uniform(0.6, 0.8)
-        await tab.sleep(wait_time)
-        # Reduced second wait (1.5s -> 0.6s) - total now 1.2-1.4s instead of 2.3-2.7s
-        await tab.sleep(0.6)
+        area_wait = _ibon_cap_wait_by_reload_interval(config_dict, 1.4, minimum_wait=0.3)
+        area_check_interval = _ibon_poll_interval(area_wait)
+        area_wait_start = time.time()
+
+        while time.time() - area_wait_start < area_wait:
+            row_count = await tab.evaluate('''
+                (function() {
+                    return document.querySelectorAll('table tbody tr, .rwdtable tbody tr').length;
+                })()
+            ''')
+            if row_count and row_count > 0:
+                break
+            await tab.sleep(area_check_interval)
     except:
         pass
 
@@ -1334,8 +1368,8 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             await tab.mouse_click(x, y)
 
 
-            # Wait for navigation
-            await tab.sleep(1.5)
+            # Wait briefly for navigation without overriding a short reload interval.
+            await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 1.5, minimum_wait=0.2))
 
             is_price_assign_by_bot = True
 
@@ -1471,7 +1505,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
             debug.exception("[IBON AREA] refreshing the DOM tree failed:")
 
         import time
-        max_wait = 5  # Maximum wait (increased for page load after Cloudflare)
+        max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 5.0, minimum_wait=0.4)
         # #322: 0.05 polling so detection reacts to render as soon as the table settles.
         # Keep the stability guard below to avoid reading a half-rendered area table.
         check_interval = 0.05  # Polling interval
@@ -1896,8 +1930,8 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                 # Execute mouse click
                 await tab.mouse_click(x, y)
 
-                # Wait for navigation
-                await tab.sleep(random.uniform(0.5, 0.8))
+                # Wait for navigation without stretching very short reload intervals.
+                await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, random.uniform(0.5, 0.8), minimum_wait=0.1))
 
                 is_price_assign_by_bot = True
 
@@ -1943,7 +1977,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
 
     try:
         # Step 1: Wait for SELECT element
-        wait_result = await tab.evaluate('''
+        select_wait_js = '''
             (() => {
                 return new Promise((resolve) => {
                     let attempts = 0;
@@ -1966,7 +2000,13 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
                     }, 100);
                 });
             })();
-        ''', await_promise=True)
+        '''
+        max_select_attempts = _ibon_poll_attempts(config_dict, 1.5, minimum_wait=0.3, interval=0.1)
+        select_wait_js = select_wait_js.replace(
+            'const maxAttempts = 15;',
+            f'const maxAttempts = {max_select_attempts};'
+        )
+        wait_result = await tab.evaluate(select_wait_js, await_promise=True)
 
         # Must stay an IIFE: a bare arrow function evaluates to the function
         # object, so the Promise never runs and await_promise has nothing to await.
@@ -2859,7 +2899,8 @@ async def nodriver_ibon_wait_for_select_elements(tab, config_dict, max_wait_time
         int: Number of select elements found (0 if none found after timeout)
     """
     debug = util.create_debug_logger(config_dict)
-    wait_interval = 0.2
+    max_wait_time = _ibon_cap_wait_by_reload_interval(config_dict, max_wait_time, minimum_wait=0.3)
+    wait_interval = _ibon_poll_interval(max_wait_time, normal_interval=0.2)
     start_time = time.time()
 
     while time.time() - start_time < max_wait_time:
@@ -3932,7 +3973,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                 try:
                     _state["last_homepage_redirect_time"] = current_time
                     await tab.get(config_homepage)
-                    await asyncio.sleep(2)
+                    await asyncio.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 2.0, minimum_wait=0.2))
                     debug.log(f"[IBON] Successfully redirected to: {config_homepage}")
                 except Exception:
                     debug.exception("[IBON] Redirect failed:")
