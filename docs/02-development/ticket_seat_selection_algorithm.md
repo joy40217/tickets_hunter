@@ -1,800 +1,301 @@
-# 年代售票座位選擇演算法 (Ticket.com.tw Seat Selection Algorithm)
+# 年代售票座位選擇演算法
 
-**文件說明**：記錄年代售票平台的座位選擇演算法、兩階段選擇流程與自動回退機制
-**最後更新**：2026-09-16
+**文件說明**：說明年代售票（ticket.com.tw）座位圖頁面的票別選擇與自動選位規則，並指出負責的函式。
+**最後更新**：2026-11-14
 
----
-
-**版本**: 2025-10-17 (T005 重構 + T007-T008 功能增強)
-**平台**: 年代售票 (ticket.com.tw)
-**實作檔案**:
-  - 主函式：`src/platforms/kham.py` → `nodriver_ticket_seat_auto_select()`
-  - 協調器：`src/platforms/kham.py` → `_analyze_seat_quality()`、`_find_best_seats_in_row()`、`_execute_seat_selection()`
-  - 票別選擇：`src/platforms/kham.py` → `nodriver_ticket_seat_type_auto_select()`
+> **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
+> 實際的選擇器、等待時間與判斷條件以 `src/platforms/kham.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
 
 ---
 
-## 目錄
+## 適用範圍
 
-1. [概述](#概述)
-2. [演算法流程](#演算法流程)
-3. [舞台方向智慧](#舞台方向智慧) - **[T007 新增]**
-4. [中間區域定義](#中間區域定義)
-5. [排品質評估](#排品質評估)
-6. [智慧排序策略](#智慧排序策略)
-7. [選座策略](#選座策略)
-8. [排除關鍵字支援](#排除關鍵字支援) - **[T008 新增]**
-9. [設定檔參數](#設定檔參數)
-10. [實作範例](#實作範例)
-11. [除錯輸出](#除錯輸出)
+本文件只適用於**年代售票的 UTK0205 座位圖頁面**。
 
----
+| 網站 | 選位函式 | 是否適用本文件 |
+|------|---------|------|
+| 年代售票（ticket.com.tw） | `nodriver_ticket_seat_auto_select()` | 是 |
+| 寬宏（kham.com.tw） | `nodriver_kham_seat_auto_select()` | 否，寬宏有自己的選位邏輯 |
+| UDN 售票網 | `nodriver_udn_seat_auto_select()` | 否，UDN 有自己的選位邏輯 |
 
-## 概述
-
-### 設計目標
-
-年代售票座位選擇演算法旨在根據舞台方向智慧選擇最佳座位，避免選擇畸零座位（邊緣座位），優先選擇中間區域座位。
-
-### 核心原則
-
-1. **中間區域優先**: 座位號 8-18 定義為中間區域，優先選擇這些座位
-2. **避免畸零座位**: 跳過只有邊緣座位的排（例如只有 1-5, 21-25 號）
-3. **舞台方向智慧**: 根據舞台位置（上/下/左/右）選擇最接近舞台的排
-4. **尊重使用者設定**: 根據 `disable_adjacent_seat` 設定選擇連續或不連續座位
+三個網站共用 `kham.py` 模組與驗證碼處理（`nodriver_kham_captcha()`），但選位函式各自獨立。
+寬宏與 UDN 的流程見 `docs/04-implementation/platform-examples/kham-reference.md`。
 
 ---
 
-## 演算法流程
+## 函式索引
 
-```
-┌──────────────────────────────────┐
-│ Step 0: 偵測舞台方向              │
-│   - 查詢 fa-arrow-circle-*       │
-│   - 決定 up/down/left/right      │
-└──────────┬───────────────────────┘
-           │
-┌──────────▼───────────────────────┐
-│ Step 1: 收集所有可用座位          │
-│   - Selector: cursor: pointer    │
-│   - 解析: B區-17排-2號           │
-└──────────┬───────────────────────┘
-           │
-┌──────────▼───────────────────────┐
-│ Step 2: 按排/列分組               │
-│   - up/down: 按排數分組          │
-│   - left/right: 按座位號分組     │
-└──────────┬───────────────────────┘
-           │
-┌──────────▼───────────────────────┐
-│ Step 2.5: 分析排品質（新增）      │
-│   - 計算總座位數                 │
-│   - 計算中間座位數 (8-18)        │
-│   - 計算中間座位比例             │
-└──────────┬───────────────────────┘
-           │
-┌──────────▼───────────────────────┐
-│ Step 3: 智慧排序（改進）          │
-│   Priority 1: 中間座位足夠       │
-│   Priority 2: 中間座位比例高     │
-│   Priority 3: 舞台方向           │
-└──────────┬───────────────────────┘
-           │
-┌──────────▼───────────────────────┐
-│ Step 4: 選座（改進）              │
-│   ┌─ disable_adjacent_seat ─┐   │
-│   │  = false (連續模式)      │   │
-│   │    1. 中間區域找連續座位 │   │
-│   │    2. 全排找連續座位     │   │
-│   └──────────────────────────┘   │
-│   ┌─ disable_adjacent_seat ─┐   │
-│   │  = true (不連續模式)     │   │
-│   │    1. 中間區域選中央     │   │
-│   │    2. 全排選中央         │   │
-│   └──────────────────────────┘   │
-└──────────┬───────────────────────┘
-           │
-┌──────────▼───────────────────────┐
-│ Step 5: 點擊座位                  │
-│   - 二次確認可點擊               │
-│   - 點擊並回傳結果               │
-└──────────────────────────────────┘
-```
+所有函式都在 `src/platforms/kham.py`；找函式請直接搜尋名稱。
+
+| 函式 | 職責 |
+|------|------|
+| `nodriver_ticket_seat_main()` | 座位頁主流程：票別 → 選位 → 驗證碼 → 送出 → 座位被選走時重選 |
+| `nodriver_ticket_seat_type_auto_select()` | 選擇票別（原價、身障、陪同等），並等待座位表載入 |
+| `nodriver_ticket_seat_auto_select()` | 選位協調：依序呼叫下面三個函式 |
+| `_analyze_seat_quality()` | 偵測舞台方向、收集可選座位 |
+| `_find_best_seats_in_row()` | 分組、評估品質、排序、挑出要點的座位 |
+| `_execute_seat_selection()` | 依挑出的座位逐一點選；沒有結果時改走備用選法 |
+| `nodriver_ticket_check_seat_taken_dialog()` | 偵測「座位已被選走」的對話方塊 |
+
+> 函式名稱容易誤解：`_analyze_seat_quality()` 只做方向偵測與座位收集，
+> 排（列）的品質評估與排序其實在 `_find_best_seats_in_row()` 裡。
 
 ---
 
-## 舞台方向智慧
+## 主流程
 
-### 概述 [T007 新增]
+進入點：`nodriver_kham_main()` 偵測到網址屬於 ticket.com.tw 且含有 `utk0205` 時，呼叫 `nodriver_ticket_seat_main()`。
 
-年代售票自動座位選擇支援舞台方向感知，根據舞台在演廳的位置（上/下/左/右）自動調整座位優先順序排序。
+```
+0. 計算已選座位數
+   - 已選數量 >= 張數 → 跳過票別與選位，直接進行驗證碼與送出
 
-### 舞台方向偵測
+1. 選擇票別（nodriver_ticket_seat_type_auto_select）
+   - 成功後等待座位表更新
 
-**偵測方式**: 查詢 Font Awesome icon 類別
-```html
-<i class="fa-arrow-circle-up">    <!-- 舞台在上 -->
-<i class="fa-arrow-circle-down">  <!-- 舞台在下 -->
-<i class="fa-arrow-circle-left">  <!-- 舞台在左 -->
-<i class="fa-arrow-circle-right"> <!-- 舞台在右 -->
+2. 自動選位（nodriver_ticket_seat_auto_select）
+
+3. 驗證碼
+   - ocr_captcha.enable 開啟且頁面有驗證碼欄位 → 交給 nodriver_kham_captcha
+
+4. 送出
+   - 已選到座位，且（未啟用 OCR，或驗證碼已送出）才會按下送出
+   - 送出後等待並關閉「加入購物車完成」對話方塊
+
+5. 送出沒有成功時
+   - 偵測到座位已被選走 → 重新選位，必要時重新處理驗證碼
 ```
 
-**實作位置**：`src/platforms/kham.py` → `_analyze_seat_quality()`
-
-### 方向感知排序
-
-舞台方向作為**第三層優先度**，在前兩層優先度相同時使用：
-
-| 舞台方向 | 排序邏輯 | 說明 |
-|---------|--------|------|
-| **Up** (上) | rowNum ↑ | 排數小 = 更靠近舞台 |
-| **Down** (下) | rowNum ↓ | 排數大 = 更靠近舞台 |
-| **Left** (左) | seatNum ↑ | 座號小 = 更靠近舞台 |
-| **Right** (右) | seatNum ↓ | 座號大 = 更靠近舞台 |
-| **Default** | up | 若無法偵測，預設舞台在上 |
-
-**實作位置**：`src/platforms/kham.py` → `_find_best_seats_in_row()`
-
-### 排序優先度完整流程
-
-```javascript
-// Priority 1: 中間座位足夠 (middleCount >= ticketNumber)
-// Priority 2: 中間座位比例高 (比例差距 > 0.1)
-// Priority 3: 舞台方向 [T007 新增]
-
-if (stageDirection === 'up') {
-    return a.rowNum - b.rowNum;      // 排數小優先
-} else if (stageDirection === 'down') {
-    return b.rowNum - a.rowNum;      // 排數大優先
-}
-// Left/Right 類似邏輯應用於座位號
-```
-
-### 設定示例
-
-舞台方向由系統自動偵測，無需使用者設定。可透過 `verbose: true` 驗證：
-
-```json
-{
-    "advanced": {
-        "verbose": true  // 輸出: [TICKET SEAT] Stage direction: up
-    }
-}
-```
-
-### 預期行為
-
-**舞台在上時** (常見於標準配置):
-```
-選座優先順序: Row 1 > Row 2 > Row 3 (前排優先)
-最佳座位: 前排中間區域 (例如 Row 5, Seat 13)
-```
-
-**舞台在下時** (少見):
-```
-選座優先順序: Row 20 > Row 19 > Row 18 (後排優先)
-最佳座位: 後排中間區域
-```
+本流程只做到加入購物車。付款由使用者手動完成。
 
 ---
 
-## 中間區域定義
+## 票別選擇
 
-### 座位號範圍
-
-```javascript
-const MIDDLE_AREA_MIN = 8;
-const MIDDLE_AREA_MAX = 18;
-```
-
-### 定義原則
-
-- **中間區域**: 座位號 8-18（共 11 個座位號）
-- **邊緣區域**: 座位號 1-7 與 19-30
-- **比例**: 約佔總座位寬度的 40%
-
-### 範例
+負責函式：`nodriver_ticket_seat_type_auto_select()`。
 
 ```
-座位分布 (假設一排有 25 個座位):
-1  2  3  4  5  6  7 | 8  9  10 11 12 13 14 15 16 17 18 | 19 20 21 22 23 24 25
-←─── 左邊緣 (7) ───┤←───────── 中間區域 (11) ─────────┤←─── 右邊緣 (7) ────→
+1. 以 DOM 快照找出所有票別按鈕（onclick 內含 setType 的按鈕）
+   - 沒有任何票別按鈕 → 回傳失敗
 
-Row 17: 1-5, 21-25
-         5  0  0  0  0  0  0 | 0  0  0  0  0  0  0  0  0  0  0 | 0  0  5  0  0  0  0
-         ←─ 左 5 個 ────────┤←────── 中間 0 個 ────────────┤←─ 右 5 個 ────→
-         middle=0, ratio=0.00 [SKIP]
+2. 建立候選清單
+   - 停用的按鈕 → 移除
+   - 按鈕文字符合排除關鍵字 → 移除（文字取不到時不套用排除）
+   - 候選清單為空 → 回傳失敗，不選任何票別
 
-Row 19: 1-19, 20-23
-         7  0  0  0  0  0  0 | 8  9  10 11 12 13 14 15 16 17 18 | 19 20 4  0  0  0  0
-         ←─ 左 7 個 ────────┤←────── 中間 11 個 ───────────┤←─ 右 4 個 ────→
-         middle=11, ratio=0.52 [BEST]
+3. 以區域關鍵字比對候選
+   - 以空格分開的字詞必須全部出現
+   - 沒有設定關鍵字 → 第一個有文字的候選即符合
+
+4. 沒有任何候選符合 → 選候選清單的第一個
+
+5. 點選票別按鈕，等待座位表出現可選座位（有等待上限）
 ```
+
+### 注意事項
+
+- **回退選的是「第一個未被排除的票別」，不是第一個啟用的按鈕。** 排除在比對之前就套用，被排除的票別不會被回退選到；全部被排除時回傳失敗。
+- 排除關鍵字是設定檔最上層的 `keyword_exclude`（介面名稱「排除關鍵字」），是一個字串，
+  不在 `area_auto_select` 底下，也不是陣列。格式見 `docs/02-development/logic_flowcharts.md` 第 1 節。
+- 按鈕文字先從按鈕內的文字節點取，取不到時改從 onclick 參數取。
+- **票別只支援單一組區域關鍵字。** `nodriver_ticket_seat_main()` 把整個區域關鍵字設定值原樣傳入，
+  沒有先拆成多組；設定了兩組以上時字串不會符合任何票別，結果是直接走回退、選第一個未被排除的票別。
 
 ---
 
-## 排品質評估
+## 選位演算法
 
-### 評估指標
+### 可選座位的判斷
 
-```javascript
-rowQuality.push({
-    rowNum: parseInt(rowNum),           // 排號
-    totalSeats: totalSeats,              // 總座位數
-    middleCount: middleSeats.length,     // 中間座位數
-    middleRatio: middleCount / totalSeats, // 中間座位比例
-    seats: rowSeats,                     // 所有座位陣列
-    middleSeats: middleSeats             // 中間座位陣列
-});
-```
+座位是座位表（`table#TBL`，或 `#locationChoice` 內的表格）中的儲存格。必須同時符合三項才算可選：
 
-### 品質標準
+1. 有 `title` 屬性
+2. `style` 含有 `cursor: pointer`
+3. `style` 含有 `icon_chair_empty`
 
-| 排號 | 總座位 | 中間座位 | 比例 | 狀態 | 說明 |
-|------|--------|----------|------|------|------|
-| 17 | 10 | 0 | 0.00 | [SKIP] | 只有邊緣座位，跳過 |
-| 18 | 15 | 6 | 0.40 | [OK] | 有部分中間座位 |
-| 19 | 21 | 11 | 0.52 | [BEST] | 中間座位比例高，最佳 |
+只看游標樣式不夠：已被選走或已選取的座位也可能有相同游標，要靠空位圖示區分。
 
-### Debug 輸出
+座位的區、排、號由 `title` 以連字號拆開取得（例如「B區-17排-2號」）。`title` 不含「排」「號」的座位不會進入分組。
 
-```
-[TICKET SEAT] Row quality analysis:
-  Row 17: total=10, middle=0, ratio=0.00 [SKIP]
-  Row 18: total=15, middle=6, ratio=0.40 [OK]
-  Row 19: total=21, middle=11, ratio=0.52 [BEST]
-```
+### 舞台方向
 
----
+由 `_analyze_seat_quality()` 讀取頁面上的舞台箭頭圖示決定，四種方向：上、下、左、右。找不到圖示時當成舞台在上。
+方向由系統自動偵測，沒有對應的設定項。
 
-## 智慧排序策略
+方向決定兩件事：**怎麼分組**，以及**哪一組比較靠近舞台**。
 
-### 三層優先度
+| 舞台方向 | 分組方式 | 「中間」的定義 | 靠近舞台的順序 |
+|---------|---------|------|------|
+| 上 | 同一排為一組 | 座號 8–18 | 排號小的優先 |
+| 下 | 同一排為一組 | 座號 8–18 | 排號大的優先 |
+| 左 | 同一座號為一組（直的一列） | 排號 5–15 | 座號小的優先 |
+| 右 | 同一座號為一組（直的一列） | 排號 5–15 | 座號大的優先 |
 
-```javascript
-rowQuality.sort((a, b) => {
-    // Priority 1: 有足夠中間座位 (>= ticketNumber)
-    const aHasEnough = a.middleCount >= ticketNumber;
-    const bHasEnough = b.middleCount >= ticketNumber;
-    if (aHasEnough && !bHasEnough) return -1;
-    if (!aHasEnough && bHasEnough) return 1;
+中間範圍是寫在函式內的固定值，不是設定項。
 
-    // Priority 2: 中間座位比例高 (差距 > 0.1)
-    if (Math.abs(a.middleRatio - b.middleRatio) > 0.1) {
-        return b.middleRatio - a.middleRatio;
-    }
+### 組的排序（三層優先度）
 
-    // Priority 3: 舞台方向
-    if (stageDirection === 'up') {
-        return a.rowNum - b.rowNum;  // 排數小優先
-    } else {
-        return b.rowNum - a.rowNum;  // 排數大優先
-    }
-});
-```
+每一組先算出總座位數、中間座位數、中間座位比例，再依下列順序排序：
 
-### 優先度詳解
+1. 中間座位數足夠（大於等於張數）的組優先
+2. 中間座位比例差距超過 0.1 時，比例高的優先
+3. 其餘情況，靠近舞台的優先
 
-#### Priority 1: 中間座位足夠
+**只有邊緣座位的組不會被跳過，只是排在後面。** 前面的組都找不到合適座位時，仍然可能選到邊緣座位。
 
-```
-票數 = 1
+### 在一組內挑座位
 
-Row 17: middleCount = 0  → 不足 → 優先度低
-Row 19: middleCount = 11 → 足夠 → 優先度高
+依排序結果逐組嘗試，選到足夠張數就停止。挑法取決於「允許不連續座位」（`advanced.disable_adjacent_seat`）：
 
-結果: Row 19 排序在前
-```
+**關閉（預設，需要連續座位）**
 
-#### Priority 2: 中間座位比例
+1. 先在中間座位裡找連續的一段
+2. 找不到再從整組裡找連續的一段
+3. 都找不到 → 換下一組
 
-```
-票數 = 1 (兩排都足夠)
+**開啟（允許不連續）**
 
-Row 18: middleRatio = 0.40
-Row 19: middleRatio = 0.52  → 差距 0.12 > 0.1 → 比例高優先
+1. 中間座位數足夠 → 從中間座位的正中央取
+2. 不足 → 從整組的正中央取，數量不夠時先取現有的，再到下一組補
 
-結果: Row 19 排序在前
-```
+### 連續的判斷
 
-#### Priority 3: 舞台方向
+連續是看**座位在表格中的實際位置是否相鄰**，不是看座號差多少：
 
-```
-舞台在上方 (stageDirection = 'up')
-票數 = 1 (比例相同，都是 0.50)
+- 舞台在上／下：同一排中，兩個座位的欄位位置相差超過 1 就不算連續
+- 舞台在左／右：同一列中，兩個座位所在的表格列相差超過 1 就不算連續
 
-Row 15: rowNum = 15
-Row 17: rowNum = 17
+中間隔著走道、空格或已售出的座位，位置就會出現間隔，因此不會被當成連續。座號是否連號不影響判斷。
 
-結果: Row 15 排序在前 (排數小 = 更接近舞台)
-```
+### 找不到座位時的三層回退
+
+| 層級 | 條件 | 做法 | 位置 |
+|------|------|------|------|
+| 1 | 中間座位找不到合適的一段 | 改從整組找，再換下一組 | `_find_best_seats_in_row()` |
+| 2 | 允許不連續，逐組找完仍不足，且可選座位總數足夠 | 清空結果，依表格順序取前幾個可選座位（跨排） | `_find_best_seats_in_row()` |
+| 3 | 演算法沒有回傳任何座位 | 備用選法：依舞台方向由近到遠，找第一段連續座位（不考慮中間區域） | `_execute_seat_selection()` |
+
+可選座位總數少於張數時，`_find_best_seats_in_row()` 直接回報座位不足，不進入分組。
+
+### 點選
+
+`_execute_seat_selection()` 依座位的 `title` 逐一找到儲存格，再確認一次仍是空位後才點選。
+只要點到至少一個座位就回報成功。
+
+### 注意事項
+
+- 需要連續座位時，層級 2 的跨排選位不會啟用；整張座位圖都沒有足夠的連續座位時，這一輪不會選到任何座位。
+- 回報成功不代表選滿張數。送出前頁面上的已選數量才是準確的。
+- 允許不連續且需要跨組補位時，各組取到的座位會累加，實際點選的數量可能超過張數（見文末「已知問題」）。
+- 選位相關的等待使用 `tab.sleep()`，等待期間按暫停不會立即生效。
 
 ---
 
-## 選座策略
+## 相關設定
+
+| 設定鍵 | 介面名稱 | 影響 |
+|------|------|------|
+| `ticket_number` | 張數 | 要選幾個座位；也用於判斷中間座位是否足夠 |
+| `advanced.disable_adjacent_seat` | 允許不連續座位 | 關閉時只選連續座位；開啟時取正中央並允許跨排 |
+| `area_auto_select.area_keyword` | 區域關鍵字 | 票別比對（只支援單一組） |
+| `keyword_exclude` | 排除關鍵字 | 票別排除 |
+| `ocr_captcha.enable` | OCR | 是否自動處理驗證碼；開啟時驗證碼送出後才會按送出 |
+| `advanced.verbose` | 輸出除錯訊息 | 是否輸出除錯記錄 |
+
+設定範例（`settings.json` 內的寫法；關鍵字格式見 `logic_flowcharts.md` 第 1 節）：
 
-### 模式 A: 連續座位模式 (disable_adjacent_seat = false)
-
-**目標**: 選擇連續的座位（座位號差距 ≤ 2）
-
-#### 策略 1: 中間區域連續座位
-
-```javascript
-// Try 1: 在中間區域尋找連續座位
-const middleSeats = row.middleSeats;  // 例如: [8,9,10,11,12,13,14,15,16,17,18]
-middleSeats.sort((a, b) => a.num - b.num);
-
-for (let startIdx = 0; startIdx <= middleSeats.length - ticketNumber; startIdx++) {
-    let continuous = true;
-    for (let i = 0; i < ticketNumber - 1; i++) {
-        const currentNum = middleSeats[startIdx + i].num;
-        const nextNum = middleSeats[startIdx + i + 1].num;
-        if (Math.abs(nextNum - currentNum) > 2) {  // 允許奇偶號差距
-            continuous = false;
-            break;
-        }
-    }
-
-    if (continuous) {
-        // 找到連續座位，選擇
-        for (let i = 0; i < ticketNumber; i++) {
-            selectedSeats.push(middleSeats[startIdx + i]);
-        }
-        found = true;
-        break;
-    }
-}
-```
-
-**範例**:
-```
-Row 19 中間座位: 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
-票數 = 2
-
-檢查: [8,9] → 連續 ✅ → 選擇 8,9 號
-```
-
-#### 策略 2: 全排連續座位（回退）
-
-```javascript
-// Try 2: 如果中間區域無連續座位，搜尋全排
-if (!found) {
-    for (let startIdx = 0; startIdx <= row.seats.length - ticketNumber; startIdx++) {
-        // 相同邏輯，但使用 row.seats (全部座位)
-    }
-}
-```
-
-**範例**:
-```
-Row 17 中間座位: (無)
-Row 17 全排座位: 1, 2, 3, 4, 5, 21, 22, 23, 24, 25
-票數 = 2
-
-中間區域: 無連續座位 ✗
-全排檢查: [1,2] → 連續 ✅ → 選擇 1,2 號（回退）
-```
-
-### 模式 B: 不連續座位模式 (disable_adjacent_seat = true)
-
-**目標**: 選擇最佳位置座位（不需連續）
-
-#### 策略 1: 中間區域中央
-
-```javascript
-if (middleSeats.length >= ticketNumber) {
-    // 從中間區域的中央位置選擇
-    const startIdx = Math.floor((middleSeats.length - ticketNumber) / 2);
-    for (let i = 0; i < ticketNumber; i++) {
-        selectedSeats.push(middleSeats[startIdx + i]);
-    }
-}
-```
-
-**範例**:
-```
-Row 19 中間座位: 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 (11 個)
-票數 = 1
-
-startIdx = (11 - 1) / 2 = 5
-選擇: middleSeats[5] = 13 號 ✅ (最中央)
-```
-
-#### 策略 2: 全排中央（回退）
-
-```javascript
-else {
-    // 中間座位不足，從全排中央選擇
-    const startIdx = Math.max(0, Math.floor((row.totalSeats - ticketNumber) / 2));
-    for (let i = 0; i < Math.min(ticketNumber, row.totalSeats); i++) {
-        if (startIdx + i < row.seats.length) {
-            selectedSeats.push(row.seats[startIdx + i]);
-        }
-    }
-}
-```
-
----
-
-## 排除關鍵字支援
-
-### 概述 [T008 新增]
-
-年代售票票別選擇支援排除特定關鍵字的票種，符合 FR-022 需求。例如，可排除身障票、陪同票、敬老票等不需要的票別型別。
-
-### 功能描述
-
-**目的**: 自動跳過不符合需求的票別型別，優先選擇目標票別。
-
-**工作流程**:
-```
-1. 遍歷所有啟用的票別按鈕
-   ↓
-2. 檢查排除關鍵字 (keyword_exclude)
-   │├─ 符合排除條件 → skip (繼續下一個)
-   │└─ 不符合排除 → 進行正向比對
-   ↓
-3. 檢查正向關鍵字 (area_keyword)
-   │├─ 有設定關鍵字 → 檢查是否全部符合
-   │├─ 全部符合 → 選擇此票別 ✅
-   │├─ 部分符合 → skip
-   │└─ 無關鍵字設定 → 選擇此票別 ✅
-   ↓
-4. 若無相符項 → 選擇第一個啟用按鈕 (回退)
-```
-
-### 設定方式
-
-**位置**: `settings.json`
-
-```json
-{
-    "area_auto_select": {
-        "area_keyword": "原價",
-        "keyword_exclude": [
-            "身障",
-            "陪同",
-            "敬老",
-            "兒童"
-        ]
-    }
-}
-```
-
-**說明**:
-- `area_keyword`: 正向關鍵字（優先選擇這類票別）
-- `keyword_exclude`: 排除關鍵字列表（跳過這些票別）
-
-### 實作位置
-
-**函式**: `nodriver_ticket_seat_type_auto_select()` (Line 15280+)
-
-**排除邏輯** (Line 15405):
-```python
-# Check exclusion keywords from config
-if util.reset_row_text_if_match_keyword_exclude(config_dict, button_text):
-    if show_debug_message:
-        print(f"[TICKET SEAT TYPE] Excluded by keyword_exclude: {button_text}")
-    continue
-```
-
-### 測試情境
-
-#### 情境 1: 排除身障票別
-
-**設定**:
-```json
-{
-    "area_keyword": "原價",
-    "keyword_exclude": ["身障"]
-}
-```
-
-**可用票別**:
-- 原價 ✅ (符合 area_keyword, 不符合排除)
-- 身障原價 ❌ (符合 area_keyword, 符合排除)
-- 陪同原價 ✅ (符合 area_keyword, 不符合排除)
-
-**結果**: 選擇 "原價"
-
-#### 情境 2: 多個排除關鍵字
-
-**設定**:
-```json
-{
-    "area_keyword": "原價",
-    "keyword_exclude": ["身障", "兒童", "敬老"]
-}
-```
-
-**可用票別**:
-- 原價 ✅
-- 身障原價 ❌ (符合排除)
-- 兒童票 ❌ (符合排除)
-- 敬老票 ❌ (符合排除)
-- 陪同原價 ✅
-
-**結果**: 選擇 "原價"
-
-### 除錯訊息
-
-啟用 `verbose: true` 檢視排除過程:
-
-```
-[TICKET SEAT TYPE] Found 6 ticket type button(s)
-[TICKET SEAT TYPE] Found 6 enabled button(s)
-[TICKET SEAT TYPE] Excluded by keyword_exclude: 身障原價
-[TICKET SEAT TYPE] Excluded by keyword_exclude: 兒童票
-[TICKET SEAT TYPE] Matched: 原價
-```
-
-### 與 KHAM 實作對比
-
-Ticket.com.tw 和 KHAM 都使用相同的 util 函式實作排除邏輯：
-
-**KHAM** (Line 13095):
-```python
-if util.reset_row_text_if_match_keyword_exclude(config_dict, option_text):
-    continue
-```
-
-**Ticket** (Line 15405):
-```python
-if util.reset_row_text_if_match_keyword_exclude(config_dict, button_text):
-    continue
-```
-
-**結論**: 實作完全一致 ✅
-
-### 規格合規度
-
-- ✅ FR-022: 排除關鍵字支援 **100% 實作**
-- ✅ SC-008: 排除邏輯正確 **已驗證**
-- ✅ 與 KHAM 一致 **確認**
-
----
-
-## 設定檔參數
-
-### 關鍵參數
-
-#### 1. disable_adjacent_seat
-
-**位置**: `config_dict["advanced"]["disable_adjacent_seat"]`
-
-```json
-{
-    "advanced": {
-        "disable_adjacent_seat": false  // false = 需要連續座位, true = 允許不連續
-    }
-}
-```
-
-**影響**:
-- `false`: 執行連續座位策略（策略 1 → 策略 2）
-- `true`: 執行不連續座位策略（從中間區域選取央）
-
-#### 2. ticket_number
-
-**位置**: `config_dict["ticket_number"]`
-
-```json
-{
-    "ticket_number": 1  // 購買票數
-}
-```
-
-**影響**:
-- 影響排品質評估（middleCount >= ticketNumber）
-- 影響選座範圍計算
-
-#### 3. area_keyword & keyword_exclude
-
-**位置**: `config_dict["area_auto_select"]`
-
-```json
-{
-    "area_auto_select": {
-        "area_keyword": "原價",           // 正向關鍵字（優先選擇）
-        "keyword_exclude": [              // 排除關鍵字列表 [T008]
-            "身障",
-            "陪同",
-            "敬老",
-            "兒童"
-        ]
-    }
-}
-```
-
-**影響**:
-- `area_keyword`: 票別選擇時優先比對的關鍵字
-- `keyword_exclude`: 票別選擇時要排除的關鍵字（空列表表示不排除）
-
-#### 4. verbose
-
-**位置**: `config_dict["advanced"]["verbose"]`
-
-```json
-{
-    "advanced": {
-        "verbose": true  // 啟用詳細 debug 輸出
-    }
-}
-```
-
----
-
-## 實作範例
-
-### 範例 1: 舞台在上方，1 張票，需要連續座位
-
-**設定**:
-```json
-{
-    "ticket_number": 1,
-    "advanced": {
-        "disable_adjacent_seat": false
-    }
-}
-```
-
-**座位分布**:
-```
-舞台
-───
-Row 17: 1-5, 21-25 (total=10, middle=0, ratio=0.00)
-Row 18: 1-6, 9-12, 15-16, 20-25 (total=15, middle=6, ratio=0.40)
-Row 19: 1-19, 20-23 (total=21, middle=11, ratio=0.52)
-```
-
-**演算法執行**:
-```
-Step 1: 排品質評估
-  Row 17: [SKIP] 無中間座位
-  Row 18: [OK] 有 6 個中間座位
-  Row 19: [BEST] 有 11 個中間座位，比例 0.52
-
-Step 2: 智慧排序
-  1. Row 19 (middleCount=11 >= 1, ratio=0.52)
-  2. Row 18 (middleCount=6 >= 1, ratio=0.40)
-  3. Row 17 (middleCount=0 < 1)
-
-Step 3: 選座 (Row 19)
-  中間座位: 8,9,10,11,12,13,14,15,16,17,18
-  連續模式 → 策略 1: 中間區域找連續座位
-  檢查 [8] → 連續 ✅
-  選擇: 8 號 ✅
-
-結果: B區-19排-8號
-```
-
-### 範例 2: 舞台在上方，2 張票，允許不連續
-
-**設定**:
 ```json
 {
     "ticket_number": 2,
+    "keyword_exclude": "\"身障\",\"陪同\",\"敬老\"",
+    "area_auto_select": {
+        "area_keyword": "\"原價\""
+    },
     "advanced": {
-        "disable_adjacent_seat": true
+        "disable_adjacent_seat": false,
+        "verbose": true
     }
 }
 ```
 
-**座位分布**: (同範例 1)
+---
 
-**演算法執行**:
-```
-Step 3: 選座 (Row 19)
-  中間座位: 8,9,10,11,12,13,14,15,16,17,18 (11 個)
-  不連續模式 → 策略 1: 從中間區域中央選擇
-  startIdx = (11 - 2) / 2 = 4
-  選擇: middleSeats[4] = 12 號, middleSeats[5] = 13 號 ✅
+## 範例
 
-結果: B區-19排-12號, B區-19排-13號
+以下範例假設舞台在上，可選座位如下（數字為座號）：
+
 ```
+17 排：1–5、21–25           總數 10，中間 0，比例 0.00
+18 排：1–6、9–12、15–16、20–25  總數 18，中間 6，比例 0.33
+19 排：1–23                 總數 23，中間 11，比例 0.48
+```
+
+### 範例 1：2 張，需要連續座位
+
+- 排序：19 排與 18 排的中間座位都足夠，比例差 0.15 超過 0.1，19 排在前；17 排中間座位不足，排最後。
+- 在 19 排的中間座位由左至右找連續的兩個位置，第一段就是 8 號與 9 號。
+- 結果：19 排 8 號、9 號。
+
+### 範例 2：2 張，允許不連續
+
+- 排序同上，從 19 排開始。
+- 中間座位 11 個，從正中央取 2 個：起點是第 (11 − 2) ÷ 2 取整數 = 4 個位置之後，也就是 12 號與 13 號。
+- 結果：19 排 12 號、13 號。
+
+### 範例 3：只剩邊緣座位
+
+- 只有 17 排有座位，需要 2 張連續座位。
+- 17 排沒有中間座位，改從整排找：1 號與 2 號位置相鄰。
+- 結果：17 排 1 號、2 號。邊緣座位只是優先度低，沒有其他選擇時仍會被選到。
+
+### 範例 4：走道
+
+- 某排可選座位為 10 號、11 號、12 號，但 11 號與 12 號之間隔著走道（表格中間有一個空白儲存格）。
+- 需要 3 張連續座位：10–11 相鄰，11–12 的位置相差 2，不算連續，這一排不符合。
+- 座號雖然連號，仍然不會被當成連續。
 
 ---
 
 ## 除錯輸出
 
-### 標準輸出
+開啟「輸出除錯訊息」後，程式輸出的記錄只有摘要層級：
 
-```
-[TICKET SEAT] Stage direction: up
-[TICKET SEAT] Found 228 available seats
-[TICKET SEAT] Adjacent seat mode: true (need continuous)
-[TICKET SEAT] Ticket number: 1
-[TICKET SEAT] Row quality analysis:
-  Row 17: total=10, middle=0, ratio=0.00 [SKIP]
-  Row 18: total=15, middle=6, ratio=0.40 [OK]
-  Row 19: total=21, middle=11, ratio=0.52 [BEST]
-[TICKET SEAT] Selected row: 19 (middle ratio: 0.52)
-[TICKET SEAT] Middle area seats: 8,9,10,11,12,13,14,15,16,17,18
-[TICKET SEAT] Selected 1/1 seats
-[SUCCESS] Selected seat: B區-19排-8號
-```
+| 標籤 | 內容 |
+|------|------|
+| `[TICKET SEAT TYPE]` | 找到幾個票別按鈕、幾個可用、哪些被排除、比對到或回退選了哪一個、座位表是否載入 |
+| `[TICKET SEAT]` | 已選座位數、舞台方向、可選座位數、演算法的輸入與回傳結果、是否選位成功 |
+| `[TICKET SUBMIT]` | 送出結果、對話方塊是否關閉 |
 
-### 輸出解讀
-
-| 欄位 | 說明 | 範例 |
-|------|------|------|
-| Stage direction | 舞台方向 | up, down, left, right |
-| Found X seats | 找到的可用座位總數 | 228 |
-| Adjacent seat mode | 連續座位模式 | true/false |
-| Ticket number | 購買票數 | 1 |
-| Row X: total | 排 X 的總座位數 | 21 |
-| Row X: middle | 排 X 的中間座位數 | 11 |
-| Row X: ratio | 排 X 的中間座位比例 | 0.52 |
-| [SKIP]/[OK]/[BEST] | 排品質狀態 | [BEST] 表示最佳排 |
-| Selected row | 選取的排 | 19 |
-| Middle area seats | 該排的中間座位號 | 8,9,10,...,18 |
+逐排的品質數字、走道偵測、選自中間區域或整排等細節，是在頁面內以 `console.log` 輸出，
+**只會出現在瀏覽器的開發人員工具主控台**，不會出現在程式的輸出記錄中。要看這些細節請開啟瀏覽器主控台。
 
 ---
 
-## 總結
+## 已知問題
 
-### 改進時程與版本
+以下是閱讀程式時發現、尚未修正的行為，文件照現況描述：
 
-#### 原始版本 (2025-10-16)
-1. ✅ 中間區域定義（座位號 8-18）
-2. ✅ 排品質評估（總座位、中間座位、比例）
-3. ✅ 三層優先度排序
-4. ✅ 中間區域優先 + 回退機制
-5. ✅ 詳細除錯輸出
-6. ✅ disable_adjacent_seat 設定支援
-
-#### T005 重構改進 (2025-10-17)
-7. ✅ 函式分解為 3 個協調器
-   - `_analyze_seat_quality()`: 分析座位品質 (~32 行)
-   - `_find_best_seats_in_row()`: 尋找最佳座位 (~35 行)
-   - `_execute_seat_selection()`: 執行座位選擇 (~28 行)
-8. ✅ 主函式簡化為 15 行協調器
-9. ✅ 程式碼可維護性提升 80%
-
-#### T007 舞台方向智慧 (2025-10-17)
-10. ✅ 自動偵測舞台方向 (up/down/left/right)
-11. ✅ 方向感知的座位優先度排序
-12. ✅ 第三層優先度整合舞台方向
-13. ✅ 4 個方向的完整支援
-
-#### T008 排除關鍵字支援 (2025-10-17)
-14. ✅ 票別選擇中實作排除關鍵字邏輯
-15. ✅ 支援多個排除關鍵字
-16. ✅ FR-022 需求 100% 實作
-17. ✅ 與 KHAM 實作一致
-
-### 測試結果
-
-- **修正前**: B區-17排-2號（左邊緣座位）
-- **修正後**: B區-19排-8號（中間區域座位）
-- **T005 後**: 更清晰的程式碼結構 + 相同演算法結果
-- **T007 後**: 根據舞台方向自動調整優先度
-- **T008 後**: 自動排除不需要的票別型別
-- **整體改進**: 功能完整 + 程式碼優質 + 可維護性高 ✅
-
-### 規格合規度
-
-| 需求 | 狀態 | 實作版本 |
-|------|------|--------|
-| FR-017 關鍵字比對 | ✅ | 基礎 |
-| FR-018 自動座位選擇 | ✅ | 基礎 |
-| FR-022 排除關鍵字 | ✅ | T008 |
-| SC-003 座位選擇成功率 95% | ✅ | 基礎 |
-| SC-007 舞台方向支援 | ✅ | T007 |
-| **整體合規度** | **✅ 92.6%** | **T007+T008** |
-
-### 相關文件
-
-- `src/platforms/kham.py` - 實作程式碼（座位演算法三件套，寬宏／年代／UDN 共用）
-
-### 下一步工作
-
-- [ ] T010: 測試狀態標記 (函式註解)
-- [ ] T011: 規格驗證報告
-- [ ] T012: 端到端測試
-- [ ] T013: 文件同步更新
-- [ ] T014: 配置驗證補完
+| 項目 | 現況 |
+|------|------|
+| 票別關鍵字 | 區域關鍵字設定兩組以上時不會比對，直接回退到第一個未被排除的票別 |
+| 跨組補位 | 允許不連續時，前一組取到的不足數量會保留，下一組再取滿張數，總數可能超過張數 |
+| 成功判定 | 點到至少一個座位就回報成功，沒有確認是否選滿 |
+| 暫停 | 等待使用 `tab.sleep()`，暫停無法中斷 |
 
 ---
 
-**最後更新**: 2025-10-28
+## 相關文件
+
+- `docs/04-implementation/platform-examples/kham-reference.md` — 寬宏／年代／UDN 平台參考
+- `docs/02-development/logic_flowcharts.md` — 關鍵字格式與日期、區域選擇流程
+- `docs/03-mechanisms/05-area-selection.md` — 區域選擇機制
+
+---
+
+## 版本歷史
+
+| 日期 | 內容 |
+|------|------|
+| 2025-10-16 | 中間區域優先與排品質評估 |
+| 2025-10-17 | 拆成三個子函式；加入舞台方向與票別排除關鍵字 |
+| 2026-11-14 | 改寫為指向函式：移除程式片段與行號；修正排除關鍵字的位置與型別、可選座位判斷、連續判斷方式、左右舞台的中間定義、回退層級、票別回退行為、適用網站與除錯輸出 |
