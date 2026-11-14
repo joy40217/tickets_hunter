@@ -1,7 +1,7 @@
 # 機制 15：Cloudflare Turnstile 偵測與處理
 
 **文件說明**：說明搶票系統的 Cloudflare Turnstile 偵測機制與 CDP Shadow DOM 穿透點擊實作
-**最後更新**：2026-09-10
+**最後更新**：2026-11-14
 
 ---
 
@@ -110,15 +110,19 @@ token 本身的判讀：未解時 `value` 為空字串，解開後是數百字�
 ```
 主迴圈（每 50ms）
     ↓
-URL 變更 → cloudflare_checked = False
+URL 變更 → cloudflare_checked = False、失敗次數歸零
     ↓
-cloudflare_checked == False?
+cloudflare_checked == False 且失敗次數 < 3?
     ├─ 執行 detect_cloudflare_challenge()
-    ├─ 偵測到 → handle_cloudflare_challenge() → continue
+    ├─ 偵測到 → handle_cloudflare_challenge()
+    │     ├─ 成功 → 失敗次數歸零，下一輪重新偵測
+    │     └─ 失敗 → 失敗次數 +1，下一輪再試
     └─ 未偵測到 → 進入平台路由（KKTIX / TixCraft / ...）
 ```
 
-效能考量：偵測只在 URL 變更時執行一次，不影響 50ms 迴圈效能。
+- **沒有挑戰的頁面**：偵測只在 URL 變更時執行一次，不影響 50ms 迴圈效能。
+- **有挑戰的頁面**：處理失敗時下一輪會重新偵測並再試，不是只做一次。同一個網址最多失敗 3 次，之後停止嘗試並輸出 `[CLOUDFLARE] Max failures reached`，等網址改變才重新開始。
+- 處理成功後也會再偵測一次，確認挑戰確實消失。
 
 ### 登入頁例外
 

@@ -1,7 +1,7 @@
 # 機制 11：排隊與付款 (Stage 11)
 
 **文件說明**：說明搶票系統的排隊機制（Queue-IT、平台內建排隊）與付款頁面偵測策略
-**最後更新**：2026-06-10
+**最後更新**：2026-11-14
 
 ---
 
@@ -58,23 +58,30 @@ TicketPlus 使用 Vue.js 實作的頁面內排隊機制。
 
 **排隊偵測** — `nodriver_ticketplus_check_queue_status()`（`src/platforms/ticketplus.py`）：
 
-透過 JS 評估偵測多種排隊指標：
-- **關鍵字偵測**：「排隊購票中」、「請稍候」、「請勿離開」、「正在處理」等 9 個中文關鍵字
-- **遮罩層偵測**：`.v-overlay__scrim` 元素 opacity 為 1 或 display 非 none
-- **對話方塊偵測**：`.v-dialog` 內文包含「排隊」或「請稍候」
+判定規則是「**沒有失敗對話框，而且（頁面文字含排隊關鍵字，或有可見的排隊對話框）**」：
 
-**排隊監控迴圈**（`nodriver_ticketplus_main()` 內）：
+- **關鍵字偵測**：頁面的可見文字含有 `CONST_TICKETPLUS_QUEUE_KEYWORDS` 內任一字詞。用的是可見文字，隱藏中的對話框不算。
+- **對話方塊偵測**：掃描所有**可見**的對話框，內文含排隊字詞即算。
+- **失敗對話框否決**：任何可見對話框含有 `CONST_TICKETPLUS_FAILURE_KEYWORDS`（購票失敗、銷售一空等）時，一律判定為不在排隊中，讓主流程去處理失敗彈窗。
+- **遮罩層不參與判定**：`.v-overlay__scrim` 只寫進除錯記錄。Vuetify 的每個對話框與載入畫面都會帶遮罩，把它當成排隊指標會讓監控迴圈一直轉到時間上限（#389）。
+
+**排隊監控迴圈** — `_ticketplus_monitor_queue()`（不在 `nodriver_ticketplus_main()` 內，由主流程呼叫）：
 
 ```
-偵測到排隊 → 進入 while True 迴圈 → 每 5-10 秒隨機間隔檢查
-→ URL 含 /confirm/ 或 /confirmseat/ → 跳出排隊
-→ check_queue_status 回傳 False → 排隊結束
+偵測到排隊 → 進入監控迴圈（上限 600 秒）
+  每 0.5 秒：檢查網址與失敗彈窗
+  每 5–10 秒（隨機）：重新判定是否仍在排隊
+→ 網址含 /confirm/ 或 /confirmseat/ → 回傳 confirmed
+→ 出現購票失敗彈窗（能關就關掉）→ 回傳 order_fail
+→ 判定已不在排隊 → 回傳 queue_end
+→ 超過時間上限、被暫停或發生錯誤 → 回傳 timeout
 ```
 
 重要設計：
-- 隨機等待 5-10 秒防止固定頻率被偵測（`random.uniform(5.0, 10.0)`）
-- 僅在 URL 變化時輸出記錄，避免重複訊息
-- 支援暫停機制（`check_and_handle_pause()`）
+- 排隊狀態的重新判定維持 5–10 秒的隨機間隔，避免固定頻率；網址與失敗彈窗則每 `CONST_TICKETPLUS_QUEUE_URL_POLL_INTERVAL` 秒檢查一次，不必等到下一次重新判定才發現
+- **有時間上限**：`CONST_TICKETPLUS_QUEUE_MONITOR_MAX`（600 秒）。超過後回到主迴圈重新判斷，不是無限迴圈
+- 回傳狀態字串，呼叫端依狀態決定下一步
+- 支援暫停機制，暫停時結束監控
 
 ### 3. 外部排隊頁面 — HKTicketing
 
@@ -138,7 +145,7 @@ FunOne 使用自動重導的等待頁面（`src/platforms/funone.py`）。
 1. **不干擾排隊**：排隊期間不操作頁面，避免被踢出
 2. **隨機間隔**：檢查頻率加入隨機性，降低自動化偵測風險
 3. **僅通知不付款**：系統不自動填寫信用卡或完成付款，保障使用者安全
-4. **一次性通知**：`played_sound_order` 旗標確保通知只觸發一次
+4. **一次性通知**：以模組 `_state` 內的旗標確保通知只觸發一次。多數平台用 `played_sound_order`，遠大用 `is_popup_confirm`
 
 ---
 

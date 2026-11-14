@@ -1,7 +1,7 @@
 # 機制 12：錯誤處理 (Stage 12)
 
 **文件說明**：說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制
-**最後更新**：2026-06-10
+**最後更新**：2026-11-14
 
 ---
 
@@ -25,8 +25,8 @@
 
 透過 CDP `JavascriptDialogOpening` 事件處理器攔截 alert：
 - 售完關鍵字：`['售完', '已售完', '選購一空', 'sold out', 'no tickets']`
-- 偵測到售完後設定冷卻時間戳 `sold_out_cooldown_until`（Issue #188）
-- 冷卻期間依 `auto_reload_page_interval` 設定等待後重試
+- 偵測到售完且「自動刷新頁面間隔(秒)」大於 0 時，設定冷卻時間戳 `sold_out_cooldown_until`（Issue #188），長度就是該間隔；間隔為 0 時不設冷卻
+- 冷卻只由 `nodriver_tixcraft_date_auto_select()` 讀取：進入日期選擇時若冷卻未到，先等到冷卻結束再繼續
 
 **TixCraft 日期頁面售完過濾**（`nodriver_tixcraft_date_auto_select`）：
 
@@ -56,10 +56,11 @@
 - 關閉 alert 使用重試機制（最多 3 次，每次間隔 0.1 秒）
 - 處理 CDP -32602 錯誤（dialog 已被其他處理器關閉）
 
-**iBon 全域 alert 處理器**（`nodriver_ibon_main` 內註冊）：
+**iBon 全域 alert 處理器** — `register_ibon_alert_handler()`（`src/platforms/ibon.py`）：
 
+- 註冊邏輯獨立成一個函式，由 `nodriver_ibon_main()` 與 `nodriver_goto_homepage()` 兩處呼叫；以 `_state["alert_handler_registered"]` 確保只註冊一次
 - 跳過暫停狀態（讓使用者手動處理）
-- 跳過結帳頁面（重要 alert 不自動關閉）
+- 結帳頁面**不是一律跳過**：訊息屬於已知的售完或失敗類（已售完、別人搶先一步、已無可配座位等）仍會自動關閉；其他訊息才留給使用者處理
 - 同樣使用 3 次重試機制關閉 alert
 
 ### 3. 頁面載入與網路錯誤
@@ -71,17 +72,22 @@
 "HTTP Error 500", "HTTP Error 503", "504 Gateway Time-out", "502 Bad Gateway",
 "Server Error in '/' Application", "System.Data.SqlClient.Sql"
 ```
-偵測到後透過 `nodriver_hkticketing_url_redirect()` 重導回入口頁面。
+這類**頁面內容**的錯誤由 `nodriver_hkticketing_content_refresh()` 處理：只在網址屬於 `HKTICKETING_CHECK_URL_LIST`／`HKTICKETING_CHECK_FULL_URL_LIST` 時讀取頁面內容，內容含有 `HKTICKETING_CONTENT_RETRY_STRING_LIST` 的字串就導向同網域的 `default.aspx`，再依「自動刷新頁面間隔(秒)」等待。同網域 iframe 內的錯誤由 `nodriver_hkticketing_travel_iframe()` 以相同方式處理。
+
+`nodriver_hkticketing_url_redirect()` 處理的是另一件事：**網址**屬於排隊或偵測頁（`HKTICKETING_REDIRECT_URL_LIST`）時導回入口頁，見 [機制 11](11-queue-payment.md)。
 
 **HKTicketing 403 處理**：
 
-在入口頁面偵測到 `Access denied (403)` 或 `Current session has been terminated` 時，自動刷新頁面。
+在入口頁面（`entry-hotshow.hkticketing.com`）偵測到 `Access denied (403)` 或 `Current session has been terminated` 時，改為導向 `hotshow.hkticketing.com`，不是重新整理原頁。這段在 `nodriver_hkticketing_url_redirect()` 內。
 
 ### 4. Cloudflare 挑戰
 
 獨立的重試機制 — `handle_cloudflare_challenge()`（`src/nodriver_common.py`）：
 - 最大重試次數：`CLOUDFLARE_MAX_RETRY = 3`（定義於 `src/nodriver_common.py`）
-- 遞增等待：基礎等待時間 + `retry_count * 2` 秒
+- 重試前的等待：第 2 次起，每次先等 `3 + 重試次數` 秒
+- 有送出點擊時：由 `wait_for_challenge_cleared()` 確認挑戰是否解除，等候 token 的上限是 `CLOUDFLARE_TOKEN_WAIT`（6 秒）
+- 沒有送出點擊時：等 `CLOUDFLARE_WAIT_TIME + 重試次數 × 2` 秒後重新偵測，挑戰已消失就算成功
+- 失敗時不重新整理頁面，避免把正在進行或已通過的挑戰丟掉
 - 詳見 `docs/03-mechanisms/15-cloudflare-turnstile.md`
 
 ### 5. WebSocket 靜默斷線（silent-but-count）
@@ -126,7 +132,7 @@
 
 | 情境 | 最大次數 | 間隔 | 程式碼位置 |
 |------|---------|------|-----------|
-| Cloudflare 挑戰 | 3 次 | 遞增（3 + retry * 2 秒） | `nodriver_common.py`（handle_cloudflare_challenge） |
+| Cloudflare 挑戰 | 3 次 | 重試前等 3 + 重試次數 秒；點擊後最多等 6 秒確認 | `nodriver_common.py`（handle_cloudflare_challenge） |
 | KKTIX 按鈕點擊 | 3 次 | 固定重試 | `platforms/kktix.py` |
 | Alert 關閉 | 3 次 | 0.1 秒 | `platforms/tixcraft.py`（alert 處理器） |
 | 驗證碼填寫 | max_retries | 逐次重試 | `platforms/kktix.py` |
@@ -136,21 +142,23 @@
 TixCraft 售完偵測使用非阻塞式冷卻機制：
 - 不在 alert 處理器中 sleep（event handler 不阻塞主迴圈）
 - 改為設定 `sold_out_cooldown_until` 時間戳
-- 主迴圈在冷卻期間跳過操作
+- 只有拓元的日期選擇函式會讀這個時間戳並等待；主迴圈本身與其他階段不受影響
 
 ### 區域重試計數器（TixCraft）
 
 `area_retry_count`（`platforms/tixcraft.py` 的 `_state`）：
-- 選票區域每次嘗試失敗 +1
-- 達到 60*15（15 分鐘）次後重置
-- 短期內連續失敗 10 次後也重置，防止無限迴圈
+- 拓元：每次呼叫區域選擇就 +1，累計到 900 次（60 × 15）時歸零並等待 5 秒
+- Ticketmaster：區域或票數設定沒有成功時 +1，連續 30 次後歸零、回到選區階段並重新整理頁面
+- 離開區域頁時歸零
+- 沒有「連續失敗 10 次就重置」的規則
 
 ### 自動刷新頁面
 
 當選票失敗時，依 `auto_reload_page_interval` 設定自動刷新：
-- `interval = 0`：立即刷新
-- `interval > 0`：等待 N 秒後刷新
-- 透過 `tab.reload()` 重新載入頁面
+- `interval = 0`：**不做輪詢式的重新整理**，頁面停在原處，主迴圈下一輪再判斷一次（#396）
+- `interval > 0`：以可被暫停與停止中斷的 `wait_before_reload()` 等待 N 秒後，再用 `tab.reload()` 重新載入
+
+設定說明把 0 定義為「停用自動刷新」。少數復原用的重新整理（例如 Ticketmaster 連續 30 次失敗後）不受這個規則限制。
 
 ---
 
@@ -162,8 +170,8 @@ TixCraft 售完偵測使用非阻塞式冷卻機制：
 - `area_retry_count`：區域重試計數（TixCraft）
 - `captcha_alert_detected`：驗證碼錯誤旗標（TixCraft）
 - `sold_out_cooldown_until`：售完冷卻時間戳（TixCraft）
-- `queue_it_enter_time`：Queue-IT 進入時間（iBon）
-- `alert_handler_registered`：Alert 處理器註冊旗標（iBon）
+- `queue_it_enter_time`：Queue-IT 進入時間（iBon、TixCraft）
+- `alert_handler_registered`：Alert 處理器註冊旗標（iBon、TixCraft）
 
 各平台的狀態字典為模組層級 `_state` dict（位於各自的 `src/platforms/*.py`）。
 

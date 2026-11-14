@@ -1,11 +1,11 @@
 # 機制 19：購票資格（跨階段）
 
 **文件說明**：KKTIX 限定身分票券的資格選擇機制——三種 `oq.type` 的 DOM 判定、資格區塊隨票數動態插入的時序、radio 與序號的填寫順序，以及 #377 / #375 死結的成因
-**最後更新**：2026-08-04
+**最後更新**：2026-11-14
 
 **適用平台**：KKTIX
 **相關階段**：Stage 6（票數設定）→ 本機制 → Stage 10（訂單送出）
-**相關 Issue**：#377、#375
+**相關 Issue**：#377、#375、#403、#436
 
 ---
 
@@ -112,13 +112,23 @@ nodriver_kktix_check_qualification      讀取狀態
 nodriver_kktix_select_qualification     選第一個可選 radio（JS click，見下）
     ↓  型態為 member_code
 nodriver_kktix_wait_member_code_enabled 輪詢等 ng-disabled 解除
-    ↓
+    ↓  這一輪點了 radio，或 radio 已被選取但序號還沒填
 nodriver_kktix_order_member_code        填序號（取 advanced.discount_code）
     ↓
 nodriver_kktix_check_qualification      重新確認
-    ↓  status != 'pending'
+    ↓  status != 'pending'，且「KKTIX點選下一步按鈕」已開啟
 nodriver_kktix_press_next_button        送出
 ```
+
+「選資格、填序號」這一段獨立成 `nodriver_kktix_satisfy_qualification()`，由兩處呼叫：
+
+- `nodriver_kktix_handle_qualification_and_next()`：一般流程，滿足資格後按下一步。
+- 驗證問題的流程：活動同時有驗證問題與購票資格時，驗證問題那條路徑會自己按下一步，所以也要先跑這一段，否則序號不會被填（#436）。
+
+**填序號的條件不是「這一輪自己點了 radio」。** 只有一個資格選項時，KKTIX 會替使用者預先選好，程式這一輪不會再點任何 radio。若以「自己點過」當作填序號的前提，序號永遠不會填，狀態一直停在 `pending`，流程卡死（#403）。現行條件是下列任一成立就填：
+
+- 這一輪點選了 radio
+- 已經有被選取的 `member_code` 選項，而且它的序號欄位還是空的（由 `_kktix_selected_member_code_is_unfilled()` 判斷）
 
 **序號必須在選定 radio 之後才填。** 序號欄位隸屬於某一個資格選項，
 在選定之前填寫會寫到錯誤的（或不存在的）選項上。
@@ -177,7 +187,8 @@ if input_text_element is None:
 | `nodriver_kktix_select_qualification` | 選第一個可選 radio |
 | `nodriver_kktix_wait_member_code_enabled` | 輪詢等 ng-disabled 解除 |
 | `nodriver_kktix_order_member_code` | 填會員序號 |
-| `nodriver_kktix_handle_qualification_and_next` | 編排上述流程並送出 |
+| `nodriver_kktix_satisfy_qualification` | 選資格並填序號，回傳處理後的資格狀態 |
+| `nodriver_kktix_handle_qualification_and_next` | 呼叫上一個函式，資格滿足後送出 |
 
 皆位於 `src/platforms/kktix.py`。
 

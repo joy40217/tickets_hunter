@@ -1,7 +1,7 @@
 # 機制 17：多開實例（Multi-Instance）
 
 **文件說明**：同時執行多個搶票實例的隔離機制——實例識別、狀態目錄、暫停語意、heartbeat 儀表板與平台限制
-**最後更新**：2026-06-13
+**最後更新**：2026-11-14
 
 ---
 
@@ -52,6 +52,7 @@
 src/（或 EXE 目錄，= util.get_app_root()）
 ├── settings.json                  ← default profile，不動
 ├── MAXBOT_INT28_IDLE.txt          ← default 實例的暫停檔（原位置）
+├── MAXBOT_INT28_QUIT.txt          ← default 實例的停止檔
 ├── heartbeat.txt                  ← default 實例心跳
 ├── profiles/                      ← 具名 profile 的設定檔
 │   ├── kktix-a.json
@@ -59,6 +60,7 @@ src/（或 EXE 目錄，= util.get_app_root()）
 └── instances/                     ← 只放「非 default」實例的狀態檔
     └── kktix-a/
         ├── MAXBOT_INT28_IDLE.txt
+        ├── MAXBOT_INT28_QUIT.txt
         ├── MAXBOT_LAST_URL.txt
         ├── MAXBOT_QUESTION.txt
         ├── MAXBOT_ONLINE_ANSWER.txt
@@ -81,11 +83,13 @@ src/（或 EXE 目錄，= util.get_app_root()）
 | 函式 | 狀態檔 | 用途 |
 |------|--------|------|
 | `check_and_handle_pause()` / `sleep_with_pause_check()` / `asyncio_sleep_with_pause_check()` | `MAXBOT_INT28_IDLE.txt` | 暫停檢查 |
+| `check_and_handle_quit()` | `MAXBOT_INT28_QUIT.txt` | 停止檢查（見下方「停止語意」） |
+| `wait_before_reload()` | 以上兩個檔案 | 重新整理前的等待，暫停或停止時提前結束 |
 | `write_last_url_to_file()` | `MAXBOT_LAST_URL.txt` | 狀態列 URL |
 | `write_question_to_file()` | `MAXBOT_QUESTION.txt` | 線上答題問題 |
 | `util.get_answer_list_from_user_guess_string()` | `MAXBOT_ONLINE_ANSWER.txt` | 線上答題答案（讀） |
 
-例外：`platforms/kktix.py`、`ibon.py`、`tixcraft.py` 的 alert handler 內各有一處**直接** `os.path.exists(暫停檔)`，也已改走 `util.get_instance_state_path`。
+例外：alert handler 內**直接**用 `os.path.exists(暫停檔)` 檢查暫停的地方共有四處，都已改走 `util.get_instance_state_path`：`platforms/kktix.py` 一處、`platforms/ibon.py` 一處、`platforms/tixcraft.py` 兩處（驗證碼錯誤的 alert 處理器與全域 alert 處理器各一）。
 
 瀏覽器層級隔離為天然成立：zendriver 未指定 `user_data_dir` 時每實例自動取得 `%TEMP%/uc_*` 隨機獨立目錄，瀏覽器 prefs / Local State（寫在 `conf.user_data_dir`）與 Cookie（從各自 config 注入）皆獨立。captcha 截圖走記憶體 buffer 不落地，無碰撞。
 
@@ -105,6 +109,16 @@ src/（或 EXE 目錄，= util.get_app_root()）
 `change_maxbot_status_by_keyword()`（`src/settings.py`，由 `settgins_gui_timer` 每 0.4s 驅動）走訪 `list_profile_names()`，對每個 profile `load_json(profile)` 讀其 `advanced.idle_keyword` / `resume_keyword` / `idle_keyword_second` / `resume_keyword_second`，命中時呼叫 `maxbot_idle(profile)` / `maxbot_resume(profile)`。每個實例依**自己 profile** 的關鍵字暫停／恢復自己。
 
 > 序號／自訂 `--instance` 實例（無對應 profile json）不納入關鍵字排程，因其 backing profile 僅啟動器記憶體知道。
+
+---
+
+## 停止語意：per-instance
+
+停止與暫停對稱，同樣以檔案為訊號、每個實例各自一份：
+
+- 設定介面的停止由 `maxbot_stop()`（`src/settings.py`，對應 `/stop`）在該實例的狀態目錄建立停止檔 `MAXBOT_INT28_QUIT.txt`。
+- 主迴圈每一輪以 `check_and_handle_quit()` 檢查自己的停止檔；偵測到就關閉瀏覽器並結束行程，結束前刪除自己的停止檔與心跳檔，讓儀表板在下一次輪詢就顯示離線。
+- 啟動實例時，`launch_maxbot()`（`src/settings.py`）會先清除該實例殘留的停止檔與暫停檔，避免新啟動的實例立刻被停止或暫停。
 
 ---
 
@@ -164,8 +178,8 @@ src/（或 EXE 目錄，= util.get_app_root()）
 |------|------|
 | `src/util.py` | `set_instance_id` / `get_instance_id` / `get_instance_state_path` / `launch_maxbot`（`instance=` 參數） |
 | `src/nodriver_tixcraft.py` | `main()` 實例 id 推導、heartbeat 寫入、`reload_config`（監看實際載入的設定檔） |
-| `src/nodriver_common.py` | `check_and_handle_pause` / `write_last_url_to_file` / `write_question_to_file`（走 instance path） |
-| `src/settings.py` | `InstancesHandler` / `list_instance_ids` / `get_instance_status` / `get_instance_state_filepath` / `list_profile_names` / `ProfilesHandler` / `RunHandler` / `launch_maxbot` / `change_maxbot_status_by_keyword` / `clean_tmp_file` |
+| `src/nodriver_common.py` | `check_and_handle_pause` / `check_and_handle_quit` / `wait_before_reload` / `write_last_url_to_file` / `write_question_to_file`（走 instance path） |
+| `src/settings.py` | `InstancesHandler` / `list_instance_ids` / `get_instance_status` / `get_instance_state_filepath` / `list_profile_names` / `ProfilesHandler` / `RunHandler` / `StopHandler` / `launch_maxbot` / `maxbot_stop` / `change_maxbot_status_by_keyword` / `clean_tmp_file` |
 | `src/www/settings.{html,js}` | profile 分頁列、執行中實例面板、重複 RUN 確認框、風險 badge、答題實例選擇器 |
 
 ---
@@ -184,3 +198,4 @@ src/（或 EXE 目錄，= util.get_app_root()）
 | 版本 | 日期 | 變更內容 |
 |------|------|---------|
 | v1.0 | 2026-06-13 | 初版：多開實例機制（Phase 1–3：CLI 隔離、profile UI、heartbeat 儀表板、重複 RUN、per-instance idle_keyword、風險警示） |
+| v1.1 | 2026-11-14 | 補上停止檔與停止語意；更正 alert 處理器內直接檢查暫停檔的位置數 |

@@ -1,9 +1,9 @@
 # Active Polling Pattern（主動輪詢機制）
 
 **文件說明**：定義冷卻刷新期間的等待與輪詢標準模式
-**最後更新**：2026-06-10
+**最後更新**：2026-11-14
 
-> ⚠️ **文件狀態**：Active Polling 為設計概念，尚未實作。目前所有平台統一使用 **Simple Wait 模式**。
+> ⚠️ **文件狀態**：Active Polling 為設計概念，尚未實作。目前各平台使用 **Simple Wait 模式**。
 
 ---
 
@@ -11,92 +11,43 @@
 
 ### 概述
 
-所有平台在刷新重試時統一使用 Simple Wait 模式：等待設定的冷卻間隔後重載頁面。
+平台在「沒選到、需要重新整理再試」時使用 Simple Wait 模式：先確認允許重新整理，等待設定的間隔，再重新載入頁面。
 
 ```
-[check] → 未找到目標 → [sleep interval] → [reload] → [check] → ...
+[check] → 未找到目標 → 間隔 > 0？ ─否→ 不重新整理，主迴圈下一輪再判斷
+                          │是
+                          ▼
+                    [可中斷的等待] → [reload] → [check] → ...
 ```
 
-> **重要**：所有平台的冷卻重載順序統一為 **Sleep → Reload**，
-> 確保 reload 後取得的最新資料能立即被檢查，不被冷卻等待浪費。
+### 標準做法
 
-### 標準範本
+以拓元的 `nodriver_tixcraft_date_auto_select()` 與 `nodriver_tixcraft_area_auto_select()` 為範本（`src/platforms/tixcraft.py`），沒有選到目標時依序：
 
-```python
-# Simple Wait Pattern - 標準模板（所有平台統一）
-interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-if interval > 0:
-    debug.log(f"[STAGE SELECT] Waiting {interval}s before reload...")
-    await asyncio.sleep(interval)   # 1. 先等待冷卻
+1. **先判斷是否允許重新整理**：`_is_page_reload_enabled()` 檢查 `advanced.auto_reload_page_interval` 是否大於 0。
+   - 設定說明把 0 定義為「停用自動刷新」。間隔為 0 或負數時**不重新整理**，直接返回。
+   - 這一步不能省。少了它，間隔為 0 時會略過等待、直接重新整理，而主迴圈約每 50 毫秒跑一輪，等於每秒重新整理數十次（#396）。
+2. **記錄一行**：說明為什麼沒選到，以及接下來會在幾秒後重新整理，或自動刷新已停用。
+3. **等待**：用 `nodriver_common.wait_before_reload()`。它每 0.5 秒檢查一次暫停與停止，回傳 True 表示等待被中斷，此時要**略過這次重新整理並返回**，由主迴圈處理暫停或停止。
+4. **重新載入**：`tab.reload()` 包在 `try/except` 內，失敗時用 `debug.exception()` 記錄。
+5. **返回實際結果**：函式的回傳值要照常回傳（例如是否點到日期），不要寫成沒有回傳值的 `return`。
 
-debug.log(f"[STAGE SELECT] Reloading page...")
-try:
-    await tab.reload()              # 2. 再重載（最新資料立即可用）
-except Exception:
-    pass
-```
+### 注意事項
 
-### 實際程式碼參照
-
-#### Stage 4: 日期選擇
-
-**檔案**：`src/platforms/tixcraft.py`
-**函式**：`nodriver_tixcraft_date_auto_select()`
-
-```python
-# Auto refresh if no date was selected (for strict mode or sold out scenarios).
-# One line says why nothing was opened and what happens next.
-is_reload_enabled = not is_date_clicked and _is_page_reload_enabled(config_dict, debug, "DATE SELECT")
-if not is_date_clicked:
-    reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-    debug.log(f"[DATE SELECT] No date selected: "
-              f"{_tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword)}; "
-              + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
-if is_reload_enabled:
-    # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket). The
-    # wait ends early on pause or stop, which the main loop then handles.
-    interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-    if interval > 0 and await wait_before_reload(interval, config_dict):
-        debug.log("[DATE SELECT] Reload cancelled: pause or stop requested")
-        return is_date_clicked
-
-    debug.log("[DATE SELECT] Reloading the page")
-    try:
-        await tab.reload()
-    except Exception:
-        debug.exception("[DATE SELECT] page reload failed:")
-```
-
-#### Stage 5: 區域選擇
-
-**檔案**：`src/platforms/tixcraft.py`
-**函式**：`nodriver_tixcraft_area_auto_select()`
-
-```python
-# Auto refresh if needed. The reason and the next step are logged in one
-# line just before this (see the date stage above).
-if is_reload_enabled:
-    interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-    # The wait ends early on pause or stop, which the main loop then handles.
-    if interval > 0 and await wait_before_reload(interval, config_dict):
-        debug.log("[AREA SELECT] Reload cancelled: pause or stop requested")
-        return
-
-    debug.log("[AREA SELECT] Reloading the page")
-    try:
-        await tab.reload()
-    except Exception:
-        debug.exception("[AREA SELECT] page reload failed:")
-```
-
-等待一律用 `nodriver_common.wait_before_reload()`：每 0.5 秒檢查一次暫停與停止，按下暫停或停止後會立刻結束等待並略過這次重新整理。原本的 `sleep_with_pause_check()` 只在開始等待前檢查一次。
+- **不要用 `asyncio.sleep()` 或 `tab.sleep()` 等待重新整理間隔。** 這兩個在等待期間不檢查暫停，間隔設成 30 秒時，暫停與停止按鈕會有最多 30 秒沒有反應。`sleep_with_pause_check()` 也只在開始等待前檢查一次，同樣不適用。
+- `tab.reload()` 送出指令後立刻返回，不等新頁面載入完成。重新整理後如果同一輪還要讀頁面，要先等清單出現。
+- **順序並非所有平台都是「先等再重新整理」。** 寬宏的區域頁（`nodriver_kham_performance()`）是先重新整理、再等待：等待放在後面，是為了讓新頁面有時間載入，避免下一輪讀到空的清單又立刻重新整理；即使間隔為 0 也至少等 `CONST_KHAM_RELOAD_SETTLE` 秒。
+- **「間隔 0 不重新整理」目前只有拓元模組透過 `_is_page_reload_enabled()` 統一處理。** 其他平台各自檢查間隔，行為不完全一致，例如寬宏的日期頁在間隔為 0 時會改等 1 秒後照樣重新整理。修改或新增平台時以拓元的做法為準。
+- 復原用的重新整理（例如 Ticketmaster 票數設定連續失敗 30 次後）不屬於輪詢，不受「間隔 0 不重新整理」限制。
 
 ### 新平台實作檢查清單
 
-- [ ] 使用 `config_dict["advanced"]["auto_reload_page_interval"]` 取得間隔
-- [ ] **先** `asyncio.sleep(interval)` **再** `tab.reload()`（Sleep → Reload 順序）
-- [ ] 使用 `debug.log()` 輸出除錯訊息
-- [ ] `tab.reload()` 包在 try/except 中
+- [ ] 用 `config_dict["advanced"].get("auto_reload_page_interval", 0)` 取得間隔
+- [ ] 間隔大於 0 才重新整理；0 或負數直接返回
+- [ ] 等待使用 `wait_before_reload()`，被中斷時略過重新整理
+- [ ] `tab.reload()` 包在 `try/except` 中，並以 `debug.exception()` 記錄失敗
+- [ ] 重新整理後、讀取頁面前，確認新頁面已載入
+- [ ] 沒選到的原因與下一步用一行 `debug.log()` 說明
 - [ ] 使用 `DebugLogger`，不使用 `if show_debug_message: print()`
 
 ---
@@ -170,7 +121,7 @@ if interval > 0:
     if not el:
         debug.log(f"[STAGE DELAYED] No elements detected during {interval}s polling")
 
-# 輪詢結束後仍需 reload（維持 Sleep → Reload 順序）
+# 輪詢結束後仍需 reload（實作時要比照上方標準做法：間隔 0 不重新整理、等待可被中斷）
 try:
     await tab.reload()
 except Exception:
@@ -201,6 +152,7 @@ except Exception:
 
 | 版本 | 日期 | 變更內容 |
 |------|------|---------|
+| v2.1 | 2026-11-14 | Simple Wait 改為指向函式；補上「間隔 0 不重新整理」的檢查、可中斷的等待、寬宏區域頁的順序例外 |
 | v2.0 | 2026-02-13 | 重構文件：區分 Simple Wait（已實作）與 Active Polling（設計中） |
 | | | 修正範例：`print()` → `debug.log()` |
 | | | 更新程式碼參照（日期、區域） |
