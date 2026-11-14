@@ -172,9 +172,9 @@ src/（或 EXE 目錄，= util.get_app_root()）
 
 ---
 
-## 相關檔案與函式
+## 相關程式
 
-| 檔案 | 函式 |
+| 檔案 | 內容 |
 |------|------|
 | `src/util.py` | `set_instance_id` / `get_instance_id` / `get_instance_state_path` / `launch_maxbot`（`instance=` 參數） |
 | `src/nodriver_tixcraft.py` | `main()` 實例 id 推導、heartbeat 寫入、`reload_config`（監看實際載入的設定檔） |
@@ -186,16 +186,7 @@ src/（或 EXE 目錄，= util.get_app_root()）
 
 ## 相關文件
 
-- 設定檔 Hot Reload（監看實際載入檔）：[14-hot-reload.md](./14-hot-reload.md)
-- 頁面監控與購票完成不自動暫停：[03-page-monitoring.md](./03-page-monitoring.md)
-- 暫停機制（錯誤處理）：[12-error-handling.md](./12-error-handling.md)
-- 使用者操作指南：`guide/settings-guide.md`「多開實例」
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2026-06-13 | 初版：多開實例機制（Phase 1–3：CLI 隔離、profile UI、heartbeat 儀表板、重複 RUN、per-instance idle_keyword、風險警示） |
-| v1.1 | 2026-11-14 | 補上停止檔與停止語意；更正 alert 處理器內直接檢查暫停檔的位置數 |
+- [機制 14：設定檔 Hot Reload (Stage 0)](14-hot-reload.md) — 設定檔 Hot Reload（監看實際載入檔）
+- [機制 03：頁面監控 (Stage 3)](03-page-monitoring.md) — 頁面監控與購票完成不自動暫停
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 暫停機制（錯誤處理）
+- [settings.json 詳細設定說明](../../guide/settings-guide.md) — 使用者操作指南：「多開實例」

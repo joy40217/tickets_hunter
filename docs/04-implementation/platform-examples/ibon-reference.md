@@ -1,7 +1,7 @@
 # 平台實作參考：iBon
 
 **文件說明**：iBon 平台的實作參考，涵蓋 closed Shadow DOM 的讀取與點選、新舊兩種頁面架構、live.map 快速路徑、驗證碼、驗證問題與卡友驗證等技術重點。
-**最後更新**：2026-11-13
+**最後更新**：2026-11-14
 
 > **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
 > 實際的選擇器、等待時間與判斷條件以 `src/platforms/ibon.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
@@ -511,21 +511,8 @@ Cookie 在設定介面的「ibon cookie ibonqware」欄位填寫，存放於 `ac
 
 ## 相關文件
 
-- 📋 [Stage 4: 日期選擇機制](../../03-mechanisms/04-date-selection.md) - DOMSnapshot 應用
-- 📋 [Stage 7: 驗證碼處理機制](../../03-mechanisms/07-captcha-handling.md) - Shadow DOM 驗證碼
-- 📋 [CDP 協定參考](../../06-api-reference/cdp_protocol_reference.md) - DOMSnapshot 完整 API
-- 🔍 [Shadow DOM 穿透指南](../../06-api-reference/shadow_dom_pierce_guide.md) - CDP pierce 用法
-- 🏗️ [程式碼結構分析](../../02-development/structure.md) - iBon 函式索引
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2024 | 初版：.aspx 頁面基本支援 |
-| v1.1 | 2025-08 | DOMSnapshot 平坦化技術匯入 |
-| v1.2 | 2025-10 | Event 頁面（Angular SPA）支援 |
-| v1.3 | 2025-11 | Early Return Pattern + 效能最佳化 |
-| v1.4 | 2025-12 | 驗證問題自動填寫（前／末 X 碼提取、多欄位、失敗清單）|
-| **v1.5** | **2026-11** | **文件改為指向函式：移除程式碼片段、選擇器與行號；補上 URL 路由表、live.map 快速路徑、卡友驗證頁、等待時間與重新整理間隔的關係；驗證碼取圖、區域選擇的參數與回傳值、前／末 X 碼提取的回傳值對齊現行程式；設定範例改用 `accounts.*`** |
+- [機制 04：日期選擇 (Stage 4)](../../03-mechanisms/04-date-selection.md) — DOMSnapshot 應用
+- [Stage 7: 驗證碼處理](../../03-mechanisms/07-captcha-handling.md) — Shadow DOM 驗證碼
+- [Chrome DevTools Protocol (CDP) 參考指南](../../06-api-reference/cdp_protocol_reference.md) — DOMSnapshot 完整 API
+- [Shadow DOM Pierce Method - 完整技術指南](../../06-api-reference/shadow_dom_pierce_guide.md) — CDP pierce 用法
+- [函式結構分析與平台索引](../../02-development/structure.md) — iBon 函式索引

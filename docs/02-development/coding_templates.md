@@ -1,13 +1,13 @@
 # 搶票程式標準架構與範本
 
 **文件說明**：提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段
-**最後更新**：2026-06-10
+**最後更新**：2026-11-14
 
 ---
 
 > Tickets Hunter 多平台搶票系統統一程式碼範本庫
 
-## 📚 **文件參考指南**
+## **文件參考指南**
 
 本文件專注於提供實際的程式碼範本和實作檢查清單。相關的架構和策略說明請參考：
 
@@ -17,7 +17,7 @@
 
 ---
 
-## 📖 **本文件包含的內容**
+## **本文件包含的內容**
 
 1. **標準範本庫** - 各功能模組的程式碼範本
 2. **實作完整度檢查表** - 平台認證標準
@@ -26,7 +26,7 @@
 
 ---
 
-## 🗂️ **快速導航**
+## **快速導航**
 
 ### 範本庫 (按功能分類)
 - **必要規範** → Debug 標準、暫停機制 (本檔案開頭)
@@ -48,13 +48,11 @@
 
 ---
 
-
-
-## 🚨 **必要開發規範**
+## **必要開發規範**
 
 ### Debug 訊息標準格式
 
-#### 🏅 統一標準 - DebugLogger
+#### 統一標準 - DebugLogger
 
 所有新程式碼必須使用 `DebugLogger`，禁止手寫 `if show_debug_message: print()` 模式。
 
@@ -97,7 +95,7 @@ async def nodriver_platform_function_name(tab, config_dict, ...):
 
 ---
 
-#### ❌ 舊模式（已棄用）
+#### 舊模式（已棄用）
 
 以下模式已棄用，不應出現在新程式碼中：
 
@@ -120,9 +118,9 @@ debug.log("message")
 
 ---
 
-## 📚 **標準範本庫**
+## **標準範本庫**
 
-### 🏅 **推薦範本 - ZenDriver 主程式架構**
+### **推薦範本 - ZenDriver 主程式架構**
 
 ```python
 # platforms/{platform}.py 模組層級狀態（檔案頂部宣告一次）
@@ -205,9 +203,9 @@ async def nodriver_{platform}_main(tab, url, config_dict, ocr=None):
 
 ---
 
-## 📅 **日期選擇範本**
+## **日期選擇範本**
 
-### 🏅 **推薦範本 - ZenDriver 日期選擇**
+### **推薦範本 - ZenDriver 日期選擇**
 
 ```python
 async def nodriver_{platform}_date_auto_select(tab, config_dict):
@@ -316,7 +314,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 
 ---
 
-### 🥈 **銀級 - ZenDriver 日期選擇** (簡化版範本)
+### **銀級 - ZenDriver 日期選擇** (簡化版範本)
 
 ```python
 async def nodriver_{platform}_date_auto_select(tab, config_dict):
@@ -376,7 +374,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 
 ---
 
-## 🎭 **區域座位選擇範本**
+## **區域座位選擇範本**
 
 ### 關鍵字處理標準規範
 
@@ -410,9 +408,9 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 - 建議關鍵字越精確越好，避免誤選
 
 #### 關鍵字解析規範
-## 🎟️ **票券數量選擇範本**
+## **票券數量選擇範本**
 
-## ✅ **同意條款處理範本**
+## **同意條款處理範本**
 
 ### ZenDriver 版本 【推薦使用】
 ```python
@@ -459,7 +457,7 @@ async def nodriver_{platform}_ticket_agree(tab, config_dict):
 
 ---
 
-## 🆔 **實名認證處理範本**
+## **實名認證處理範本**
 
 ### ZenDriver 版本 【推薦使用】
 ```python
@@ -534,11 +532,11 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
 
 ---
 
-## 🔐 **登入處理範本**
+## **登入處理範本**
 
-## 🎨 **OCR 驗證碼處理範本**
+## **OCR 驗證碼處理範本**
 
-## 📝 **錯誤處理與重試機制**
+## **錯誤處理與重試機制**
 
 ### 標準錯誤處理
 ```python
@@ -572,7 +570,7 @@ def {platform}_function_with_retry(driver, config_dict, max_retry=3):
 
 ---
 
-## 🛑 **暫停機制標準範本** (ZenDriver 專用)
+## **暫停機制標準範本** (ZenDriver 專用)
 
 > 統一的暫停檢查機制，確保使用者可隨時中斷執行
 
@@ -836,7 +834,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 ---
 
-## 🏗️ **搶票系統核心架構分析**
+## **搶票系統核心架構分析**
 
 > 基於 TixCraft 和 KKTIX 完整實作分析
 
@@ -932,7 +930,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 - **錯誤頁面**: 自動回退或重新整理
 - **效能追蹤**: 計算搶票耗時
 
-## 🎯 **實作檢查清單**
+## **實作檢查清單**
 
 ### 必備核心功能 (8/8)
 - [x] **主程式控制**: `{platform}_main()` / `nodriver_{platform}_main()`
@@ -976,7 +974,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 ---
 
-## 🛡️ **Cloudflare 驗證處理**
+## **Cloudflare 驗證處理**
 
 ### ZenDriver Cloudflare 處理
 **官方文件**: https://zendriver.dev/
@@ -1039,7 +1037,7 @@ async def nodriver_{platform}_login(tab, config_dict):
 
 ---
 
-## 🎫 **TicketPlus 平台特殊實作**
+## **TicketPlus 平台特殊實作**
 
 ### 登入處理
 ```python
@@ -1069,7 +1067,7 @@ TicketPlus 的實作與 12 階段標準有三處刻意偏離：
 
 ---
 
-## 🔍 **除錯技巧**
+## **除錯技巧**
 
 ### Debug 輸出標準格式
 ```python
@@ -1095,11 +1093,11 @@ debug.log(f"page title: {driver.title}")
 
 ---
 
-## 🚀 **完整平台實作範例**
+## **完整平台實作範例**
 
 ### 基於實際 TixCraft/KKTIX 分析的標準模版
 
-### 🔧 **關鍵設計模式**
+### **關鍵設計模式**
 
 #### 1. **狀態管理模式**
 ```python
@@ -1153,11 +1151,11 @@ elapsed_time = done_time - start_time
 print("elapsed time:", "{:.3f}".format(elapsed_time))
 ```
 
-## ✅ **實作完整度檢查表**
+## **實作完整度檢查表**
 
-### 🎯 **平台實作評分標準**
+### **平台實作評分標準**
 
-#### 🏅 **白金級認證標準** (95%+)
+#### **白金級認證標準** (95%+)
 - [ ] **8個核心函式完整實作**
   - [ ] `{platform}_main()` - 主流程控制
   - [ ] `{platform}_date_auto_select()` - 日期選擇
@@ -1180,7 +1178,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
   - [ ] 智慧重試機制
   - [ ] 效能追蹤機制
 
-#### 🥇 **金級認證標準** (80-95%)
+#### **金級認證標準** (80-95%)
 - [ ] **6個主要函式實作**
   - [ ] 核心購票流程完整
   - [ ] 基本錯誤處理機制
@@ -1191,7 +1189,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
   - [ ] 基本異常處理
   - [ ] debug 輸出規範
 
-#### 🥈 **銀級認證標準** (60-80%)
+#### **銀級認證標準** (60-80%)
 - [ ] **基本架構完整**
   - [ ] 主要流程可執行
   - [ ] 基本功能實作
@@ -1201,7 +1199,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
   - [ ] 部分功能未完成
   - [ ] 錯誤處理需強化
 
-### 🚨 **開發檢查清單**
+### **開發檢查清單**
 
 #### **開始新平台開發前**
 - [ ] 選擇參考範本（建議 `platforms/tixcraft.py`，見 `docs/04-implementation/platform-examples/tixcraft-reference.md`）
@@ -1221,14 +1219,14 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 - [ ] 更新 platforms.md 函式對照
 - [ ] 執行完整功能測試
 
-### 📊 **平台完成度總覽**
+### **平台完成度總覽**
 
 平台完成度以 `docs/02-development/structure.md` 的「平台實作狀態」表為單一真相源，
 本文件不重複維護一份，避免兩邊數字互相矛盾。
 
 ---
 
-### ⭐ **開發建議**
+### **開發建議**
 
 #### **優先採用策略**
 
@@ -1243,7 +1241,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 
 ---
 
-### 🚀 **ZenDriver 開發優勢**
+### **ZenDriver 開發優勢**
 
 #### 技術優勢
 - ✅ **反偵測**: 通過 Cloudflare、reCAPTCHA 等防護
@@ -1258,7 +1256,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 
 ---
 
-### 🎯 **平台選擇建議**
+### **平台選擇建議**
 
 | 需求情境 | 推薦方案 | 理由 |
 |---------|---------|------|
@@ -1273,6 +1271,3 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 - ✅ 遵循 ZenDriver First 策略
 - ✅ 建立一致的程式碼品質標準
 - ✅ 提升整體系統可維護性
----
-
-**最後更新**: 2026-09-16

@@ -1,7 +1,7 @@
 # 平台實作參考：Cityline
 
 **文件說明**：Cityline (城市電腦售票) 平台的實作參考，涵蓋多網域架構、驗證碼信登入、Cloudflare Turnstile、多分頁處理等技術重點。
-**最後更新**：2026-11-13
+**最後更新**：2026-11-14
 
 > **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
 > 實際的選擇器、等待時間與判斷條件以 `src/platforms/cityline.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
@@ -20,7 +20,7 @@
 **市場地位**：香港最大票務平台
 **主要業務**：演唱會、音樂會、戲劇、體育賽事
 **完成度**：85% ✅
-**難度級別**：⭐⭐⭐ (高)
+**難度級別**：高
 
 ---
 
@@ -383,21 +383,9 @@ Turnstile 出現在兩個地方，處理方式都是呼叫共用的 `handle_clou
 
 ## 相關文件
 
-- 📋 [Stage 2: 身分認證機制](../../03-mechanisms/02-authentication.md) - 各平台登入方式
-- 📋 [Stage 4: 日期選擇機制](../../03-mechanisms/04-date-selection.md) - 日期選擇邏輯
-- 📋 [Stage 5: 區域選擇機制](../../03-mechanisms/05-area-selection.md) - 區域選擇邏輯
-- 📋 [Cloudflare Turnstile 機制](../../03-mechanisms/15-cloudflare-turnstile.md) - Turnstile 處理
-- 🏗️ [程式碼結構分析](../../02-development/structure.md) - Cityline 函式索引
-- 📖 [12-Stage 標準](../../02-development/ticket_automation_standard.md) - 完整流程規範
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2024 | 初版：基本功能支援 |
-| v1.1 | 2025-08 | 多網域架構支援 |
-| v1.2 | 2025-10 | Cloudflare Turnstile 處理 |
-| v1.3 | 2025-12 | 登入模態 + 多分頁處理 |
-| **v1.4** | **2026-11** | **文件改為指向函式：移除程式碼片段、選擇器表與行號；程式碼位置改為 `src/platforms/cityline.py`；設定範例改用 `accounts.*`；登入、購票按鈕、eventDetail、performance、多分頁、Turnstile 的說明對齊現行程式** |
+- [機制 02：身份認證 (Stage 2)](../../03-mechanisms/02-authentication.md) — 各平台登入方式
+- [機制 04：日期選擇 (Stage 4)](../../03-mechanisms/04-date-selection.md) — 日期選擇邏輯
+- [機制 05：區域選擇 (Stage 5)](../../03-mechanisms/05-area-selection.md) — 區域選擇邏輯
+- [機制 15：Cloudflare Turnstile 偵測與處理](../../03-mechanisms/15-cloudflare-turnstile.md) — Turnstile 處理
+- [函式結構分析與平台索引](../../02-development/structure.md) — Cityline 函式索引
+- [搶票自動化標準功能定義](../../02-development/ticket_automation_standard.md) — 完整流程規範

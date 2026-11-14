@@ -1,11 +1,11 @@
 # Tickets Hunter 打包部署指南
 
 **文件說明**：Tickets Hunter 打包部署完整指南，涵蓋 GitHub Actions 自動化打包、本地測試打包、PyInstaller 技術細節與疑難排解。
-**最後更新**：2025-11-24
+**最後更新**：2026-11-14
 
 ---
 
-## 📋 目錄
+## 目錄
 1. [快速開始](#快速開始)
 2. [打包流程概覽](#打包流程概覽)
 3. [GitHub Actions 自動化打包](#github-actions-自動化打包)
@@ -18,7 +18,7 @@
 
 ## 快速開始
 
-### 🎯 你想做什麼？
+### 你想做什麼？
 
 | 目標 | 使用方法 | 時間 | 說明 |
 |------|---------|------|------|
@@ -26,7 +26,7 @@
 | **正式發布版本** | 推送 Git tag (`v2026.03.09`) | 15-25 分鐘 | GitHub Actions 自動打包並行布 |
 | **了解技術細節** | 閱讀本文件 | 30 分鐘 | 深入理解 PyInstaller 配置 |
 
-### ⚡ 最快方式
+### 最快方式
 
 **本地測試打包**（開發階段）：
 ```batch
@@ -58,7 +58,7 @@ git push origin main v2026.03.09
 
 ## 打包流程概覽
 
-### 🏗️ 打包架構
+### 打包架構
 
 Tickets Hunter 使用 **雙軌打包策略**：
 
@@ -74,7 +74,7 @@ PyInstaller 打包            PyInstaller 打包
 生成測試報告                 發布 GitHub Release
 ```
 
-### 📦 打包產物
+### 打包產物
 
 **輸出結構**：
 ```
@@ -98,7 +98,7 @@ dist/
     └── tickets_hunter_v{VERSION}.zip  # 發布 ZIP（含上述所有內容）
 ```
 
-### 🎯 設計理念
+### 設計理念
 
 1. **統一依賴目錄**：2 個 exe 共用 `_internal/`，減少總大小
 2. **自動生成設定**：不打包 `settings.json`，由程式自動生成
@@ -109,7 +109,7 @@ dist/
 
 ## GitHub Actions 自動化打包
 
-### 🤖 自動化流程
+### 自動化流程
 
 **觸發條件**：推送 Git tag（格式：`v*`，例如 `v2025.11.24`）
 
@@ -130,7 +130,7 @@ dist/
    - 建立 Draft Release（需手動 Publish）
    - 上傳 ZIP 檔案
 
-### 📋 設定檔案
+### 設定檔案
 
 **位置**：`.github/workflows/build-release.yml`
 
@@ -163,7 +163,7 @@ jobs:
         # 自動提取 CHANGELOG.md 對應版本的更新內容
 ```
 
-### 🔍 監控與驗證
+### 監控與驗證
 
 **檢視打包進度**：
 1. 前往 GitHub 儲存庫
@@ -181,11 +181,11 @@ jobs:
 
 ## 本地測試打包
 
-### 🧪 測試目的
+### 測試目的
 
 在推送 tag 觸發 GitHub Actions **之前**，先在本地驗證打包結果，避免浪費 CI/CD 時間。
 
-### ⚙️ 測試腳本
+### 測試腳本
 
 **位置**：`build_scripts/build_and_test.bat`
 
@@ -197,7 +197,7 @@ jobs:
 - ✅ 生成測試報告（`test_report_{VERSION}.txt`）
 - ✅ 生成發布 ZIP（`tickets_hunter_v{VERSION}.zip`）
 
-### 🚀 執行方式
+### 執行方式
 
 **方法 A：從 `build_scripts/` 執行**（推薦）
 ```batch
@@ -210,7 +210,7 @@ build_and_test.bat
 build_scripts\build_and_test.bat
 ```
 
-### 📊 測試項目
+### 測試項目
 
 腳本會自動執行以下測試：
 
@@ -230,7 +230,7 @@ build_scripts\build_and_test.bat
 12. （已不適用）原為 `config_launcher.exe` 的啟動測試，該執行檔已移除
 13. 測試 `settings.exe` 是否可啟動（3 秒自動關閉）
 
-### 📄 測試報告
+### 測試報告
 
 **位置**：`dist/release/test_report_{VERSION}.txt`
 
@@ -241,7 +241,7 @@ build_scripts\build_and_test.bat
 - 打包產物資訊（ZIP 大小、exe 大小）
 - 下一步建議（成功則建議推送 tag，失敗則建議修復）
 
-### 🖥️ 進階測試
+### 進階測試
 
 **Windows Sandbox 測試**（推薦）：
 ```batch
@@ -260,7 +260,7 @@ build_scripts\build_and_test.bat
 
 ## PyInstaller 配置說明
 
-### 📋 .spec 設定檔案
+### .spec 設定檔案
 
 Tickets Hunter 使用 **2 個獨立的 .spec 設定檔**，每個對應一個 exe：
 
@@ -269,7 +269,7 @@ Tickets Hunter 使用 **2 個獨立的 .spec 設定檔**，每個對應一個 ex
 | `nodriver_tixcraft.spec` | `nodriver_tixcraft.exe` | ZenDriver 版本主程式（最大） |
 | `settings.spec` | `settings.exe` | 網頁設定介面 |
 
-### 🔧 配置結構
+### 配置結構
 
 **以 `nodriver_tixcraft.spec` 為例**：
 
@@ -357,7 +357,7 @@ coll = COLLECT(
 )
 ```
 
-### 🎯 關鍵配置項
+### 關鍵配置項
 
 #### 1. `datas` - 資料檔案
 
@@ -434,7 +434,7 @@ excludes=[
 - ✅ `nodriver_tixcraft.exe` - 保留 console（檢視搶票記錄）
 - ✅ `settings.exe` - 保留 console（檢視伺服器記錄）
 
-### 🔍 常見問題
+### 常見問題
 
 #### Q1: 為什麼不使用 `--onefile` 單一檔案模式？
 
@@ -474,7 +474,7 @@ excludes=[
 
 ## 疑難排解
 
-### 🐛 常見錯誤
+### 常見錯誤
 
 #### 錯誤 1: `ModuleNotFoundError: No module named 'xxx'`
 
@@ -563,7 +563,7 @@ ModuleNotFoundError: No module named 'onnxruntime.capi.onnxruntime_pybind11_stat
        # 生成預設 settings.json
    ```
 
-### 🔧 除錯技巧
+### 除錯技巧
 
 #### 1. 檢視打包記錄
 
@@ -609,7 +609,7 @@ exe = EXE(
 
 ## 進階主題
 
-### 🚀 最佳化打包大小
+### 最佳化打包大小
 
 #### 1. 排除不需要的套件
 
@@ -663,7 +663,7 @@ for /d /r . %d in (__pycache__) do @if exist "%d" rd /s /q "%d"
 del /s /q *.pyc
 ```
 
-### ⚡ 最佳化啟動速度
+### 最佳化啟動速度
 
 #### 1. 使用資料夾模式
 
@@ -692,7 +692,7 @@ exe = EXE(
 )
 ```
 
-### 🔒 增強安全性
+### 增強安全性
 
 #### 1. 程式碼混淆
 
@@ -720,7 +720,7 @@ signtool sign /f certificate.pfx /p password /t http://timestamp.digicert.com di
 - 避免 Windows SmartScreen 警告
 - 增強使用者信任
 
-### 🎯 替代方案：Nuitka
+### 替代方案：Nuitka
 
 **Nuitka**：將 Python 編譯為 C++，而非打包
 

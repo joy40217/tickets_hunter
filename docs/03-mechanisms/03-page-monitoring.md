@@ -177,9 +177,9 @@ while True:
 
 ---
 
-## 相關檔案
+## 相關程式
 
-| 檔案 | 說明 |
+| 檔案 | 內容 |
 |------|------|
 | `src/nodriver_tixcraft.py` | 主迴圈與 URL 路由分派 |
 | `src/nodriver_common.py` | `nodriver_current_url()`、暫停與 Cloudflare 共用函式 |

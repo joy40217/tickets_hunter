@@ -1,7 +1,7 @@
 # Shadow DOM Pierce Method - 完整技術指南
 
 **文件說明**：Shadow DOM 穿透的完整技術指南，涵蓋 CDP DOMSnapshot 與 perform_search() 方法、效能最佳化策略與實作案例。
-**最後更新**：2025-11-12
+**最後更新**：2026-11-14
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## 📋 目錄
+## 目錄
 
 1. [問題背景](#問題背景)
 2. [突破性發現](#突破性發現)
@@ -813,10 +813,10 @@ document.querySelectorAll('button.btn-buy')  // 返回 []
 **對比**：
 | 方法 | Shadow DOM 支援 | 權限等級 |
 |------|----------------|---------|
-| JavaScript `querySelectorAll()` | ❌ 無法穿透 closed | 頁面腳本 |
-| ZenDriver `tab.find()` | ❌ 基於 JavaScript | 頁面腳本 |
-| CDP `perform_search()` | ✅ 原生穿透 | 瀏覽器內部 |
-| CDP `dom_snapshot.capture_snapshot()` | ✅ 平坦化存取 | 瀏覽器內部 |
+| JavaScript `querySelectorAll()` | 無法穿透 closed | 頁面腳本 |
+| ZenDriver `tab.find()` | 基於 JavaScript | 頁面腳本 |
+| CDP `perform_search()` | 原生穿透 | 瀏覽器內部 |
+| CDP `dom_snapshot.capture_snapshot()` | 平坦化存取 | 瀏覽器內部 |
 
 ---
 
@@ -948,9 +948,3 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 - **測試驗證**：`.temp/manual_logs.txt` Line 24-70
 - **API 參考**：`docs/06-api-reference/nodriver_api_guide.md`
 - **開發規範**：`docs/02-development/development_guide.md`
-
----
-
-**文件版本**：2025-10-26
-**作者**：Tickets Hunter Development Team
-**最後更新**：ibon 日期選擇 Pierce Method 完整實作

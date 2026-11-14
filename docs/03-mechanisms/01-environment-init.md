@@ -162,9 +162,9 @@
 
 ---
 
-## 相關檔案
+## 相關程式
 
-| 檔案 | 說明 |
+| 檔案 | 內容 |
 |------|------|
 | `src/nodriver_tixcraft.py` | 主迴圈與 URL 路由（`cli()` / `main()` 進入點、`reload_config`、`nodrver_block_urls`） |
 | `src/nodriver_common.py` | 共用瀏覽器基礎設施（Config 組裝、瀏覽器參數、暫停機制） |

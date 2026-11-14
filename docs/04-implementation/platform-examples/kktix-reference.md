@@ -1,7 +1,7 @@
 # 平台實作參考：KKTIX
 
 **文件說明**：KKTIX 平台的實作參考，涵蓋問答式驗證碼、價格列表選擇、下一步按鈕的防重入、登入與 Cloudflare Turnstile、購票資格等技術重點。
-**最後更新**：2026-11-13
+**最後更新**：2026-11-14
 
 > **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
 > 實際的選擇器、等待時間與判斷條件以 `src/platforms/kktix.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
@@ -436,20 +436,9 @@ KKTIX 的登入表單內嵌 Turnstile，沒有權杖就送出只會浪費一次�
 
 ## 相關文件
 
-- 📋 [Stage 7: 驗證碼處理機制](../../03-mechanisms/07-captcha-handling.md) - 問答式驗證碼詳解
-- 📋 [Stage 5: 區域選擇機制](../../03-mechanisms/05-area-selection.md) - Early Return Pattern
-- 📋 [購票資格機制](../../03-mechanisms/19-purchase-qualification.md) - 資格選擇與會員序號
-- 📋 [Cloudflare Turnstile](../../03-mechanisms/15-cloudflare-turnstile.md) - Turnstile 處理
-- 🏗️ [程式碼結構分析](../../02-development/structure.md) - KKTIX 函式索引
-- 📖 [12-Stage 標準](../../02-development/ticket_automation_standard.md) - 完整流程規範
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2024 | 初版：KKTIX 基本功能 |
-| v1.1 | 2025-08 | 問答式驗證碼支援 |
-| v1.2 | 2025-11 | fail_list 機制 + 人類化延遲 |
-| **v1.3** | **2026-11** | **文件改為指向函式：移除程式碼片段與不成立的說明（預售區優先、最長停留時間）；設定範例改為完整的 JSON 並使用 `accounts.*`；補上登入與 Turnstile、購票資格、下一步冷卻、排隊與暫停的說明** |
+- [Stage 7: 驗證碼處理](../../03-mechanisms/07-captcha-handling.md) — 問答式驗證碼詳解
+- [機制 05：區域選擇 (Stage 5)](../../03-mechanisms/05-area-selection.md) — Early Return Pattern
+- [機制 19：購票資格（跨階段）](../../03-mechanisms/19-purchase-qualification.md) — 資格選擇與會員序號
+- [機制 15：Cloudflare Turnstile 偵測與處理](../../03-mechanisms/15-cloudflare-turnstile.md) — Turnstile 處理
+- [函式結構分析與平台索引](../../02-development/structure.md) — KKTIX 函式索引
+- [搶票自動化標準功能定義](../../02-development/ticket_automation_standard.md) — 完整流程規範

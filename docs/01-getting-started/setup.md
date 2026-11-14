@@ -2,7 +2,7 @@
 
 **文件說明**：引導開發者完成 Tickets Hunter 環境設定、依賴套件安裝與開發環境準備
 **目標受眾**：開發者。一般使用者請改看 [guide/installation.md](../../guide/installation.md)
-**最後更新**：2026-09-15
+**最後更新**：2026-11-14
 
 ---
 
@@ -13,7 +13,7 @@
 |------|------|------|
 | **Python** | **3.10-3.11**（推薦 3.11.9） | 完整支援所有功能 |
 | Python | 3.12 | 可能支援，部分套件相容性待驗證 |
-| Python | 3.13+ | ❌ 不支援（ddddocr 不相容） |
+| Python | 3.13+ | 不支援（ddddocr 不相容） |
 | **Chrome** | 90+ | 建議使用最新穩定版 |
 | **作業系統** | Windows 10/11 | 主要支援平台 |
 | 作業系統 | macOS / Linux | 部分功能支援 |
@@ -378,12 +378,6 @@ rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
 
 ## 相關文件
 
-| 文件 | 說明 |
-|------|------|
-| [專案概覽](./project_overview.md) | 整體架構介紹 |
-| [開發規範](../02-development/development_guide.md) | 開發者指南 |
-| [ZenDriver API](../06-api-reference/zendriver_api_guide.md) | ZenDriver 技術文件 |
-
----
-
-**最後更新**: 2026-09-15
+- [專案架構概覽](project_overview.md) — 整體架構介紹
+- [程式開發規範指南](../02-development/development_guide.md) — 開發者指南
+- [Zendriver API 使用指南](../06-api-reference/zendriver_api_guide.md) — ZenDriver 技術文件

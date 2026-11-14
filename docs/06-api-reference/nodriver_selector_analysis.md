@@ -1,7 +1,7 @@
 # NoDriver Selector 使用分析報告
 
 **文件說明**：NoDriver Selector 選擇器使用分析報告，涵蓋選擇器最佳實踐、效能最佳化策略與三種解決方案的比較分析。
-**最後更新**：2025-11-12
+**最後更新**：2026-11-14
 
 ---
 
@@ -15,14 +15,14 @@
 
 ---
 
-## 📚 文章核心要點總結
+## 文章核心要點總結
 
 ### 問題背景
 在 NoDriver 中從特定選擇器取得子選擇器時，如何避免多次不必要的 CDP 指令傳輸，提升效率。
 
 ### 三種解決方案比較
 
-#### ❌ 解法1：重複查詢（不推薦）
+#### 解法1：重複查詢（不推薦）
 ```python
 # 每次遍歷都重新查詢
 for i in range(len(rows)):
@@ -31,7 +31,7 @@ for i in range(len(rows)):
 ```
 **缺點**: 多花很多次無用的 CDP 指令傳輸，效率大打折扣
 
-#### ⚠️ 解法2：延遲操作（可行）
+#### 解法2：延遲操作（可行）
 ```python
 # 返回完整元素，需要時再點擊子元素
 rows = await tab.query_selector_all('tr')
@@ -41,7 +41,7 @@ for row in rows:
 ```
 **優點**: 重用 cached element，效率較好
 
-#### ✅ 解法3：直接存取（推薦）
+#### 解法3：直接存取（推薦）
 ```python
 # 直接存取 cached element
 select_query = "#host"
@@ -55,9 +55,9 @@ div_host = await demo_tab.query_selector(select_query)
 
 ---
 
-## 🔍 專案程式碼使用分析
+## 專案程式碼使用分析
 
-### 1️⃣ 日期選擇邏輯 (行 2372-2430)
+### 1. 日期選擇邏輯 (行 2372-2430)
 
 #### 使用模式
 ```python
@@ -90,7 +90,7 @@ if button:
 
 ---
 
-### 2️⃣ 區域選擇邏輯 (行 2542-2547)
+### 2. 區域選擇邏輯 (行 2542-2547)
 
 #### 使用模式
 ```python
@@ -110,7 +110,7 @@ except:
 
 ---
 
-### 3️⃣ 票價列表檢查 (行 2613-2621)
+### 3. 票價列表檢查 (行 2613-2621)
 
 #### 使用模式
 ```python
@@ -132,7 +132,7 @@ for row in area_list:
 
 ---
 
-### 4️⃣ 票價選項檢查 (行 2790-2798)
+### 4. 票價選項檢查 (行 2790-2798)
 
 #### 使用模式
 ```python
@@ -157,7 +157,7 @@ for i, select_element in enumerate(form_select_list):
 
 ---
 
-### 5️⃣ 單次查詢模式（無子選擇器）
+### 5. 單次查詢模式（無子選擇器）
 
 #### 使用模式示例
 ```python
@@ -175,9 +175,9 @@ if form_verifyCode:
 
 ---
 
-## 📊 整體評估
+## 整體評估
 
-### ✅ 優點
+### 優點
 
 1. **避免解法1的反模式**
    - 專案中 **沒有** 使用重複全域查詢的模式
@@ -196,7 +196,7 @@ if form_verifyCode:
    - 在迴圈中使用子選擇器時，都是基於已取得的父元素
    - 避免多次 CDP 指令傳輸
 
-### ⚠️ 潛在改進空間
+### 潛在改進空間
 
 #### 1. 子元素快取機會
 **情境**: 日期選擇的多方法嘗試（行 2372-2430）
@@ -260,7 +260,7 @@ row_text = util.remove_html_tags(row_html)
 
 ---
 
-## 🎯 結論與建議
+## 結論與建議
 
 ### 總結
 1. ✅ **專案整體符合文章推薦的最佳實踐**
@@ -270,12 +270,12 @@ row_text = util.remove_html_tags(row_html)
 
 ### 行動建議
 
-#### 🟢 保持現狀（優先）
+#### 保持現狀（優先）
 - 現有程式碼已經遵循最佳實踐
 - 子選擇器使用合理且高效
 - 無須大規模重構
 
-#### 🟡 微調最佳化（可選）
+#### 微調最佳化（可選）
 1. **日期選擇多方法嘗試**（行 2372-2430）
    - 評估是否需要減少條件查詢的 CDP 往返
    - 實際影響可能微小，不建議優先處理
@@ -284,21 +284,15 @@ row_text = util.remove_html_tags(row_html)
    - 繼續使用 `get_html()` 取代多次 `query_selector()` + `evaluate()`
    - 已在部分程式碼中採用，可擴大應用
 
-#### 🔵 學習參考（文件化）
+#### 學習參考（文件化）
 - 將文章要點整合到專案文件中
 - 在 `docs/06-api-reference/nodriver_api_guide.md` 增加「子選擇器最佳實踐」章節
 - 為未來開發者提供指引
 
 ---
 
-## 📖 參考資料
+## 相關文件
 
-- **原文**: https://stackoverflow.max-everyday.com/2025/10/nodriver-query-selector-sub-selector/
-- **NoDriver API 指南**: `docs/06-api-reference/nodriver_api_guide.md`
-- **程式結構文件**: `docs/02-development/structure.md`
-
----
-
-**報告產生時間**: 2025-10-28
-**分析工具**: Tickets Hunter Team
-**程式碼版本**: main branch (commit: 14d2f53)
+- [原文](https://stackoverflow.max-everyday.com/2025/10/nodriver-query-selector-sub-selector/)
+- [NoDriver API 使用指南](nodriver_api_guide.md) — NoDriver API 指南
+- [函式結構分析與平台索引](../02-development/structure.md) — 程式結構文件

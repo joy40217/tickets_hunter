@@ -1,7 +1,7 @@
 # Chrome DevTools Protocol (CDP) 參考指南
 
 **文件說明**：Chrome DevTools Protocol（CDP）的完整參考指南，涵蓋 ZenDriver 與 CDP 的關係、核心 Domain 詳解、DOMSnapshot API 與實戰案例。
-**最後更新**：2026-03-31
+**最後更新**：2026-11-14
 
 ---
 
@@ -46,12 +46,12 @@ CDP 將功能劃分為多個 **Domain**（領域），每個 Domain 定義：
 
 | Domain | 功能 | 本專案使用頻率 |
 |--------|------|--------------|
-| **DOMSnapshot** | DOM 快照、Shadow DOM 平坦化 | ⭐⭐⭐ 高 |
-| **DOM** | 元素定位、查詢、操作 | ⭐⭐⭐ 高 |
-| **Input** | 滑鼠/鍵盤模擬 | ⭐⭐⭐ 高 |
-| **Network** | 網路請求、Cookie 管理 | ⭐⭐ 中 |
-| **Page** | 導航、截圖、生命週期 | ⭐⭐ 中 |
-| **Runtime** | JavaScript 執行、物件操作 | ⭐ 低 |
+| **DOMSnapshot** | DOM 快照、Shadow DOM 平坦化 | 高 |
+| **DOM** | 元素定位、查詢、操作 | 高 |
+| **Input** | 滑鼠/鍵盤模擬 | 高 |
+| **Network** | 網路請求、Cookie 管理 | 中 |
+| **Page** | 導航、截圖、生命週期 | 中 |
+| **Runtime** | JavaScript 執行、物件操作 | 低 |
 
 ---
 
@@ -277,7 +277,7 @@ document = await tab.send(cdp.dom.get_document(
 - 在複雜頁面可能導致 `CBOR: stack limit exceeded` 錯誤
 - **建議**：使用 `depth=0` 只取得根節點，配合 `perform_search()` 按需查詢
 
-##### 2. `perform_search` - 搜尋 Shadow DOM 元素（推薦優先） ⭐
+##### 2. `perform_search` - 搜尋 Shadow DOM 元素（推薦優先）
 
 **語法：**
 
@@ -1186,12 +1186,12 @@ async def click_element_via_runtime(tab, node_id):
 
 | Domain | 常用命令 | 使用頻率 |
 |--------|---------|---------|
-| **DOMSnapshot** | `capture_snapshot()` | ⭐⭐⭐ |
-| **DOM** | `get_document()`, `get_box_model()`, `scroll_into_view_if_needed()`, `focus()`, `push_nodes_by_backend_ids_to_frontend()` | ⭐⭐⭐ |
-| **Input** | `dispatch_key_event()`, `dispatch_mouse_event()` | ⭐⭐⭐ |
-| **Network** | `set_cookie()`, `get_cookies()` | ⭐⭐ |
-| **Page** | `handle_java_script_dialog()`, `capture_screenshot()`, `navigate()` | ⭐⭐ |
-| **Runtime** | `evaluate()`, `call_function_on()` | ⭐ |
+| **DOMSnapshot** | `capture_snapshot()` | 高 |
+| **DOM** | `get_document()`, `get_box_model()`, `scroll_into_view_if_needed()`, `focus()`, `push_nodes_by_backend_ids_to_frontend()` | 高 |
+| **Input** | `dispatch_key_event()`, `dispatch_mouse_event()` | 高 |
+| **Network** | `set_cookie()`, `get_cookies()` | 中 |
+| **Page** | `handle_java_script_dialog()`, `capture_screenshot()`, `navigate()` | 中 |
+| **Runtime** | `evaluate()`, `call_function_on()` | 低 |
 
 ---
 
@@ -1696,4 +1696,3 @@ async def click_element_via_runtime(tab, node_id):
 
 **文件版本：** 2025-10-25
 **適用專案：** Tickets Hunter - 多平台搶票自動化系統
-**維護者：** 開發團隊

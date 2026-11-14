@@ -279,18 +279,10 @@
 
 ---
 
-## 延伸閱讀
+## 相關文件
 
-- `docs/02-development/ticket_automation_standard.md` — 12 階段標準
-- `docs/03-mechanisms/04-date-selection.md`、`docs/03-mechanisms/05-area-selection.md` — 兩個階段的機制說明
-- `docs/04-implementation/platform-examples/tixcraft-reference.md` — 拓元平台參考
-- `docs/02-development/ticket_seat_selection_algorithm.md` — 年代售票座位選擇演算法
-
----
-
-## 版本歷史
-
-| 日期 | 內容 |
-|------|------|
-| 2025-11-01 | 新增早期返回與條件式遞補（Feature 003） |
-| 2026-11-14 | 改寫為指向函式：移除程式範本與虛構的輔助函式；修正設定檔關鍵字格式、遞補預設、嚴格模式的重新整理行為、點選範圍、剩餘數量判斷；各平台遞補狀態更新為全部已實作 |
+- [搶票自動化標準功能定義](ticket_automation_standard.md) — 12 階段標準
+- [機制 04：日期選擇 (Stage 4)](../03-mechanisms/04-date-selection.md) — 兩個階段的機制說明
+- [機制 05：區域選擇 (Stage 5)](../03-mechanisms/05-area-selection.md) — 兩個階段的機制說明
+- [平台實作參考：TixCraft](../04-implementation/platform-examples/tixcraft-reference.md) — 拓元平台參考
+- [年代售票座位選擇演算法](ticket_seat_selection_algorithm.md) — 說明年代售票（ticket.com.tw）座位圖頁面的票別選擇與自動選位規則，並指出負責的函式

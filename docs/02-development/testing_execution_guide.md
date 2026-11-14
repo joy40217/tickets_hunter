@@ -1,6 +1,6 @@
 **文件說明**：標準化的測試執行指南，涵蓋快速測試流程、測試輸出檢查、驗證重點與除錯方法。
 
-**最後更新**：2026-09-16
+**最後更新**：2026-11-14
 
 ---
 
@@ -132,10 +132,10 @@ python nodriver_tixcraft.py --input settings.json
 | 參數 | 說明 | 範例 |
 |-----|------|------|
 | `--input` | 設定檔路徑（必要） | `--input settings.json` |
-| `--date_keyword` | 覆寫日期關鍵字 ⭐ | `--date_keyword "12/25"` |
-| `--date_auto_select_mode` | 覆寫日期選擇模式 ⭐ | `--date_auto_select_mode "from top to bottom"` |
-| `--area_keyword` | 覆寫區域關鍵字 (ZenDriver) ⭐ | `--area_keyword "搖滾區"` |
-| `--area_auto_select_mode` | 覆寫區域選擇模式 (ZenDriver) ⭐ | `--area_auto_select_mode "from bottom to top"` |
+| `--date_keyword` | 覆寫日期關鍵字 | `--date_keyword "12/25"` |
+| `--date_auto_select_mode` | 覆寫日期選擇模式 | `--date_auto_select_mode "from top to bottom"` |
+| `--area_keyword` | 覆寫區域關鍵字 (ZenDriver) | `--area_keyword "搖滾區"` |
+| `--area_auto_select_mode` | 覆寫區域選擇模式 (ZenDriver) | `--area_auto_select_mode "from bottom to top"` |
 | `--ticket_number` | 覆寫票數設定 | `--ticket_number 2` |
 
 **進階參數（少用，僅特殊需求）**：

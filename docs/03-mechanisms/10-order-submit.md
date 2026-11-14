@@ -187,8 +187,8 @@ def _is_submit_cooldown(url, submitted_url, submitted_time, now):
 
 | 平台 | 狀態 | 備註 |
 |------|------|------|
-| KKTIX | ✅ | `next_button_pressed_url` / `next_button_pressed_time` |
-| FunOne | ✅ | `order_submitted_url` / `order_submitted_time`，含第二層 reload 檢查 |
+| KKTIX | 是 | `next_button_pressed_url` / `next_button_pressed_time` |
+| FunOne | 是 | `order_submitted_url` / `order_submitted_time`，含第二層 reload 檢查 |
 | 其他 | 未套用 | 新增平台或遇到同類症狀時比照辦理 |
 
 **判斷是否需要**：該平台的送出之後，主迴圈會不會在同一個 URL 上重跑同一階段？若會，且該階段
@@ -218,6 +218,6 @@ def _is_submit_cooldown(url, submitted_url, submitted_time, now):
 
 ## 相關文件
 
-- 條款同意機制：`docs/03-mechanisms/09-terms-agreement.md`
-- 排隊與付款：`docs/03-mechanisms/11-queue-payment.md`
-- 錯誤處理：`docs/03-mechanisms/12-error-handling.md`
+- [機制 09：同意條款 (Stage 9)](09-terms-agreement.md) — 條款同意機制
+- [機制 11：排隊與付款 (Stage 11)](11-queue-payment.md) — 說明搶票系統的排隊機制（Queue-IT、平台內建排隊）與付款頁面偵測策略
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制

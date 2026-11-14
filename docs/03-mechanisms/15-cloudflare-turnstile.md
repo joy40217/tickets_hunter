@@ -34,10 +34,10 @@ iframe 的 box model。也不要拿容器 class 當「有沒有挑戰」的判�
 
 | 方法 | 能否找到 |
 |------|----------|
-| `document.querySelector()` | ❌ |
-| `shadowRoot` 搜尋 | ❌ |
-| CDP `Target.getTargets()` | ✅ |
-| CDP `DOM.getDocument(pierce=True)` | ✅ |
+| `document.querySelector()` | 否 |
+| `shadowRoot` 搜尋 | 否 |
+| CDP `Target.getTargets()` | 是 |
+| CDP `DOM.getDocument(pierce=True)` | 是 |
 
 ### `verify_cf()` 無效
 
@@ -168,7 +168,6 @@ Cityline 登入頁 .cf-turnstile 在 JS 查不到、token 欄位查得到
 
 樣本小，結論只到「比例法不比固定偏移差」。真正該記住的是**兩種都會偶爾一次點不
 開**——單次點擊本來就有失敗率，成功與否要靠上面的驗證邏輯判斷，不能假設點了就過。
-
 
 ## 相關函式
 

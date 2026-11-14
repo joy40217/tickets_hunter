@@ -267,9 +267,9 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 ---
 
-## 相關檔案
+## 相關程式
 
-| 檔案 | 說明 |
+| 檔案 | 內容 |
 |------|------|
 | `src/nodriver_tixcraft.py` | 認證統一入口（`nodriver_goto_homepage`、Cookie 注入、登入 URL 常數） |
 | `src/platforms/*.py` | 各平台登入函式（`nodriver_kktix_signin`、`nodriver_ibon_login` 等） |

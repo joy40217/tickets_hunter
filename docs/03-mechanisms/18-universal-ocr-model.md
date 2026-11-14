@@ -1,7 +1,7 @@
 # 機制 18：通用 OCR 模型選擇（跨階段）
 
 **文件說明**：說明驗證碼 OCR 的雙模型（universal / tixcraft_tm）自訓練架構、依平台自動選模型的決策邏輯，以及找不到模型時回退官方 ddddocr 的機制
-**最後更新**：2026-06-14
+**最後更新**：2026-11-14
 
 ---
 
@@ -144,15 +144,7 @@ FunOne 驗證碼為大寫英數，通用模型實測準確率不足，因此硬�
 
 ## 相關文件
 
-- [Stage 7：驗證碼處理](./07-captcha-handling.md) - OCR 在搶票流程中的使用
-- [16-yii2-captcha-hash.md](./16-yii2-captcha-hash.md) - TixCraft / Ticketmaster.sg 的答案預驗證（搭配 tixcraft_tm）
-- [ddddocr API 指南](../06-api-reference/ddddocr_api_guide.md) - ddddocr 用法
-- [程式碼結構分析](../02-development/structure.md) - 函式索引
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2026-06-14 | 初版：補記通用 / tixcraft_tm 雙模型自動選擇機制（commit ee89ffbc、87f92a52） |
+- [Stage 7: 驗證碼處理](07-captcha-handling.md) — OCR 在搶票流程中的使用
+- [Yii2 Captcha Hash 預驗證機制](16-yii2-captcha-hash.md) — TixCraft / Ticketmaster.sg 的答案預驗證（搭配 tixcraft_tm）
+- [ddddocr API 使用指南](../06-api-reference/ddddocr_api_guide.md) — ddddocr 用法
+- [函式結構分析與平台索引](../02-development/structure.md) — 函式索引

@@ -1,7 +1,7 @@
 # 平台實作參考：TixCraft
 
 **文件說明**：TixCraft (拓元) 平台的實作參考，涵蓋 Cookie 登入、日期與區域選擇、票數與驗證碼、排隊與暫時鎖定等技術重點。新增平台時以本文件作為範本。
-**最後更新**：2026-11-13
+**最後更新**：2026-11-14
 
 > **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
 > 實際的選擇器、等待時間與判斷條件以 `src/platforms/tixcraft.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
@@ -20,7 +20,7 @@
 **市場地位**：台灣最大票務平台
 **主要業務**：演唱會、戲劇、運動賽事、展覽
 **完成度**：84.4% (54/64 FR)
-**難度級別**：⭐⭐ (中等)
+**難度級別**：中等
 
 ---
 
@@ -450,18 +450,9 @@ Cookie 過期後重新登入，再取一次新的值。
 
 ## 相關文件
 
-- 📋 [Stage 4: 日期選擇機制](../../03-mechanisms/04-date-selection.md) - 日期選擇邏輯
-- 📋 [Stage 5: 區域選擇機制](../../03-mechanisms/05-area-selection.md) - 區域選擇邏輯
-- 📋 [Stage 7: 驗證碼處理機制](../../03-mechanisms/07-captcha-handling.md) - OCR 驗證碼詳解
-- 📋 [Yii2 Captcha Hash](../../03-mechanisms/16-yii2-captcha-hash.md) - 驗證碼預先驗證
-- 🏗️ [程式碼結構分析](../../02-development/structure.md) - 函式索引
-- 📖 [12-Stage 標準](../../02-development/ticket_automation_standard.md) - 完整流程規範
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2025-11 | 初版 |
-| **v1.1** | **2026-11** | **文件改為指向函式：移除程式碼片段、選擇器表與測試檢查清單；Cookie 名稱、寫入位置與設定鍵改正為現行程式；排隊改為 Queue-it 網址偵測；補上暫時鎖定、全域對話方塊、無驗證碼送出、驗證問題的說明** |
+- [機制 04：日期選擇 (Stage 4)](../../03-mechanisms/04-date-selection.md) — 日期選擇邏輯
+- [機制 05：區域選擇 (Stage 5)](../../03-mechanisms/05-area-selection.md) — 區域選擇邏輯
+- [Stage 7: 驗證碼處理](../../03-mechanisms/07-captcha-handling.md) — OCR 驗證碼詳解
+- [Yii2 Captcha Hash 預驗證機制](../../03-mechanisms/16-yii2-captcha-hash.md) — 驗證碼預先驗證
+- [函式結構分析與平台索引](../../02-development/structure.md) — 函式索引
+- [搶票自動化標準功能定義](../../02-development/ticket_automation_standard.md) — 完整流程規範

@@ -481,7 +481,7 @@ def platform_function(driver, config_dict):
 
 ### 相關文件
 
-- [暫停機制範本](./coding_templates.md#-暫停機制標準範本-zendriver-專用) - 完整實作範例
+- [暫停機制範本](./coding_templates.md#暫停機制標準範本-zendriver-專用) - 完整實作範例
 - [程式結構](./structure.md) - 暫停輔助函式位置
 
 ---

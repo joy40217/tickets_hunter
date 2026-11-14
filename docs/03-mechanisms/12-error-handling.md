@@ -201,7 +201,7 @@ TixCraft 售完偵測使用非阻塞式冷卻機制：
 
 ## 相關文件
 
-- 訂單送出：`docs/03-mechanisms/10-order-submit.md`
-- 排隊與付款：`docs/03-mechanisms/11-queue-payment.md`
-- Cloudflare Turnstile：`docs/03-mechanisms/15-cloudflare-turnstile.md`
-- DebugLogger 規格：`docs/04-implementation/debug-logger-spec.md`
+- [機制 10：訂單送出 (Stage 10)](10-order-submit.md) — 說明搶票系統的訂單送出機制，包含各平台確認按鈕定位、條款勾選、送出成功偵測與送出後防重入
+- [機制 11：排隊與付款 (Stage 11)](11-queue-payment.md) — 說明搶票系統的排隊機制（Queue-IT、平台內建排隊）與付款頁面偵測策略
+- [機制 15：Cloudflare Turnstile 偵測與處理](15-cloudflare-turnstile.md) — 說明搶票系統的 Cloudflare Turnstile 偵測機制與 CDP Shadow DOM 穿透點擊實作
+- [Debug Logger 統一規格書](../04-implementation/debug-logger-spec.md) — DebugLogger 規格

@@ -78,7 +78,7 @@ docs/03-mechanisms/
 
 ## 已完成的機制文件（4/12 + 2 跨階段）
 
-### ✅ Stage 4: 日期選擇機制
+### Stage 4: 日期選擇機制
 
 **文件**：[04-date-selection.md](./04-date-selection.md)
 
@@ -101,7 +101,7 @@ docs/03-mechanisms/
 
 ---
 
-### ✅ Stage 5: 區域選擇機制
+### Stage 5: 區域選擇機制
 
 **文件**：[05-area-selection.md](./05-area-selection.md)
 
@@ -126,7 +126,7 @@ docs/03-mechanisms/
 
 ---
 
-### ✅ Stage 7: 驗證碼處理機制
+### Stage 7: 驗證碼處理機制
 
 **文件**：[07-captcha-handling.md](./07-captcha-handling.md)
 
@@ -451,59 +451,26 @@ else:
 
 ### 核心文件
 
-- 📖 [12-Stage 標準](../02-development/ticket_automation_standard.md) - 完整流程規範
-- 🏗️ [程式碼結構分析](../02-development/structure.md) - 函式索引
-- 📋 [開發指南](../02-development/development_guide.md) - 開發規範
-- 📋 [程式碼範本](../02-development/coding_templates.md) - 寫法範本
+- [12-Stage 標準](../02-development/ticket_automation_standard.md) - 完整流程規範
+- [程式碼結構分析](../02-development/structure.md) - 函式索引
+- [開發指南](../02-development/development_guide.md) - 開發規範
+- [程式碼範本](../02-development/coding_templates.md) - 寫法範本
 
 ### API 參考
 
-- 📖 [Zendriver API 指南](../06-api-reference/zendriver_api_guide.md) - 瀏覽器自動化主要參考
-- 📋 [CDP 協定參考](../06-api-reference/cdp_protocol_reference.md) - Chrome DevTools Protocol
-- 📋 [ddddocr API 指南](../06-api-reference/ddddocr_api_guide.md) - OCR 引擎
-- 📋 [NoDriver API 指南（已棄用）](../06-api-reference/nodriver_api_guide.md) - 遷移前參考，勿直接照抄
+- [Zendriver API 指南](../06-api-reference/zendriver_api_guide.md) - 瀏覽器自動化主要參考
+- [CDP 協定參考](../06-api-reference/cdp_protocol_reference.md) - Chrome DevTools Protocol
+- [ddddocr API 指南](../06-api-reference/ddddocr_api_guide.md) - OCR 引擎
+- [NoDriver API 指南（已棄用）](../06-api-reference/nodriver_api_guide.md) - 遷移前參考，勿直接照抄
 
 ### 測試與除錯
 
-- 🧪 [測試執行指南](../02-development/testing_execution_guide.md) - 標準測試流程
+- [測試執行指南](../02-development/testing_execution_guide.md) - 標準測試流程
 
 ### 疑難排解
 
-- 🔧 [使用者手冊](../../guide/README.md) - 安裝、設定與常見問題
-- 🔧 [ibon Queue-IT 常見問題](../../guide/ibon-queue-it-faq.md) - ibon 排隊說明
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2025-11 | 初版：建立機制文件索引 |
-| | | ✅ Stage 4: 日期選擇機制 |
-| | | ✅ Stage 5: 區域選擇機制 |
-| | | ✅ Stage 7: 驗證碼處理機制 |
-| | | ✅ KKTIX 參考實作 |
-| | | ✅ iBon 參考實作 |
-| v3.0 | 2026-09-08 | 15-cloudflare-turnstile 改寫驗證邏輯（嵌入式 widget 改以 token 為憑據，HTML 活躍指標對它恆為「已解決」）；02-authentication 補登入表單 Turnstile 的處理權轉移、CDP 送出與失敗冷卻 |
-| v2.9 | 2026-08-04 | 新增購票資格機制文件（19-purchase-qualification.md）；02-authentication 補 KKTIX 登入前置關卡與診斷；12-error-handling 補 WebSocket 靜默斷線計數 |
-| v2.8 | 2026-06-14 | 新增通用 OCR 模型選擇機制文件（18-universal-ocr-model.md） |
-| v2.7 | 2026-06-13 | 新增多開實例機制文件（17-multi-instance.md） |
-| v2.6 | 2026-06-10 | 平台模組化重構後更新：移除行號引用，程式碼位置改為 `platforms/*.py` / `nodriver_common.py` |
-| v2.5 | 2026-04-07 | 新增 Yii2 Captcha Hash 預驗證機制文件 |
-| v2.4 | 2026-02-15 | 新增 Cloudflare Turnstile 偵測與自動點擊機制文件 |
-| v2.3 | 2026-02-13 | 修正 Active Polling 狀態：區分 Simple Wait（已實作）與 Active Polling（設計中） |
-| v2.1 | 2026-02-03 | 新增 Hot Reload 機制文件 |
-| v2.0 | 2025-11-27 | 新增 v2.0 子功能說明 |
-| | | 🆕 Stage 3: 版面自動偵測（TicketPlus）|
-| | | 🆕 Stage 7: 自動答題機制（KKTIX）|
-| | | 🆕 Stage 8: 實名認證處理（FamiTicket, iBon）|
-
-**未來計畫**：
-- Stage 1-3: 前置階段機制文件
-- Stage 6, 8-12: 後續階段機制文件
-- TixCraft 參考實作
-- TicketPlus 參考實作
-- KHAM 參考實作
+- [使用者手冊](../../guide/README.md) - 安裝、設定與常見問題
+- [ibon Queue-IT 常見問題](../../guide/ibon-queue-it-faq.md) - ibon 排隊說明
 
 ---
 
@@ -516,8 +483,3 @@ else:
 - 不複製程式碼。流程用文字流程圖說明，並寫出負責的函式。
 - 逐步的日期、區域判斷流程集中在 [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md)，機制文件連過去即可，不要再寫一份。
 - 修改程式行為時，一併更新對應的機制文件與檔頭的「最後更新」。
-
----
-
-**最後更新**：2026-06-14（v2.8）
-**維護者**：Tickets Hunter 開發團隊

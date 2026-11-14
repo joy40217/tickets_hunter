@@ -1,7 +1,7 @@
 # ddddocr API 使用指南
 
 **文件說明**：ddddocr 驗證碼 OCR 庫的完整 API 使用指南，涵蓋安裝、基本使用、模型選擇、效能最佳化與搶票系統整合方案。
-**最後更新**：2026-03-09
+**最後更新**：2026-11-14
 
 ---
 
@@ -393,7 +393,3 @@ prob_result = ocr.classification(image, probability=True)
 3. **Beta 模型**: 並非在所有情況下都更好，需實際測試
 4. **圖片格式**: 支援常見格式（JPEG, PNG, BMP 等）
 5. **ARM 架構**: 某些 ARM 平台可能不支援，需要檢查 onnxruntime 相容性
-
----
-
-**最後更新**: 2026-03-09

@@ -182,16 +182,6 @@ Hot Reload 機制允許使用者在搶票過程中修改設定，程式會自動
 
 ## 相關文件
 
-- [設定說明](../../guide/settings-guide.md)
-- [12-Stage 標準](../02-development/ticket_automation_standard.md)
-- [Stage 1: 環境初始化](./01-environment-init.md)
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2026-02-03 | 初版：Hot Reload 機制文件 (PR #231 by @Yurains) |
-| v1.1 | 2026-06-13 | 多開支援：改為監看實際載入的設定檔（非固定 `settings.json`），各實例獨立熱載 |
-| v1.2 | 2026-11-14 | 補上漏列的即時套用欄位：Telegram、暫時鎖定等待秒數、不足張數仍購買、記錄檔相關三個設定鍵 |
+- [settings.json 詳細設定說明](../../guide/settings-guide.md)
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [機制 01：環境初始化 (Stage 1)](01-environment-init.md) — 說明搶票自動化系統的環境初始化機制，包含設定載入、瀏覽器啟動與網路封鎖

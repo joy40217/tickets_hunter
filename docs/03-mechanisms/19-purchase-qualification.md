@@ -208,6 +208,6 @@ fixture 取自 `.temp/platform/kktix/` 的真實頁面快照，已複製至
 
 ## 相關文件
 
-- `06-ticket-count.md` — 票數設定（資格區塊出現的前置條件）
-- `08-form-filling.md` — 序號填寫的時序約束
-- `02-authentication.md` — KKTIX 登入與前置關卡
+- [機制 06：票數設定 (Stage 6)](06-ticket-count.md) — 票數設定（資格區塊出現的前置條件）
+- [機制 08：表單填寫 (Stage 8)](08-form-filling.md) — 序號填寫的時序約束
+- [機制 02：身份認證 (Stage 2)](02-authentication.md) — KKTIX 登入與前置關卡

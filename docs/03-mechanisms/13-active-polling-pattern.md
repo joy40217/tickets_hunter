@@ -148,25 +148,9 @@ except Exception:
 
 ---
 
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v2.1 | 2026-11-14 | Simple Wait 改為指向函式；補上「間隔 0 不重新整理」的檢查、可中斷的等待、寬宏區域頁的順序例外 |
-| v2.0 | 2026-02-13 | 重構文件：區分 Simple Wait（已實作）與 Active Polling（設計中） |
-| | | 修正範例：`print()` → `debug.log()` |
-| | | 更新程式碼參照（日期、區域） |
-| v1.0 | 2025-12-17 | 初版：建立 Active Polling Pattern 文件 |
-
----
-
 ## 相關文件
 
-- [04-date-selection.md](./04-date-selection.md) - 日期選擇機制
-- [05-area-selection.md](./05-area-selection.md) - 區域選擇機制
-- [12-error-handling.md](./12-error-handling.md) - 錯誤處理與重試
-- [NoDriver API 指南](../06-api-reference/nodriver_api_guide.md) - wait_for 用法
-
----
-
-**維護者**：Tickets Hunter 開發團隊
+- [機制 04：日期選擇 (Stage 4)](04-date-selection.md) — 說明搶票系統的日期選擇機制、關鍵字比對與自動遞補規則，並指出各平台負責的函式
+- [機制 05：區域選擇 (Stage 5)](05-area-selection.md) — 說明搶票系統的區域選擇機制、關鍵字與排除關鍵字的比對規則、自動遞補，並指出各平台負責的函式
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 錯誤處理與重試
+- [NoDriver API 使用指南](../06-api-reference/nodriver_api_guide.md) — wait_for 用法

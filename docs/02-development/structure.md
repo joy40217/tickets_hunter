@@ -1,7 +1,7 @@
 # 函式結構分析與平台索引
 
 **文件說明**：提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
-**最後更新**：2026-10-19
+**最後更新**：2026-11-14
 
 ---
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 📘 標準功能架構定義
+## 標準功能架構定義
 
 完整的搶票程式標準功能定義請參考：**[搶票自動化標準功能定義](./ticket_automation_standard.md)**
 
@@ -56,7 +56,7 @@
 
 ---
 
-## 🎯 快速索引
+## 快速索引
 
 ### 主要檔案
 - **nodriver_tixcraft.py** - NoDriver 版本主迴圈 + URL 路由
@@ -74,7 +74,7 @@
 - **platforms/kham.py** - KHAM + ticket.com.tw + UDN 平台（21 函式）
 - **platforms/hkticketing.py** - HKTicketing + GalaxyMacau + Ticketek 平台（30 函式）
 
-### 🌐 支援平台清單
+### 支援平台清單
 
 #### 台灣地區
 - **Tixcraft 拓元售票** - https://tixcraft.com
@@ -98,13 +98,13 @@
 
 ---
 
-## 📖 平台函式 Sitemap
+## 平台函式 Sitemap
 
 > 此部分作為函式定位工具，可根據檔案歸屬快速定位特定功能
 >
 > **重要說明**：專案使用 zendriver 作為唯一引擎，舊的 Chrome / Selenium 實作已全數移除。
 
-### 🎫 **TixCraft 拓元**
+### **TixCraft 拓元**
 
 #### 函式清單 (`platforms/tixcraft.py`)
 ```
@@ -130,7 +130,7 @@
 └── nodriver_ticket_number_select_fill
 ```
 
-### 🎪 **KKTIX**
+### **KKTIX**
 
 #### 函式清單 (`platforms/kktix.py`)
 ```
@@ -160,7 +160,7 @@ KKTIX 主流程
 └── nodriver_facebook_login              # platforms/facebook.py
 ```
 
-### 🎵 **TicketMaster**
+### **TicketMaster**
 
 #### 函式清單 (`platforms/tixcraft.py`)
 ```
@@ -175,7 +175,7 @@ TicketMaster 功能 (整合在 nodriver_tixcraft_main)
 └── nodriver_ticketmaster_captcha
 ```
 
-### 🏙️ **Cityline**
+### **Cityline**
 
 #### 函式清單 (platforms/cityline.py)
 ```
@@ -198,9 +198,9 @@ Cityline 主流程
 └── nodriver_cityline_auto_retry_access        # 自動重試
 ```
 
-### 💳 **iBon**
+### **iBon**
 
-#### ZenDriver (`platforms/ibon.py`)（🥇 金級實作 - 95% 完整度）
+#### ZenDriver (`platforms/ibon.py`)（ 金級實作 - 95% 完整度）
 ```
 iBon 主流程
 ├── nodriver_ibon_login                      # ✅ (Cookie 登入)
@@ -232,14 +232,14 @@ iBon 主流程
 └── nodriver_ibon_main                       # ✅ (主流程完整)
 ```
 
-### 🎭 **Urbtix**
+### **Urbtix**
 
 #### 函式清單
 ```
 ⏸️ 待實作：目前僅保留設定入口與 URL 路由佔位
 ```
 
-### 🎪 **KHAM 寬宏售票**
+### **KHAM 寬宏售票**
 
 #### 函式清單
 ```
@@ -270,7 +270,7 @@ KHAM 主流程 (含 UDN 售票網、Ticket.com.tw)，檔案：src/platforms/kham
 └── nodriver_udn_seat_main              # ✅ UDN 座位選擇主流程
 ```
 
-### 🎫 **HK Ticketing**
+### **HK Ticketing**
 
 #### 函式清單 (`platforms/hkticketing.py`)
 ```
@@ -309,7 +309,7 @@ HKTicketing 主流程
 └── nodriver_hkticketing_type02_confirm_order # ✅
 ```
 
-### ➕ **TicketPlus**
+### **TicketPlus**
 
 #### 函式清單 (platforms/ticketplus.py)
 ```
@@ -334,9 +334,9 @@ TicketPlus 主流程
 └── nodriver_ticketplus_order_exclusive_code      # platforms/ticketplus.py ✅ (v1.3+ 折扣碼自動填入)
 ```
 
-### 🎪 **FamiTicket 全家** (🏅 白金級 - v2025.11.24 完整實作)
+### **FamiTicket 全家** ( 白金級 - v2025.11.24 完整實作)
 
-#### 函式清單 (platforms/famiticket.py, 🏅 白金級 - 100% 完整)
+#### 函式清單 (platforms/famiticket.py, 白金級 - 100% 完整)
 ```
 FamiTicket 主流程
 ├── nodriver_famiticket_main                 # platforms/famiticket.py ✅ (主控制器 - URL 路由器)
@@ -350,7 +350,7 @@ FamiTicket 主流程
 └── nodriver_fami_home_auto_select           # platforms/famiticket.py ✅ (首頁入口分派)
 ```
 
-### 🎪 **FunOne Tickets** (v2026.01.13 新增)
+### **FunOne Tickets** (v2026.01.13 新增)
 
 #### 函式清單 (platforms/funone.py)
 ```
@@ -383,7 +383,7 @@ FunOne Tickets 主流程 (Feature 011)
 - ✅ 使用通用 `ticket_number` 設定（與其他平台一致）
 - ✅ OCR 驗證碼辨識 + 驗證碼重載
 
-### 🎪 **Fansigo** (platforms/fansigo.py)
+### **Fansigo** (platforms/fansigo.py)
 
 #### 函式清單
 ```
@@ -399,7 +399,7 @@ Fansigo 主流程
 └── nodriver_fansigo_click_checkout          # 點擊結帳
 ```
 
-### 🌐 **其他平台**
+### **其他平台**
 
 #### 函式清單
 ```
@@ -418,7 +418,7 @@ Fansigo 主流程
 └── nodriver_ticket_switch_to_auto_seat
 ```
 
-### 🔧 **共用工具函式**
+### **共用工具函式**
 
 #### 函式清單
 ```
@@ -549,7 +549,7 @@ iBon Livemap
 - 多開實例（multi-instance）：`set_instance_id` / `get_instance_state_path`（util.py）、`InstancesHandler` / `list_instance_ids` / `get_instance_status` / `launch_maxbot`（settings.py），詳見 [17-multi-instance.md](../03-mechanisms/17-multi-instance.md)
 - Cloudflare Turnstile：`detect_cloudflare_challenge` / `handle_cloudflare_challenge`（nodriver_common.py）；平台模組要自行解題時用 `solve_turnstile_checkbox` + `wait_for_turnstile_token`，詳見 [15-cloudflare-turnstile.md](../03-mechanisms/15-cloudflare-turnstile.md)
 
-### 🛑 **暫停機制輔助函式** (ZenDriver 專用)
+### **暫停機制輔助函式** (ZenDriver 專用)
 
 > **位置**: `src/nodriver_common.py`
 
@@ -601,27 +601,27 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 #### 相關文件
 
-- [暫停機制範本](./coding_templates.md#-暫停機制標準範本-zendriver-專用) - 完整實作範例
+- [暫停機制範本](./coding_templates.md#暫停機制標準範本-zendriver-專用) - 完整實作範例
 - [暫停機制開發規範](./development_guide.md#暫停機制開發規範) - 開發原則與檢查清單
 
 ---
 
-### 📊 **平台實作狀態一覽**
+### **平台實作狀態一覽**
 
 | 平台 | ZenDriver 檔案 | 完整度 |
 |------|:-----------------:|:------:|
-| TixCraft | platforms/tixcraft.py | ✅/✅ |
-| KKTIX | platforms/kktix.py | ✅/✅ |
-| TicketPlus | platforms/ticketplus.py | ✅/✅ |
-| KHAM 寬宏 | platforms/kham.py | ✅/✅ |
-| TicketMaster | platforms/tixcraft.py | ✅/✅ |
-| Cityline | platforms/cityline.py | ✅/✅ |
-| iBon | platforms/ibon.py | ✅/🥇 |
-| FamiTicket | platforms/famiticket.py | ✅/🏅 |
-| HK Ticketing | platforms/hkticketing.py | ✅/🏅 |
-| FunOne | platforms/funone.py | -/✅ |
-| Fansigo | platforms/fansigo.py | -/✅ |
-| Urbtix | 待實作 | ⏸️/❌ |
+| TixCraft | platforms/tixcraft.py | 是/是 |
+| KKTIX | platforms/kktix.py | 是/是 |
+| TicketPlus | platforms/ticketplus.py | 是/是 |
+| KHAM 寬宏 | platforms/kham.py | 是/是 |
+| TicketMaster | platforms/tixcraft.py | 是/是 |
+| Cityline | platforms/cityline.py | 是/是 |
+| iBon | platforms/ibon.py | 是/金 |
+| FamiTicket | platforms/famiticket.py | 是/白金 |
+| HK Ticketing | platforms/hkticketing.py | 是/白金 |
+| FunOne | platforms/funone.py | -/是 |
+| Fansigo | platforms/fansigo.py | -/是 |
+| Urbtix | 待實作 | 暫停/否 |
 
 ---
 
@@ -660,7 +660,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 ---
 
-## 📊 功能完整度評分（基於標準架構）
+## 功能完整度評分（基於標準架構）
 
 > **評分標準**：根據 [ticket_automation_standard.md](./ticket_automation_standard.md) 定義的 12 階段功能架構評分
 
@@ -686,19 +686,19 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 | 平台 | 主流程 | 日期選擇 | 區域選擇 | 票數設定 | 驗證碼 | 條款 | 送出 | 登入 | 錯誤處理 | 彈出視窗 | 重載 | **總分** | 等級 |
 |-----|:-----:|:-------:|:-------:|:-------:|:-----:|:---:|:---:|:---:|:-------:|:---:|:---:|:-------:|:---:|
-| **TicketPlus** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 🏅 白金 |
-| **KHAM** | 10 | 15 | 15 | 10 | 10 | 3 | 10 | 10 | 5 | 5 | 5 | **98** | 🏅 白金 |
-| **FamiTicket** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 🏅 白金 (v2025.11.24) |
-| **iBon** | 10 | 15 | 15 | 10 | 10 | 5 | 10 | 10 | 5 | 3 | 2 | **95** | 🏅 白金 |
-| **HKTicketing** | 10 | 15 | 15 | 10 | 0 | 5 | 10 | 10 | 5 | 5 | 5 | **90** | 🏅 白金 (v2025.11.28) |
-| **FunOne** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 🏅 白金 (v2026.01.13) |
-| **Fansigo** | 10 | 15 | 15 | 10 | 0 | 0 | 10 | 10 | 5 | 3 | 5 | **83** | 🥇 金 |
-| **KKTIX** | 10 | 8 | 12 | 10 | 8 | 4 | 10 | 10 | 4 | 4 | 4 | **84** | 🥇 金 |
-| **TixCraft** | 10 | 12 | 12 | 8 | 8 | 4 | 8 | 8 | 4 | 4 | 4 | **82** | 🥇 金 |
-| **Ticketmaster** | 10 | 12 | 10 | 8 | 8 | 4 | 8 | 8 | 4 | 3 | 5 | **80** | 🥇 金 |
-| **Cityline** | 10 | 10 | 8 | 5 | 0 | 0 | 8 | 8 | 3 | 3 | 5 | **60** | 🥈 銀 |
-| **Urbtix** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** | ❌ 未實作 |
-| **Facebook** | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 3 | 0 | **24** | ❌ 未完成 |
+| **TicketPlus** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 |
+| **KHAM** | 10 | 15 | 15 | 10 | 10 | 3 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 |
+| **FamiTicket** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 (v2025.11.24) |
+| **iBon** | 10 | 15 | 15 | 10 | 10 | 5 | 10 | 10 | 5 | 3 | 2 | **95** | 白金 |
+| **HKTicketing** | 10 | 15 | 15 | 10 | 0 | 5 | 10 | 10 | 5 | 5 | 5 | **90** | 白金 (v2025.11.28) |
+| **FunOne** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 (v2026.01.13) |
+| **Fansigo** | 10 | 15 | 15 | 10 | 0 | 0 | 10 | 10 | 5 | 3 | 5 | **83** | 金 |
+| **KKTIX** | 10 | 8 | 12 | 10 | 8 | 4 | 10 | 10 | 4 | 4 | 4 | **84** | 金 |
+| **TixCraft** | 10 | 12 | 12 | 8 | 8 | 4 | 8 | 8 | 4 | 4 | 4 | **82** | 金 |
+| **Ticketmaster** | 10 | 12 | 10 | 8 | 8 | 4 | 8 | 8 | 4 | 3 | 5 | **80** | 金 |
+| **Cityline** | 10 | 10 | 8 | 5 | 0 | 0 | 8 | 8 | 3 | 3 | 5 | **60** | 銀 |
+| **Urbtix** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** | 未實作 |
+| **Facebook** | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 3 | 0 | **24** | 未完成 |
 
 **ZenDriver 版本平均分：68.5 分**（僅計算有實作的平台：**87.8 分**）
 
@@ -727,7 +727,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 | Cityline 買飛 | 銀 60 | 待補強 |
 | Urbtix | 待實作 | `settings.py` 與設定介面仍保留入口，但主檔路由目前為空實作 |
 
-#### 📋 建議開發優先度
+#### 建議開發優先度
 
 **Phase 1（緊急）**：
 1. **補強 ZenDriver Cityline**（60→85 分）
@@ -815,7 +815,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 ## 4. 寬宏售票 (kham.com.tw)
 
-### 函式清單 - ✅ **完整實作**（檔案：`src/platforms/kham.py`）
+### 函式清單 - **完整實作**（檔案：`src/platforms/kham.py`）
 - `nodriver_kham_main()` - 主控制器
 - `nodriver_kham_login()` - 登入
 - `nodriver_kham_go_buy_redirect()` - 購買重新導向
@@ -944,9 +944,9 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 - `async nodriver_ticketplus_check_next_button()` - 檢查下一步按鈕 ✅
 - `async nodriver_ticketplus_order_exclusive_code()` - 訂單專屬代碼 ✅
 
-## 10. FamiTicket (全網) - 🏅 白金級
+## 10. FamiTicket (全網) - 白金級
 
-### 函式清單 (platforms/famiticket.py) - ✅ **2025-11-24 完成**
+### 函式清單 (platforms/famiticket.py) - **2025-11-24 完成**
 - `nodriver_famiticket_main()` - 主控制器（URL 路由器）
 - `nodriver_fami_login()` - 帳號密碼登入（HTTP-Only Cookie）
 - `nodriver_fami_activity()` - 活動頁面處理
@@ -959,7 +959,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 ## 11. Ticketmaster (國際)
 
-### 函式清單 (platforms/tixcraft.py) ✅ **2025-11-18 完成**
+### 函式清單 (platforms/tixcraft.py) **2025-11-18 完成**
 - `async nodriver_ticketmaster_promo()` - 促銷代碼 ✅
 - `async nodriver_ticketmaster_parse_zone_info()` - 解析區域資訊 ✅
 - `get_ticketmaster_target_area()` - 取得目標區域 ✅
@@ -977,13 +977,13 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 |------|----------|------------|--------|------|
 | Tixcraft | 19 | platforms/tixcraft.py | 高 | 實測通過，可直接使用 |
 | KKTIX | 17 | platforms/kktix.py | 高 | 實測通過，可直接使用 |
-| iBon | 25 | platforms/ibon.py | 🥇 極高 | **金級實作，可直接使用** |
+| iBon | 25 | platforms/ibon.py | 極高 | **金級實作，可直接使用** |
 | Cityline | 17 | platforms/cityline.py | 中等 | 大部分功能可用，需補完 |
 | TicketPlus | 18 | platforms/ticketplus.py | 高 | 實測通過，可直接使用 |
 | Ticketmaster | 8 | platforms/tixcraft.py | 高 | 實測通過，可直接使用 |
-| KHAM | 21 | platforms/kham.py | 🥇 極高 | 白金級實作 |
-| FamiTicket | 9 | platforms/famiticket.py | 🥇 極高 | 白金級實作 |
-| HKTicketing | 30 | platforms/hkticketing.py | 🥇 極高 | 白金級實作 |
+| KHAM | 21 | platforms/kham.py | 極高 | 白金級實作 |
+| FamiTicket | 9 | platforms/famiticket.py | 極高 | 白金級實作 |
+| HKTicketing | 30 | platforms/hkticketing.py | 極高 | 白金級實作 |
 | FunOne | 18 | platforms/funone.py | 高 | 完整實作 |
 | Fansigo | 9 | platforms/fansigo.py | 高 | 完整實作 |
 
@@ -1020,7 +1020,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 ---
 
-## 🎯 **使用方式**
+## **使用方式**
 
 1. **定位功能**：根據平台名稱找到對應函式（ZenDriver 版本優先）
 2. **定位程式碼**：依檔案歸屬開啟對應模組檔案

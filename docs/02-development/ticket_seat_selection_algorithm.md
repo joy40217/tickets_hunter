@@ -286,16 +286,6 @@
 
 ## 相關文件
 
-- `docs/04-implementation/platform-examples/kham-reference.md` — 寬宏／年代／UDN 平台參考
-- `docs/02-development/logic_flowcharts.md` — 關鍵字格式與日期、區域選擇流程
-- `docs/03-mechanisms/05-area-selection.md` — 區域選擇機制
-
----
-
-## 版本歷史
-
-| 日期 | 內容 |
-|------|------|
-| 2025-10-16 | 中間區域優先與排品質評估 |
-| 2025-10-17 | 拆成三個子函式；加入舞台方向與票別排除關鍵字 |
-| 2026-11-14 | 改寫為指向函式：移除程式片段與行號；修正排除關鍵字的位置與型別、可選座位判斷、連續判斷方式、左右舞台的中間定義、回退層級、票別回退行為、適用網站與除錯輸出 |
+- [平台實作參考：KHAM](../04-implementation/platform-examples/kham-reference.md) — 寬宏／年代／UDN 平台參考
+- [日期與區域選擇的判斷流程](logic_flowcharts.md) — 關鍵字格式與日期、區域選擇流程
+- [機制 05：區域選擇 (Stage 5)](../03-mechanisms/05-area-selection.md) — 說明搶票系統的區域選擇機制、關鍵字與排除關鍵字的比對規則、自動遞補，並指出各平台負責的函式

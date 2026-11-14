@@ -215,21 +215,8 @@ Restricted View、燈柱遮蔽、視線不完整。
 
 ## 相關文件
 
-- [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md) - 逐步流程、關鍵字格式、共用函式
-- [機制 04：日期選擇](04-date-selection.md)
-- [機制 06：票數設定](06-ticket-count.md)
-- [TixCraft 參考實作](../04-implementation/platform-examples/tixcraft-reference.md)
-- [12-Stage 標準](../02-development/ticket_automation_standard.md)
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2024 | 初版：基本區域選擇邏輯 |
-| v1.1 | 2025-10 | 新增 AND 邏輯支援與排除關鍵字 |
-| v1.2 | 2025-11 | Feature 003：依序比對與條件式遞補 |
-| v1.3 | 2025-12-18 | util 共用函式重構 |
-| v1.4 | 2026-07-02 | Cityline 抗重繪模式（Issue #366/#367） |
-| v1.5 | 2026-11-14 | 改寫為指向函式：移除程式片段；修正剩餘數量的判斷方式、排除關鍵字區分大小寫、嚴格模式的重新整理行為、關鍵字解析結果 |
+- [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md) — 逐步流程、關鍵字格式、共用函式
+- [機制 04：日期選擇 (Stage 4)](04-date-selection.md) — 說明搶票系統的日期選擇機制、關鍵字比對與自動遞補規則，並指出各平台負責的函式
+- [機制 06：票數設定 (Stage 6)](06-ticket-count.md) — 說明搶票系統的票數設定機制、數量選擇方式與配置驅動策略
+- [平台實作參考：TixCraft](../04-implementation/platform-examples/tixcraft-reference.md) — TixCraft (拓元) 平台的實作參考，涵蓋 Cookie 登入、日期與區域選擇、票數與驗證碼、排隊與暫時鎖定等技術重點。新增平台時以本文件作為範本
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準

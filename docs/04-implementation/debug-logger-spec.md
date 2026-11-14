@@ -1,7 +1,7 @@
 # Debug Logger 統一規格書
 
 **文件說明**：定義 DebugLogger 的時間戳格式、類別架構與全專案遷移規則（v3.2）
-**最後更新**：2026-10-08
+**最後更新**：2026-11-14
 
 > v3.2 新增輸出等級、重複訊息合併與記錄檔，見[第 13 節](#13-v32-輸出等級重複合併與記錄檔)。第 3、10 節的程式碼是 v3.1 當時的樣子，現況以第 13 節為準。
 
@@ -212,7 +212,6 @@ class DebugLogger:
             return
         text = " ".join(str(a) for a in args)
         print(text)
-
 
 def create_debug_logger(config_dict=None, enabled=None):
     """Create DebugLogger instance."""

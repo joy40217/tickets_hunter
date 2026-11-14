@@ -1,7 +1,7 @@
 # NoDriver API 使用指南
 
 **文件說明**：NoDriver 的完整 API 使用指南，涵蓋 CDP 原生方法、JavaScript 輔助、Shadow DOM 處理等核心概念與最佳實踐。
-**最後更新**：2025-11-12
+**最後更新**：2026-11-14
 
 ---
 
@@ -80,7 +80,7 @@
                                         +-- CDP > 50 行且 JS < 10 行 --> 使用 JavaScript
 ```
 
-## 📚 NoDriver API 快速查詢
+## NoDriver API 快速查詢
 
 ### 常用操作速查
 
@@ -125,14 +125,14 @@ await tab.send(cdp.page.capture_screenshot(format_='png'))
 
 | 需求 | 推薦方法（優先） | 回退方法 | 備註 |
 |-----|----------------|---------|------|
-| 穿透 closed Shadow DOM | `cdp.dom.perform_search()` + `include_user_agent_shadow_dom=True` | `cdp.dom_snapshot.capture_snapshot()` | **Pierce Method 速度快 60-70%** ⭐ |
+| 穿透 closed Shadow DOM | `cdp.dom.perform_search()` + `include_user_agent_shadow_dom=True` | `cdp.dom_snapshot.capture_snapshot()` | **Pierce Method 速度快 60-70%** |
 | 元素精確定位 | `cdp.dom.get_box_model()` | - | 提供完整座標資訊 |
 | 元素點擊 | `cdp.input.dispatch_mouse_event()` | - | 模擬真實滑鼠行為 |
 | 元素截圖 | `cdp.page.capture_screenshot()` | - | 支援完整頁面或區域 |
 | 表單輸入 | `element.send_keys()` | - | 模擬真實鍵盤輸入 |
 | 簡單查詢 | `tab.evaluate()` | - | 快速檢查可見性 |
 
-### ⚠️ 避免使用
+### 避免使用
 
 - `tab.wait_for()` - 方法不穩定
 - `tab.select()` - 方法不存在
@@ -141,7 +141,7 @@ await tab.send(cdp.page.capture_screenshot(format_='png'))
 
 ## ibon 實作範例：CDP 方法最佳實踐
 
-### 範例 0：Pierce Method - Shadow DOM 穿透最佳實踐（推薦優先） ⭐
+### 範例 0：Pierce Method - Shadow DOM 穿透最佳實踐（推薦優先）
 
 **重大突破**：從最佳化 DOMSnapshot 速度發現的更優方法，60-70% 效能提升！
 
@@ -288,10 +288,10 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
 | 情境 | 推薦方法 |
 |------|---------|
-| 搜尋特定元素（如按鈕） | ✅ Pierce Method |
-| 需要快速響應 | ✅ Pierce Method |
-| 需要提取複雜關聯資料（如表格） | ✅ DOMSnapshot |
-| 作為 Pierce 的 Fallback | ✅ DOMSnapshot |
+| 搜尋特定元素（如按鈕） | Pierce Method |
+| 需要快速響應 | Pierce Method |
+| 需要提取複雜關聯資料（如表格） | DOMSnapshot |
+| 作為 Pierce 的 Fallback | DOMSnapshot |
 
 **Primary → Fallback 設計模式**：
 

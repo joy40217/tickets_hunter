@@ -151,6 +151,6 @@ FunOne 使用自動重導的等待頁面（`src/platforms/funone.py`）。
 
 ## 相關文件
 
-- 訂單送出：`docs/03-mechanisms/10-order-submit.md`
-- 錯誤處理：`docs/03-mechanisms/12-error-handling.md`
-- Cloudflare Turnstile：`docs/03-mechanisms/15-cloudflare-turnstile.md`
+- [機制 10：訂單送出 (Stage 10)](10-order-submit.md) — 說明搶票系統的訂單送出機制，包含各平台確認按鈕定位、條款勾選、送出成功偵測與送出後防重入
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制
+- [機制 15：Cloudflare Turnstile 偵測與處理](15-cloudflare-turnstile.md) — 說明搶票系統的 Cloudflare Turnstile 偵測機制與 CDP Shadow DOM 穿透點擊實作

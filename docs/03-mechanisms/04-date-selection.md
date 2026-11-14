@@ -203,21 +203,8 @@ ibon 的日期按鈕在 closed Shadow DOM 內，頁面腳本取不到 `shadowRoo
 
 ## 相關文件
 
-- [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md) - 逐步流程、關鍵字格式、共用函式
-- [KKTIX 參考實作](../04-implementation/platform-examples/kktix-reference.md)
-- [iBon 參考實作](../04-implementation/platform-examples/ibon-reference.md)
-- [12-Stage 標準](../02-development/ticket_automation_standard.md)
-- [程式碼結構分析](../02-development/structure.md)
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2024 | 初版：基本日期選擇邏輯 |
-| v1.1 | 2025-10 | 新增 AND/OR 邏輯支援 |
-| v1.2 | 2025-11 | Feature 003：依序比對與條件式遞補 |
-| v1.3 | 2025-12-18 | util 共用函式重構（`parse_keyword_string_to_array`、`get_target_index_by_mode`） |
-| v1.4 | 2026-08 | 補充 TicketPlus 雙路徑與排除關鍵字套用位置 |
-| v1.5 | 2026-11-14 | 改寫為指向函式：移除程式片段；修正解析函式的說明、嚴格模式的重新整理行為、ibon 兩種方法的順序、記錄訊息 |
+- [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md) — 逐步流程、關鍵字格式、共用函式
+- [平台實作參考：KKTIX](../04-implementation/platform-examples/kktix-reference.md) — KKTIX 平台的實作參考，涵蓋問答式驗證碼、價格列表選擇、下一步按鈕的防重入、登入與 Cloudflare Turnstile、購票資格等技術重點
+- [平台實作參考：iBon](../04-implementation/platform-examples/ibon-reference.md) — iBon 平台的實作參考，涵蓋 closed Shadow DOM 的讀取與點選、新舊兩種頁面架構、live.map 快速路徑、驗證碼、驗證問題與卡友驗證等技術重點
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分

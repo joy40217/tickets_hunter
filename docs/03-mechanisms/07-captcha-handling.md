@@ -73,5 +73,5 @@ KKTIX 的驗證碼是文字問題，機器人透過以下方式回答：
 
 ## 相關文件
 
-- [基本設定](../01-getting-started/setup.md)
-- [KKTIX 設定](../04-implementation/platform-examples/kktix-reference.md)
+- [安裝與環境設定](../01-getting-started/setup.md) — 引導開發者完成 Tickets Hunter 環境設定、依賴套件安裝與開發環境準備
+- [平台實作參考：KKTIX](../04-implementation/platform-examples/kktix-reference.md) — KKTIX 平台的實作參考，涵蓋問答式驗證碼、價格列表選擇、下一步按鈕的防重入、登入與 Cloudflare Turnstile、購票資格等技術重點
