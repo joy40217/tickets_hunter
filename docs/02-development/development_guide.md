@@ -1020,5 +1020,9 @@ def tixcraft_captcha(driver, config_dict):
 
 ---
 
-**更新日期**: 2025-10-28
-**相關文件**: [標準功能定義](./ticket_automation_standard.md) | [專案概覽](../01-getting-started/project_overview.md) | [程式碼範本](./coding_templates.md) | [函式架構](./structure.md)
+## 相關文件
+
+- [搶票自動化標準功能定義](ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [專案架構概覽](../01-getting-started/project_overview.md) — 介紹 Tickets Hunter 專案的整體架構、核心程式模組與檔案組織結構
+- [搶票程式標準架構與範本](coding_templates.md) — 提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分

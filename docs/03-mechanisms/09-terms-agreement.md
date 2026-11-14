@@ -153,32 +153,6 @@ for i in range(3):
 
 ---
 
-## 常見問題
-
-### 問題 1：Checkbox 點擊後未勾選
-
-**症狀**：`click()` 執行成功但 `checked` 狀態未改變
-
-**原因**：某些前端框架（如 Vue/React）攔截了原生 click 事件，或 checkbox 由 JavaScript 控制
-
-**解決方式**：使用 JS fallback 直接設定 `checked = true` 並觸發 `change` 事件（TicketPlus 實作）
-
-### 問題 2：彈出視窗條款未處理
-
-**症狀**：條款同意完成但頁面仍無法進入下一步
-
-**原因**：平台顯示了額外的彈出視窗（如 TicketPlus 實名制卡片）
-
-**解決方式**：TicketPlus 額外呼叫 `nodriver_ticketplus_accept_realname_card()` 和 `nodriver_ticketplus_accept_other_activity()` 處理彈出視窗
-
-### 問題 3：過度勾選
-
-**症狀**：誤勾選了「電子報訂閱」或「記住密碼」等非必要 checkbox
-
-**解決方式**：使用精確的 CSS 選擇器（如 `#TicketForm_agree`）。必須走訪所有 checkbox 的平台要依標籤文字過濾：遠大以 `_is_terms_checkbox_label()` 排除行銷、訂閱、加購、捐款；FunOne 檢查附近文字是否包含條款相關關鍵字。共用函式本身沒有過濾。
-
----
-
 ## 成功標準
 
 **SC-006: 條款同意成功率** >= 98%
@@ -195,3 +169,32 @@ for i in range(3):
 |---------|---------|------|
 | FR-040 | 自動同意條款 | 實作 |
 | FR-041 | 條款驗證 | 實作 |
+
+---
+
+## 故障排除
+
+### Checkbox 點擊後沒有勾選
+
+**症狀**：`click()` 執行成功，但 `checked` 狀態沒有改變
+**原因**：某些前端框架（如 Vue、React）攔截了原生的 click 事件，或 checkbox 的狀態由 JavaScript 控制
+**解法**：點擊後重新讀取 `checked`；沒有生效時直接設定 `checked = true` 並觸發 `change` 事件（TicketPlus 與 `nodriver_check_checkbox_enhanced()` 的做法）
+
+### 條款已勾選，頁面仍無法進入下一步
+
+**症狀**：條款同意完成，但頁面停在原處
+**原因**：平台另外顯示了彈出視窗（例如 TicketPlus 的實名制卡片）
+**解法**：處理彈出視窗。TicketPlus 額外呼叫 `nodriver_ticketplus_accept_realname_card()` 與 `nodriver_ticketplus_accept_other_activity()`
+
+### 勾到不相干的 checkbox
+
+**症狀**：誤勾了「電子報訂閱」或「記住密碼」等不是條款的 checkbox
+**原因**：選擇器太寬，或走訪所有 checkbox 時沒有依標籤文字過濾。共用的勾選函式本身沒有過濾
+**解法**：使用精確的 CSS 選擇器（如 `#TicketForm_agree`）。必須走訪所有 checkbox 的平台要依標籤文字過濾：遠大以 `_is_terms_checkbox_label()` 排除行銷、訂閱、加購、捐款；FunOne 檢查附近文字是否包含條款相關關鍵字
+
+---
+
+## 相關文件
+
+- [機制 08：表單填寫 (Stage 8)](08-form-filling.md) — 說明搶票系統的表單填寫機制、驗證問題答案填入與驗證碼表單處理流程
+- [機制 10：訂單送出 (Stage 10)](10-order-submit.md) — 說明搶票系統的訂單送出機制，包含各平台確認按鈕定位、條款勾選、送出成功偵測與送出後防重入

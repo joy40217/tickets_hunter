@@ -237,60 +237,6 @@ TicketPlus 搶票耗時: 1.823 秒
 
 ---
 
-## 常見問題
-
-### Python 版本問題
-
-**問題**：`ModuleNotFoundError` 或套件安裝失敗
-
-**解決**：確認使用 Python 3.10-3.11
-```bash
-python --version
-
-# 使用 virtualenv 隔離環境
-python -m venv .venv
-.venv\Scripts\activate  # Windows
-source .venv/bin/activate  # Mac/Linux
-pip install -r requirement.txt
-```
-
-### OCR 功能無法使用
-
-**問題**：`ModuleNotFoundError: No module named 'ddddocr'`
-
-**解決**：
-```bash
-pip install ddddocr
-```
-
-### ZenDriver 連線失敗
-
-**問題**：`Connection refused` 或 `Cannot connect to browser`
-
-**解決**：
-1. 確認沒有其他 Chrome 實例在執行
-2. 關閉所有 Chrome 視窗後重試
-3. 檢查防火牆設定
-
-### 程式立即暫停
-
-**問題**：程式啟動後立即進入暫停狀態
-
-**解決**：刪除暫停標記檔案
-```bash
-rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
-```
-
-### 編碼錯誤 (cp950)
-
-**問題**：`UnicodeEncodeError: 'cp950' codec can't encode character`
-
-**解決**：
-1. 確認 Python 程式碼中沒有 emoji
-2. 設定環境變數：`set PYTHONIOENCODING=utf-8`
-
----
-
 ## 進階設定
 
 ### 瀏覽器 Profile 設定
@@ -373,6 +319,60 @@ rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
 | `advanced.discount_code` | 優惠序號（TicketPlus、KKTIX 等） | `""` |
 | `advanced.server_port` | 設定介面 Web Server 埠號 | `16888` |
 | `advanced.headless` | 無頭模式（背景執行） | `false` |
+
+---
+
+## 故障排除
+
+### 安裝套件失敗或出現 ModuleNotFoundError
+
+**症狀**：`ModuleNotFoundError` 或套件安裝失敗
+**原因**：使用的 Python 版本不在支援範圍內，或套件裝到了別的環境
+**解法**：確認使用 Python 3.10-3.11
+```bash
+python --version
+
+# 使用 virtualenv 隔離環境
+python -m venv .venv
+.venv\Scripts\activate  # Windows
+source .venv/bin/activate  # Mac/Linux
+pip install -r requirement.txt
+```
+
+### OCR 功能無法使用
+
+**症狀**：`ModuleNotFoundError: No module named 'ddddocr'`
+**原因**：沒有安裝 `ddddocr` 套件
+**解法**：
+```bash
+pip install ddddocr
+```
+
+### ZenDriver 連線失敗
+
+**症狀**：`Connection refused` 或 `Cannot connect to browser`
+**原因**：已有其他 Chrome 實例在執行，或連線被防火牆擋下
+**解法**：
+1. 確認沒有其他 Chrome 實例在執行
+2. 關閉所有 Chrome 視窗後重試
+3. 檢查防火牆設定
+
+### 程式啟動後立即暫停
+
+**症狀**：程式啟動後立即進入暫停狀態
+**原因**：上一次執行留下了暫停標記檔案
+**解法**：刪除暫停標記檔案
+```bash
+rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
+```
+
+### 出現 cp950 編碼錯誤
+
+**症狀**：`UnicodeEncodeError: 'cp950' codec can't encode character`
+**原因**：Windows 主控台預設使用 cp950，無法輸出 emoji 等字元
+**解法**：
+1. 確認 Python 程式碼中沒有 emoji
+2. 設定環境變數：`set PYTHONIOENCODING=utf-8`
 
 ---
 

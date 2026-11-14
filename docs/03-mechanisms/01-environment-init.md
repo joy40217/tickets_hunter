@@ -162,19 +162,6 @@
 
 ---
 
-## 相關程式
-
-| 檔案 | 內容 |
-|------|------|
-| `src/nodriver_tixcraft.py` | 主迴圈與 URL 路由（`cli()` / `main()` 進入點、`reload_config`、`nodrver_block_urls`） |
-| `src/nodriver_common.py` | 共用瀏覽器基礎設施（Config 組裝、瀏覽器參數、暫停機制） |
-| `src/settings.py` | 設定預設值與遷移邏輯 |
-| `src/util.py` | 共用工具函式（`get_app_root` 等） |
-| `src/chrome_downloader.py` | Chrome 自動下載 |
-| `src/settings.json` | 使用者設定檔（不進版控） |
-
----
-
 ## 故障排除
 
 ### Chrome 找不到
@@ -191,3 +178,25 @@
 **症狀**：特定平台按鈕無法點擊或頁面不完整
 **原因**：封鎖清單誤擋了平台必要的腳本
 **解法**：檢查 `nodrver_block_urls()` 中的清單，確認未封鎖必要資源
+
+---
+
+## 相關程式
+
+| 檔案 | 內容 |
+|------|------|
+| `src/nodriver_tixcraft.py` | 主迴圈與 URL 路由（`cli()` / `main()` 進入點、`reload_config`、`nodrver_block_urls`） |
+| `src/nodriver_common.py` | 共用瀏覽器基礎設施（Config 組裝、瀏覽器參數、暫停機制） |
+| `src/settings.py` | 設定預設值與遷移邏輯 |
+| `src/util.py` | 共用工具函式（`get_app_root` 等） |
+| `src/chrome_downloader.py` | Chrome 自動下載 |
+| `src/settings.json` | 使用者設定檔（不進版控） |
+
+---
+
+## 相關文件
+
+- [機制 14：設定檔 Hot Reload (Stage 0)](14-hot-reload.md) — 搶票執行中即時修改設定，無需重新啟動程式
+- [機制 17：多開實例（Multi-Instance）](17-multi-instance.md) — 同時執行多個搶票實例的隔離機制——實例識別、狀態目錄、暫停語意、heartbeat 儀表板與平台限制
+- [機制 18：通用 OCR 模型選擇（跨階段）](18-universal-ocr-model.md) — 說明驗證碼 OCR 的雙模型（universal / tixcraft_tm）自訓練架構、依平台自動選模型的決策邏輯，以及找不到模型時回退官方 ddddocr 的機制
+- [機制 03：頁面監控 (Stage 3)](03-page-monitoring.md) — 說明搶票系統的主迴圈結構、URL 路由分派與各平台頁面監控機制

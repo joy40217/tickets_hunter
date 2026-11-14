@@ -246,33 +246,7 @@
 
 ---
 
-## 常見問題索引
-
-### 跨平台問題
-
-**Q：如何適配新平台？**
-A：檢視 TixCraft 參考文件了解基本結構，根據該平台的特性進行調整。
-
-**Q：不同平台的選擇器如何維護？**
-A：為每個平台建立獨立的選擇器設定檔，見各平台參考文件。
-
-**Q：如何測試跨平台功能？**
-A：使用 `settings.json` 的 `webdriver_type` 與 URL 來測試不同平台。
-
-### 平台特定問題
-
-**Q：為什麼 iBon 這麼複雜？**
-A：iBon 使用 Angular + Shadow DOM，導致選擇器複雜且易變。
-
-**Q：如何處理 TicketPlus 的多人購買表格？**
-A：見 `ticketplus-reference.md` 的表單填寫部分。
-
-**Q：FunOne 和 FANSI GO 有什麼差異？**
-A：FunOne 使用傳統 Web 架構加 OCR 驗證碼；FANSI GO 使用 Next.js SPA，目前無驗證碼機制。
-
----
-
-## 開發检查清單
+## 開發檢查清單
 
 - [ ] 已閱讀 `docs/03-mechanisms/` 目錄下的相關機制文件
 - [ ] 已閱讀該平台的參考實作文件
@@ -280,19 +254,6 @@ A：FunOne 使用傳統 Web 架構加 OCR 驗證碼；FANSI GO 使用 Next.js SP
 - [ ] 已針對該平台的特性進行調整
 - [ ] 已通過所有相關的單位測試
 - [ ] 已更新 `docs/02-development/structure.md` 的平台實作狀態
-
----
-
-## 相關文件
-
-### 機制文件
-- `docs/03-mechanisms/01-environment-init.md`
-- `docs/03-mechanisms/02-authentication.md`
-- `docs/03-mechanisms/03-page-monitoring.md`
-- ... 及其他 12 個階段文件
-
-### 故障排除
-- 平台特定的故障排除指南 - 詳見內部疑難排解文件
 
 ---
 
@@ -320,8 +281,9 @@ A：FunOne 使用傳統 Web 架構加 OCR 驗證碼；FANSI GO 使用 Next.js SP
 
 ---
 
-## 快速連結
+## 相關文件
 
-- [機制文件](../03-mechanisms/README.md) - 12 個階段的詳細說明
-- [12 階段標準](../02-development/ticket_automation_standard.md) - 平台開發規格
-- [函式索引](../02-development/structure.md) - 各平台實作狀態與函式位置
+- [12-Stage 搶票機制文件索引](../03-mechanisms/README.md) — 提供 12 階段搶票自動化機制的完整索引與導覽，便於尋找相關文件
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐

@@ -192,6 +192,8 @@ if input_text_element is None:
 
 皆位於 `src/platforms/kktix.py`。
 
+---
+
 ## 10. 測試
 
 測試由維護者另行維護，公開庫不含 `tests/`。

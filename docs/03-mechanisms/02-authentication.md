@@ -267,16 +267,6 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 ---
 
-## 相關程式
-
-| 檔案 | 內容 |
-|------|------|
-| `src/nodriver_tixcraft.py` | 認證統一入口（`nodriver_goto_homepage`、Cookie 注入、登入 URL 常數） |
-| `src/platforms/*.py` | 各平台登入函式（`nodriver_kktix_signin`、`nodriver_ibon_login` 等） |
-| `src/settings.py` | 帳號欄位定義（`get_default_config` 中的 `accounts` 區塊） |
-
----
-
 ## 故障排除
 
 ### Cookie 認證失敗
@@ -308,3 +298,21 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 **症狀**：Cookie 注入成功但 tour.ibon 頁面仍未登入
 **原因**：未先存取 ticket.ibon.com.tw 完成 OAuth
 **解法**：確認 `nodriver_goto_homepage()` 中的 tour.ibon 特殊處理流程正確執行
+
+---
+
+## 相關程式
+
+| 檔案 | 內容 |
+|------|------|
+| `src/nodriver_tixcraft.py` | 認證統一入口（`nodriver_goto_homepage`、Cookie 注入、登入 URL 常數） |
+| `src/platforms/*.py` | 各平台登入函式（`nodriver_kktix_signin`、`nodriver_ibon_login` 等） |
+| `src/settings.py` | 帳號欄位定義（`get_default_config` 中的 `accounts` 區塊） |
+
+---
+
+## 相關文件
+
+- [機制 15：Cloudflare Turnstile 偵測與處理](15-cloudflare-turnstile.md) — 說明搶票系統的 Cloudflare Turnstile 偵測機制與 CDP Shadow DOM 穿透點擊實作
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制
+- [機制 03：頁面監控 (Stage 3)](03-page-monitoring.md) — 說明搶票系統的主迴圈結構、URL 路由分派與各平台頁面監控機制

@@ -120,25 +120,19 @@ if config_dict["ocr_captcha"]["enable"]:
 
 **遷移**：舊鍵 `advanced.ocr_model_path` 由 `migrate_config()` 搬移為 `ocr_captcha.path`。
 
+### 使用自己訓練的模型
+
+把 `custom.onnx` 與 `charsets.json` 放到任意目錄，再把 `ocr_captcha.path` 指向該目錄（預設值以外的路徑）。此時不再依平台自動選模型，一律使用指定路徑的模型（見 `create_ocr_for_platform()` 的優先順序第 2 項）。
+
 ---
 
-## 常見問題
+## 故障排除
 
-### Q1：universal 與 tixcraft_tm 差在哪？
+### 辨識結果變成亂碼
 
-tixcraft_tm 是專為 TixCraft / Ticketmaster.sg 字型訓練的較大模型，這些平台會自動採用；其餘平台用涵蓋面較廣的 universal。兩者皆自訓練 ONNX，準確率均高於官方 ddddocr。
-
-### Q2：辨識結果變成亂碼怎麼辦？
-
-於設定頁關閉「自訓練模型」改回官方 ddddocr 測試。若官方模型正常而自訓練異常，可能是模型檔損毀或字元集不符，回報並附驗證碼樣本。
-
-### Q3：為什麼 FunOne 不用自訓練模型？
-
-FunOne 驗證碼為大寫英數，通用模型實測準確率不足，因此硬編為官方 ddddocr + `set_ranges(5)`，不受 `use_universal` 影響。
-
-### Q4：我可以用自己訓練的模型嗎？
-
-可以。把 `custom.onnx` + `charsets.json` 放到任意目錄，將 `ocr_captcha.path` 指向該目錄（非預設值）。此時自動挑模型停用，一律使用你的路徑（見 `create_ocr_for_platform` 第 2 條）。模型訓練流程見 `captcha-trainer` skill。
+**症狀**：OCR 的辨識結果是亂碼，或明顯與圖片不符
+**原因**：自訓練模型的檔案損毀，或模型的字元集與該平台的驗證碼不符
+**解法**：在設定頁關閉「自訓練模型」，改用官方 ddddocr 測試。官方模型正常而自訓練模型異常時，回報問題並附上驗證碼樣本
 
 ---
 

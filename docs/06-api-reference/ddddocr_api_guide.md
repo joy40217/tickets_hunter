@@ -11,11 +11,15 @@ ddddocr 是一個通用的 OCR 識別庫，專門用於識別驗證碼。本指�
 
 **GitHub**: https://github.com/sml2h3/ddddocr
 
+---
+
 ## 安裝
 
 ```bash
 pip install ddddocr
 ```
+
+---
 
 ## 基本使用
 
@@ -47,6 +51,8 @@ with open('captcha.jpg', 'rb') as f:
 result = ocr.classification(image_bytes)
 print(result)  # 輸出: "AB12"
 ```
+
+---
 
 ## 字元範圍限定 (set_ranges)
 
@@ -132,6 +138,8 @@ if isinstance(result, dict) and 'probability' in result and 'charsets' in result
     # ocr_answer 只會包含數字 0-9
 ```
 
+---
+
 ## classification() 方法參數
 
 ### 基本參數
@@ -164,6 +172,8 @@ prob_result = ocr.classification(image_bytes, probability=True)
 # 可根據機率選擇信心度最高的結果
 # prob_result 包含每個字元位置的機率分布
 ```
+
+---
 
 ## 進階功能
 
@@ -250,6 +260,8 @@ else:
 - 相對路徑：`assets/model/universal`（相對於程式執行目錄，預設值）
 - 絕對路徑：`C:/path/to/model`
 
+---
+
 ## 效能最佳化建議
 
 ### 1. 全域初始化
@@ -304,6 +316,18 @@ def preprocess_image(image_bytes):
     return output.getvalue()
 ```
 
+### 判斷辨識信心度
+
+以 `probability=True` 取得機率分布，信心度低的結果可以選擇重試：
+
+```python
+# 使用 probability 參數
+prob_result = ocr.classification(image, probability=True)
+# 分析機率分布，信心度低的結果可以選擇重試
+```
+
+---
+
 ## MaxBot 實作範例
 
 ### ZenDriver 版本
@@ -339,52 +363,14 @@ if response.status_code == 200:
     print(f"OCR Result: {ocr_answer}")
 ```
 
-## 常見問題
-
-### Q1: 為什麼識別率不高？
-
-**解決方案**:
-1. 使用 `set_ranges()` 限定字元範圍
-2. 嘗試 `beta=True` 模型
-3. 檢查圖片品質（解析度、清晰度）
-4. 考慮圖片預處理
-
-### Q2: 記憶體佔用過高？
-
-**解決方案**:
-- 確保只初始化一次 OCR 物件（全域變數）
-- 不要在迴圈中重複初始化
-
-### Q3: 某些字元經常誤判？
-
-**解決方案**:
-```python
-# 排除容易混淆的字元
-# 例如：排除 O 和 0, I 和 1
-ocr.set_ranges("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
-```
-
-### Q4: 如何判斷識別信心度？
-
-**解決方案**:
-```python
-# 使用 probability 參數
-prob_result = ocr.classification(image, probability=True)
-# 分析機率分布，信心度低的結果可以選擇重試
-```
-
-## 參考資源
-
-- **官方 GitHub**: https://github.com/sml2h3/ddddocr
-- **作者**: sml2h3
-- **License**: MIT
-- **Python 支援**: 3.6 - 3.12
-- **依賴**: onnxruntime
+---
 
 ## 版本資訊
 
 - **目前使用版本**: 檢查 `pip show ddddocr`
 - **更新方式**: `pip install --upgrade ddddocr`
+
+---
 
 ## 注意事項
 
@@ -393,3 +379,41 @@ prob_result = ocr.classification(image, probability=True)
 3. **Beta 模型**: 並非在所有情況下都更好，需實際測試
 4. **圖片格式**: 支援常見格式（JPEG, PNG, BMP 等）
 5. **ARM 架構**: 某些 ARM 平台可能不支援，需要檢查 onnxruntime 相容性
+
+---
+
+## 故障排除
+
+### 辨識率不高
+
+**症狀**：驗證碼的辨識結果經常是錯的
+**原因**：沒有限定字元範圍、使用的模型不適合，或圖片品質不佳
+**解法**：依序嘗試：
+1. 使用 `set_ranges()` 限定字元範圍
+2. 嘗試 `beta=True` 模型
+3. 檢查圖片品質（解析度、清晰度）
+4. 考慮圖片預處理
+
+### 記憶體佔用過高
+
+**症狀**：程式的記憶體用量持續偏高
+**原因**：OCR 物件被重複初始化，每次都重新載入模型
+**解法**：只初始化一次 OCR 物件並重複使用，不要在迴圈中重複初始化
+
+### 某些字元經常誤判
+
+**症狀**：特定幾個字元常被認成另一個字元
+**原因**：字元外形相近，例如 O 與 0、I 與 1
+**解法**：以 `set_ranges()` 排除容易混淆的字元：
+
+```python
+# 排除容易混淆的字元
+# 例如：排除 O 和 0, I 和 1
+ocr.set_ranges("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
+```
+
+---
+
+## 相關文件
+
+- [ddddocr 官方 GitHub](https://github.com/sml2h3/ddddocr) — 作者 sml2h3，MIT 授權；支援 Python 3.6–3.12，依賴 onnxruntime

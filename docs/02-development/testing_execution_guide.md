@@ -8,6 +8,8 @@
 
 > `tests/` 由維護者另行維護，公開庫不含。外部貢獻以 `py_compile` 與實機驗證為準（見 CLAUDE.md）。
 
+---
+
 ## 測試層級
 
 平台自動化邏輯（`src/platforms/*`）繫結即時瀏覽器狀態，無法單元測試。
@@ -59,6 +61,8 @@ pytest 相依宣告於 `requirements-dev.txt`（不可加入 `requirement.txt`�
 ---
 
 > **目標**：定義除錯時的標準測試執行方法，確保測試流程一致且高效
+
+---
 
 ## 快速參考
 
@@ -543,99 +547,6 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 
 ---
 
-## 常見問題處理
-
-### 問題 1：瀏覽器視窗彈出
-
-**現象**：即使設定 headless 模式，瀏覽器視窗仍會彈出
-
-**原因**：
-- Chrome/ZenDriver 在某些情況下會忽略 headless 設定
-- 某些平台的驗證機制需要可見視窗
-
-**解決方案**：
-1. **接受視窗彈出**：測試時將視窗最小化
-2. **自動關閉**：使用 30秒強制中斷機制自動終止
-3. **調整 headless 設定**：
-   ```json
-   "advanced": {
-       "headless": true
-   }
-   ```
-
-### 問題 2：測試輸出檔案找不到
-
-**現象**：執行 `type .temp\test_output.txt` 時顯示檔案不存在
-
-**原因**：`.temp` 目錄不存在
-
-**解決方案**：
-```bash
-# 建立 .temp 目錄
-mkdir .temp
-```
-
-### 問題 3：程式無法終止
-
-**現象**：執行 `taskkill` 後程式仍在執行
-
-**原因**：程式被鎖定或有多個相關程式
-
-**解決方案**：
-```bash
-# 方法 1：使用 /F 強制終止
-taskkill //F //IM python.exe
-taskkill //F //IM chrome.exe
-
-# 方法 2：根據 PID 終止（更精確）
-tasklist | findstr python
-taskkill //F //PID <程序ID>
-
-# 方法 3：使用 PowerShell
-powershell Stop-Process -Name python -Force
-powershell Stop-Process -Name chrome -Force
-```
-
-### 問題 4：輸出檔案為空
-
-**現象**：`.temp\test_output.txt` 存在但內容為空
-
-**原因**：
-- 程式啟動失敗（語法錯誤）
-- 輸出緩衝未刷新
-- 路徑錯誤
-
-**診斷步驟**：
-1. **檢查語法**：
-   ```bash
-   cd tickets_hunter/src
-   python -m py_compile nodriver_tixcraft.py
-   ```
-
-2. **前台執行確認**（檢視即時輸出）：
-   ```bash
-   cd tickets_hunter/src
-   python nodriver_tixcraft.py --input settings.json
-   ```
-
-3. **使用 -u 確保 unbuffered**：
-   ```bash
-   python -u nodriver_tixcraft.py --input settings.json > .temp\test_output.txt 2>&1
-   ```
-
-### 問題 5：編碼錯誤（Emoji 相關）
-
-**現象**：輸出檔案包含亂碼或程式崩潰
-
-**原因**：Windows cp950 編碼不支援 Emoji 字元
-
-**解決方案**：
-- 確保程式碼中沒有 Emoji 字元
-- 檢查 print() 輸出訊息
-- 程式碼中一律不使用 Emoji：Windows 主控台預設 cp950，遇到 Emoji 會直接編碼失敗
-
----
-
 ## 測試自動化腳本
 
 ### 完整測試腳本（Chrome 版本）
@@ -811,5 +722,95 @@ goto loop
 
 ---
 
-**更新日期**: 2026-09-16
-**相關文件**: [Zendriver API 指南](../06-api-reference/zendriver_api_guide.md) | [程式結構](structure.md)
+## 故障排除
+
+### 設定無圖形界面模式後瀏覽器視窗仍然彈出
+
+**症狀**：即使設定 headless 模式，瀏覽器視窗仍會彈出
+**原因**：
+- Chrome/ZenDriver 在某些情況下會忽略 headless 設定
+- 某些平台的驗證機制需要可見視窗
+
+**解法**：
+1. **接受視窗彈出**：測試時將視窗最小化
+2. **自動關閉**：使用 30秒強制中斷機制自動終止
+3. **調整 headless 設定**：
+   ```json
+   "advanced": {
+       "headless": true
+   }
+   ```
+
+### 測試輸出檔案找不到
+
+**症狀**：執行 `type .temp\test_output.txt` 時顯示檔案不存在
+**原因**：`.temp` 目錄不存在
+
+**解法**：
+```bash
+# 建立 .temp 目錄
+mkdir .temp
+```
+
+### 執行 taskkill 後程式仍在執行
+
+**症狀**：執行 `taskkill` 後程式仍在執行
+**原因**：程式被鎖定或有多個相關程式
+
+**解法**：
+```bash
+# 方法 1：使用 /F 強制終止
+taskkill //F //IM python.exe
+taskkill //F //IM chrome.exe
+
+# 方法 2：根據 PID 終止（更精確）
+tasklist | findstr python
+taskkill //F //PID <程序ID>
+
+# 方法 3：使用 PowerShell
+powershell Stop-Process -Name python -Force
+powershell Stop-Process -Name chrome -Force
+```
+
+### 輸出檔案為空
+
+**症狀**：`.temp\test_output.txt` 存在但內容為空
+**原因**：
+- 程式啟動失敗（語法錯誤）
+- 輸出緩衝未刷新
+- 路徑錯誤
+
+**解法**：
+1. **檢查語法**：
+   ```bash
+   cd tickets_hunter/src
+   python -m py_compile nodriver_tixcraft.py
+   ```
+
+2. **前台執行確認**（檢視即時輸出）：
+   ```bash
+   cd tickets_hunter/src
+   python nodriver_tixcraft.py --input settings.json
+   ```
+
+3. **使用 -u 確保 unbuffered**：
+   ```bash
+   python -u nodriver_tixcraft.py --input settings.json > .temp\test_output.txt 2>&1
+   ```
+
+### 編碼錯誤（Emoji 相關）
+
+**症狀**：輸出檔案包含亂碼或程式崩潰
+**原因**：Windows cp950 編碼不支援 Emoji 字元
+
+**解法**：
+- 確保程式碼中沒有 Emoji 字元
+- 檢查 print() 輸出訊息
+- 程式碼中一律不使用 Emoji：Windows 主控台預設 cp950，遇到 Emoji 會直接編碼失敗
+
+---
+
+## 相關文件
+
+- [Zendriver API 使用指南](../06-api-reference/zendriver_api_guide.md) — Zendriver（nodriver fork）的 API 參考，專注於本專案使用的功能和與 nodriver 的差異
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分

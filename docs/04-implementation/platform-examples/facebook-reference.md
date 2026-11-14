@@ -128,36 +128,6 @@ Facebook 的判斷寫在 `src/nodriver_tixcraft.py` 的 `main()` 分派區段最
 
 ---
 
-## 常見問題與解決方案
-
-### Q1: 帳號啟用了雙重驗證（2FA）怎麼辦？
-
-**A**: 自動登入送出後會停在 Facebook 的驗證頁面，本模組不處理。
-
-**解決方案**：手動輸入驗證碼。建議搶票前先在同一個瀏覽器手動完成 Facebook 登入。
-
-### Q2: Facebook 顯示安全警告？
-
-**A**: 本模組不處理安全警告頁面。
-
-**解決方案**：搶票前先在同一個瀏覽器手動登入一次 Facebook。
-
-### Q3: 到了 Facebook 登入頁卻沒有自動填入？
-
-**檢查項目**：
-1. 「Facebook」列的帳號是否已填寫，且長度大於 4 個字元
-2. 網址是否以 `https://www.facebook.com/login.php?` 開頭（其他形式的登入網址不會觸發）
-3. 進階設定的「擋掉 Facebook 連線」是否為關閉
-4. 主控台是否出現 `[FACEBOOK] account input not found` 或 `[FACEBOOK] password input not found`，出現代表頁面欄位已改版，請對照 `nodriver_facebook_login()` 內的選擇器並回報
-
-### Q4: 帳號欄位被重複輸入好幾次？
-
-**A**: 這是「沒有防重入狀態」造成的（見特殊設計 1 的注意事項）。登入沒有成功、頁面仍停在登入頁時就會發生。
-
-**解決方案**：手動完成登入，或先清空「Facebook」列的帳號讓模組停用。
-
----
-
 ## 功能與負責函式對照
 
 選擇器會隨網站改版變動，這裡只列出「哪個功能由哪個函式負責」，選擇器請直接看函式內容。
@@ -169,6 +139,38 @@ Facebook 的判斷寫在 `src/nodriver_tixcraft.py` 的 `main()` 分派區段最
 | 帳號欄位輸入 | `nodriver_facebook_login()` | 輸入前不清空欄位 |
 | 密碼欄位輸入與送出 | `nodriver_facebook_login()` | 以 CDP 鍵盤事件送出 Enter |
 | 封鎖 Facebook 連線 | `nodrver_block_urls()` | 在 `src/nodriver_tixcraft.py`，與本模組互斥 |
+
+---
+
+## 故障排除
+
+### 登入送出後停在 Facebook 的驗證頁面
+
+**症狀**：自動登入送出後，畫面停在 Facebook 要求輸入驗證碼的頁面
+**原因**：帳號啟用了雙重驗證（2FA），本模組不處理
+**解法**：手動輸入驗證碼。建議搶票前先在同一個瀏覽器手動完成 Facebook 登入
+
+### Facebook 顯示安全警告
+
+**症狀**：Facebook 顯示安全警告頁面，登入沒有繼續
+**原因**：本模組不處理安全警告頁面
+**解法**：搶票前先在同一個瀏覽器手動登入一次 Facebook
+
+### 到了 Facebook 登入頁卻沒有自動填入
+
+**症狀**：畫面已經是 Facebook 登入頁，帳號密碼欄位沒有被填入
+**原因**：`nodriver_facebook_main()` 的觸發條件沒有成立，或 `nodriver_facebook_login()` 找不到輸入欄位
+**解法**：
+1. 確認「Facebook」列的帳號已填寫，且長度大於 4 個字元
+2. 確認網址以 `https://www.facebook.com/login.php?` 開頭（其他形式的登入網址不會觸發）
+3. 確認進階設定的「擋掉 Facebook 連線」為關閉
+4. 檢查主控台是否出現 `[FACEBOOK] account input not found` 或 `[FACEBOOK] password input not found`，出現代表頁面欄位已改版，請對照 `nodriver_facebook_login()` 內的選擇器並回報
+
+### 帳號欄位被重複輸入好幾次
+
+**症狀**：帳號欄位裡同一個帳號被輸入好幾次，並重複送出
+**原因**：模組沒有防重入狀態（見特殊設計 1 的注意事項），登入沒有成功、頁面仍停在登入頁時就會發生
+**解法**：手動完成登入，或先清空「Facebook」列的帳號讓模組停用
 
 ---
 

@@ -1158,9 +1158,8 @@ def select_item(items):
 
 ---
 
-**文件版本**：v1.1
-**最後更新**：2026-03-09
-**相關文件**：
-- [程式結構索引](./structure.md)
-- [開發規範指南](./development_guide.md)
-- [程式碼範本](./coding_templates.md)
+## 相關文件
+
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [程式開發規範指南](development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
+- [搶票程式標準架構與範本](coding_templates.md) — 提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段

@@ -6,13 +6,15 @@
 ---
 
 ## 目錄
+
 1. [快速開始](#快速開始)
 2. [打包流程概覽](#打包流程概覽)
 3. [GitHub Actions 自動化打包](#github-actions-自動化打包)
 4. [本地測試打包](#本地測試打包)
 5. [PyInstaller 配置說明](#pyinstaller-配置說明)
-6. [疑難排解](#疑難排解)
+6. [除錯技巧](#除錯技巧)
 7. [進階主題](#進階主題)
+8. [故障排除](#故障排除)
 
 ---
 
@@ -434,9 +436,9 @@ excludes=[
 - ✅ `nodriver_tixcraft.exe` - 保留 console（檢視搶票記錄）
 - ✅ `settings.exe` - 保留 console（檢視伺服器記錄）
 
-### 常見問題
+### 設計考量
 
-#### Q1: 為什麼不使用 `--onefile` 單一檔案模式？
+#### 不使用 `--onefile` 單一檔案模式
 
 **原因**：
 1. **啟動慢**：單一 exe 需要先解壓縮到暫存目錄（5-10 秒）
@@ -448,7 +450,7 @@ excludes=[
 - 4 個 exe 共用 `_internal/` 依賴
 - 最終打包成 ZIP 分發（兼顧方便性與效能）
 
-#### Q2: 為什麼 `onnxruntime.capi.onnxruntime_pybind11_state` 必須加入 `hiddenimports`？
+#### `onnxruntime.capi.onnxruntime_pybind11_state` 必須加入 `hiddenimports`
 
 **原因**：
 - `ddddocr` 依賴 ONNX Runtime 進行模型推論
@@ -459,7 +461,7 @@ excludes=[
 - 缺少此模組會導致 `ddddocr` 初始化失敗
 - 錯誤訊息：`ModuleNotFoundError: No module named 'onnxruntime.capi.onnxruntime_pybind11_state'`
 
-#### Q3: 為什麼不打包 `webdriver/`, `assets/`, `www/` 目錄？
+#### 不打包 `webdriver/`、`assets/`、`www/` 目錄
 
 **原因**：
 1. **可靠性**：PyInstaller `datas` 壓縮後路徑可能改變，導致程式找不到檔案
@@ -472,107 +474,16 @@ excludes=[
 
 ---
 
-## 疑難排解
+## 除錯技巧
 
-### 常見錯誤
-
-#### 錯誤 1: `ModuleNotFoundError: No module named 'xxx'`
-
-**原因**：PyInstaller 未偵測到該模組
-
-**解決方案**：
-1. 在對應的 `.spec` 檔案中加入 `hiddenimports`：
-   ```python
-   hiddenimports=[
-       'xxx',  # 加入缺少的模組
-   ],
-   ```
-2. 重新打包：
-   ```bash
-   python -m PyInstaller build_scripts/nodriver_tixcraft.spec --clean --noconfirm
-   ```
-
-#### 錯誤 2: `FileNotFoundError: [Errno 2] No such file or directory: 'xxx.dll'`
-
-**原因**：缺少 Microsoft Visual C++ Redistributable
-
-**解決方案**：
-- 下載並安裝 [VC++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
-- 或在發布 ZIP 中包含安裝程式
-
-#### 錯誤 3: `ddddocr` 初始化失敗
-
-**症狀**：
-```
-Error: ddddocr initialization failed
-ModuleNotFoundError: No module named 'onnxruntime.capi.onnxruntime_pybind11_state'
-```
-
-**解決方案**：
-1. 確認 `.spec` 中包含：
-   ```python
-   hiddenimports=[
-       'ddddocr',
-       'onnxruntime',
-       'onnxruntime.capi.onnxruntime_pybind11_state',
-   ],
-   ```
-2. 確認使用 `collect_data_files('ddddocr')` 收集資料檔案：
-   ```python
-   from PyInstaller.utils.hooks import collect_data_files
-   datas = collect_data_files('ddddocr')
-   ```
-
-#### 錯誤 4: 程式找不到 `webdriver/`, `assets/`, `www/` 目錄
-
-**原因**：這些目錄未正確複製到 `dist/tickets_hunter/`
-
-**解決方案**：
-1. **GitHub Actions**：檢查 `.github/workflows/build-release.yml` 中的複製步驟
-2. **本地測試**：檢查 `build_scripts/build_and_test.bat` 中的複製步驟
-3. 手動複製：
-   ```batch
-   xcopy /E /I /Y src\webdriver\Maxbotplus_1.0.0 dist\tickets_hunter\webdriver\Maxbotplus_1.0.0
-   xcopy /E /I /Y src\webdriver\Maxblockplus_1.0.0 dist\tickets_hunter\webdriver\Maxblockplus_1.0.0
-   xcopy /E /I /Y src\assets dist\tickets_hunter\assets
-   xcopy /E /I /Y src\www dist\tickets_hunter\www
-   ```
-
-#### 錯誤 5: Windows Defender 或防毒軟體誤判
-
-**原因**：PyInstaller 打包的 exe 可能被誤判為病毒
-
-**解決方案**：
-1. **短期**：加入防毒軟體白名單
-2. **長期**：數位簽章（需購買 Code Signing Certificate）
-
-#### 錯誤 6: `settings.json` 被打包進去了
-
-**症狀**：發布 ZIP 中包含開發者的 `settings.json`
-
-**解決方案**：
-1. 確認 `.spec` 中 **沒有** 包含 `settings.json`：
-   ```python
-   datas=[
-       # ❌ 錯誤：('settings.json', '.'),
-   ],
-   ```
-2. 確認程式有自動生成邏輯：
-   ```python
-   if not os.path.exists('settings.json'):
-       # 生成預設 settings.json
-   ```
-
-### 除錯技巧
-
-#### 1. 檢視打包記錄
+### 1. 檢視打包記錄
 
 **PyInstaller 會生成詳細記錄**：
 ```bash
 python -m PyInstaller build_scripts/nodriver_tixcraft.spec --clean --noconfirm --log-level DEBUG
 ```
 
-#### 2. 檢查 `_internal/` 目錄
+### 2. 檢查 `_internal/` 目錄
 
 **手動檢查依賴是否完整**：
 ```bash
@@ -582,7 +493,7 @@ dir | findstr /I "zendriver"
 dir | findstr /I "onnxruntime"
 ```
 
-#### 3. 使用 `--debug` 模式
+### 3. 使用 `--debug` 模式
 
 **在 `.spec` 中啟用除錯**：
 ```python
@@ -593,7 +504,7 @@ exe = EXE(
 )
 ```
 
-#### 4. 在乾淨環境測試
+### 4. 在乾淨環境測試
 
 **Windows Sandbox**（推薦）：
 - 無需安裝虛擬機器
@@ -756,25 +667,103 @@ nuitka --standalone ^
 
 ---
 
-## 參考資源
+## 故障排除
 
-### 官方文件
-- [PyInstaller 官方文件](https://pyinstaller.org/en/stable/)
-- [Nuitka 官方文件](https://nuitka.net/doc/)
-- [UPX 壓縮工具](https://upx.github.io/)
+### `ModuleNotFoundError: No module named 'xxx'`
 
-### 專案內部文件
-- [`build_scripts/QUICK_START.md`](../../build_scripts/QUICK_START.md) - 快速開始指南
-- [`.github/workflows/build-release.yml`](../../.github/workflows/build-release.yml) - GitHub Actions 配置
-- [`build_scripts/build_and_test.bat`](../../build_scripts/build_and_test.bat) - 本地測試打包腳本
+**症狀**：執行打包後的程式時出現 `ModuleNotFoundError: No module named 'xxx'`
+**原因**：PyInstaller 未偵測到該模組
+**解法**：
+1. 在對應的 `.spec` 檔案中加入 `hiddenimports`：
+   ```python
+   hiddenimports=[
+       'xxx',  # 加入缺少的模組
+   ],
+   ```
+2. 重新打包：
+   ```bash
+   python -m PyInstaller build_scripts/nodriver_tixcraft.spec --clean --noconfirm
+   ```
 
-### 疑難排解
-- [PyInstaller GitHub Issues](https://github.com/pyinstaller/pyinstaller/issues)
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/pyinstaller)
+### `FileNotFoundError: [Errno 2] No such file or directory: 'xxx.dll'`
+
+**症狀**：啟動時出現 `FileNotFoundError`，找不到某個 `.dll` 檔
+**原因**：缺少 Microsoft Visual C++ Redistributable
+**解法**：
+- 下載並安裝 [VC++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
+- 或在發布 ZIP 中包含安裝程式
+
+### `ddddocr` 初始化失敗
+
+**症狀**：啟動時顯示 `ddddocr initialization failed`，並出現 `ModuleNotFoundError: No module named 'onnxruntime.capi.onnxruntime_pybind11_state'`
+**原因**：ONNX Runtime 以動態匯入載入 C++ 擴充套件，PyInstaller 無法自動偵測，必須在 `hiddenimports` 明確指定
+
+**解法**：
+1. 確認 `.spec` 中包含：
+   ```python
+   hiddenimports=[
+       'ddddocr',
+       'onnxruntime',
+       'onnxruntime.capi.onnxruntime_pybind11_state',
+   ],
+   ```
+2. 確認使用 `collect_data_files('ddddocr')` 收集資料檔案：
+   ```python
+   from PyInstaller.utils.hooks import collect_data_files
+   datas = collect_data_files('ddddocr')
+   ```
+
+### 程式找不到 `webdriver/`, `assets/`, `www/` 目錄
+
+**症狀**：程式啟動後找不到 `webdriver/`、`assets/` 或 `www/` 目錄
+**原因**：這些目錄未正確複製到 `dist/tickets_hunter/`
+**解法**：
+1. **GitHub Actions**：檢查 `.github/workflows/build-release.yml` 中的複製步驟
+2. **本地測試**：檢查 `build_scripts/build_and_test.bat` 中的複製步驟
+3. 手動複製：
+   ```batch
+   xcopy /E /I /Y src\webdriver\Maxbotplus_1.0.0 dist\tickets_hunter\webdriver\Maxbotplus_1.0.0
+   xcopy /E /I /Y src\webdriver\Maxblockplus_1.0.0 dist\tickets_hunter\webdriver\Maxblockplus_1.0.0
+   xcopy /E /I /Y src\assets dist\tickets_hunter\assets
+   xcopy /E /I /Y src\www dist\tickets_hunter\www
+   ```
+
+### Windows Defender 或防毒軟體誤判
+
+**症狀**：Windows Defender 或防毒軟體把打包後的 exe 判定為病毒
+**原因**：PyInstaller 打包的 exe 可能被誤判為病毒
+**解法**：
+1. **短期**：加入防毒軟體白名單
+2. **長期**：數位簽章（需購買 Code Signing Certificate）
+
+### `settings.json` 被打包進去了
+
+**症狀**：發布 ZIP 中包含開發者的 `settings.json`
+
+**原因**：`.spec` 的 `datas` 包含了 `settings.json`
+
+**解法**：
+1. 確認 `.spec` 中 **沒有** 包含 `settings.json`：
+   ```python
+   datas=[
+       # 錯誤寫法：('settings.json', '.'),
+   ],
+   ```
+2. 確認程式有自動生成邏輯：
+   ```python
+   if not os.path.exists('settings.json'):
+       # 生成預設 settings.json
+   ```
 
 ---
 
-**文件版本**: 2.1
-**最後更新**: 2026-03-09
-**適用專案**: Tickets Hunter
-**測試環境**: Windows 10/11, Python 3.10.11
+## 相關文件
+
+- [PyInstaller 官方文件](https://pyinstaller.org/en/stable/)
+- [Nuitka 官方文件](https://nuitka.net/doc/)
+- [UPX 壓縮工具](https://upx.github.io/)
+- [build_scripts/QUICK_START.md](../../build_scripts/QUICK_START.md) — 快速開始指南
+- [.github/workflows/build-release.yml](../../.github/workflows/build-release.yml) — GitHub Actions 配置
+- [build_scripts/build_and_test.bat](../../build_scripts/build_and_test.bat) — 本地測試打包腳本
+- [PyInstaller GitHub Issues](https://github.com/pyinstaller/pyinstaller/issues)
+- [Stack Overflow](https://stackoverflow.com/questions/tagged/pyinstaller)

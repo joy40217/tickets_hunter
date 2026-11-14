@@ -248,9 +248,9 @@ development_guide.md  ← 開發規範指南（檢查清單 + 拆分原則）
 
 ---
 
-**更新日期**: 2026-06-02
-**相關文件**:
-- [設定指南](./setup.md) - 安裝與環境設定
-- [標準功能定義](../02-development/ticket_automation_standard.md) - 12 階段標準
-- [開發規範](../02-development/development_guide.md) - 開發指南
-- [函式結構](../02-development/structure.md) - 函式索引
+## 相關文件
+
+- [安裝與環境設定](setup.md) — 引導開發者完成 Tickets Hunter 環境設定、依賴套件安裝與開發環境準備
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐

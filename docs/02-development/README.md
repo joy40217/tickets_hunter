@@ -7,6 +7,8 @@
 
 歡迎來到 Tickets Hunter 開發文件中心！本目錄包含開發新平台、維護現有功能所需的所有文件。
 
+---
+
 ## 快速開始
 
 ### 我是新手開發者，想開始開發新平台
@@ -67,6 +69,8 @@
 | [16-yii2-captcha-hash.md](../03-mechanisms/16-yii2-captcha-hash.md) | Yii2 Captcha Hash 預驗證 | 2026-04 |
 | [17-multi-instance.md](../03-mechanisms/17-multi-instance.md) | 多開實例隔離 | 2026-06 |
 | [18-universal-ocr-model.md](../03-mechanisms/18-universal-ocr-model.md) | 通用 OCR 模型選擇 | 2026-06 |
+
+---
 
 ## 按工作型別導航
 
@@ -219,19 +223,3 @@
 1. 只在授權位置進行編輯
 2. 其他文件中應提供指向原始檔的連結
 3. 保持相互參考的一致性
-
----
-
-## 常見問題
-
-**Q: 我應該先讀哪個文件？**
-A: 如果是新手，先讀 `development_guide.md`。如果是尋找特定內容，檢視上面的「快速開始」部分。
-
-**Q: ticket_automation_standard.md 為什麼在 reference 子目錄？**
-A: 這是「單一真實來源」策略的一部分。詳細定義集中在 reference，其他文件指向它。
-
-**Q: 程式碼範本在哪裡？**
-A: 在 `coding_templates.md` 中。按功能型別搜索相應的範本。
-
-**Q: 我想評估平台的完整度？**
-A: 檢視 `structure.md` 的完整度評分表或 `coding_templates.md` 的實作檢查表。

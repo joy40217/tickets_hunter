@@ -20,7 +20,7 @@
 5. [核心技術要點](#核心技術要點)
 6. [效能對比](#效能對比)
 7. [最佳實踐](#最佳實踐)
-8. [常見問題 FAQ](#常見問題-faq)
+8. [注意事項](#注意事項)
 
 ---
 
@@ -707,11 +707,11 @@ async def platform_feature_auto_select_domsnapshot(tab, config_dict):
 
 ---
 
-## 常見問題 FAQ
+## 注意事項
 
-### Q1: 為何不用 `query_selector_all(pierce=True)`？
+### `query_selector_all()` 不支援 `pierce` 參數
 
-**A**: 目前 ZenDriver 版本不支援 `pierce` 參數在 `query_selector_all()` 中。
+目前 ZenDriver 版本不支援 `pierce` 參數在 `query_selector_all()` 中。
 
 **錯誤示例**：
 ```python
@@ -732,11 +732,9 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 ))
 ```
 
----
+### 回退到 DOMSnapshot 的時機
 
-### Q2: 何時應該回退到 DOMSnapshot？
-
-**A**: 以下情況 Pierce Method 會失敗並觸發回退：
+以下情況 Pierce Method 會失敗並觸發回退：
 
 1. **找不到元素**：
    - `perform_search()` 返回 `result_count = 0`
@@ -759,11 +757,9 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 - ✅ Primary 失敗時，Fallback 仍有 DOMSnapshot 的穩定性
 - ✅ 雙層保險，確保高成功率
 
----
+### 避免 CBOR Stack Overflow 錯誤
 
-### Q3: 如何避免 CBOR Stack Overflow 錯誤？
-
-**A**: CBOR 錯誤發生在 `get_document()` 遞迴取得整個 DOM 樹時。
+CBOR 錯誤發生在 `get_document()` 遞迴取得整個 DOM 樹時。
 
 **錯誤訊息**：
 ```
@@ -788,11 +784,9 @@ root_node_id = doc_result.node_id
 - `depth=-1`：遞迴取得所有子孫節點（會導致巨大資料量）
 - Pierce Method 使用搜尋，不需要完整的樹結構
 
----
+### JavaScript 的 `querySelectorAll()` 無法穿透 Shadow DOM
 
-### Q4: JavaScript 的 `querySelectorAll()` 為何無法穿透 Shadow DOM？
-
-**A**: JavaScript 的 DOM API 受限於 Shadow DOM 封裝機制。
+JavaScript 的 DOM API 受限於 Shadow DOM 封裝機制。
 
 **問題示例**：
 ```javascript
@@ -818,11 +812,9 @@ document.querySelectorAll('button.btn-buy')  // 返回 []
 | CDP `perform_search()` | 原生穿透 | 瀏覽器內部 |
 | CDP `dom_snapshot.capture_snapshot()` | 平坦化存取 | 瀏覽器內部 |
 
----
+### 智慧等待優於固定延遲
 
-### Q5: 智慧等待為何比固定延遲更好？
-
-**A**: 智慧等待適應不同的網路速度和頁面渲染時間。
+智慧等待適應不同的網路速度和頁面渲染時間。
 
 **固定延遲問題**：
 ```python
@@ -850,11 +842,9 @@ for attempt in range(max_attempts):
 - 第一次執行（Angular 未載入）：6.6 秒後發現 0 個按鈕 → 回退
 - 第二次執行（Angular 已載入）：1.2 秒找到按鈕 → 立即執行
 
----
+### 搜尋後要清理搜尋會話（`discard_search_results`）
 
-### Q6: 為何需要清理搜尋會話（`discard_search_results`）？
-
-**A**: CDP 會維護搜尋會話狀態，不清理會浪費瀏覽器資源。
+CDP 會維護搜尋會話狀態，不清理會浪費瀏覽器資源。
 
 **清理的重要性**：
 ```python
@@ -878,11 +868,9 @@ except:
     pass  # 清理失敗不影響主流程
 ```
 
----
+### 處理多層 Shadow DOM
 
-### Q7: 如何處理多個 Shadow DOM 層級？
-
-**A**: `include_user_agent_shadow_dom=True` 會自動走訪所有 Shadow DOM 層級。
+`include_user_agent_shadow_dom=True` 會自動走訪所有 Shadow DOM 層級。
 
 **多層 Shadow DOM 結構**：
 ```html
@@ -941,10 +929,11 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 4. **錯誤處理**：分層處理，防禦性程式設計
 5. **靈活比對**：不強制格式，直接使用文字比對
 
-### 參考資源
+---
 
-- **ZenDriver 官方文件**：https://ultrafunkamsterdam.github.io/nodriver/nodriver/cdp/dom.html
-- **實作範例**：`src/nodriver_tixcraft.py` Line 6368-6724
-- **測試驗證**：`.temp/manual_logs.txt` Line 24-70
-- **API 參考**：`docs/06-api-reference/nodriver_api_guide.md`
-- **開發規範**：`docs/02-development/development_guide.md`
+## 相關文件
+
+- [ZenDriver 的 CDP DOM 文件](https://ultrafunkamsterdam.github.io/nodriver/nodriver/cdp/dom.html) — `perform_search()` 等 CDP 方法的說明
+- [NoDriver API 使用指南](nodriver_api_guide.md) — NoDriver 的完整 API 使用指南，涵蓋 CDP 原生方法、JavaScript 輔助、Shadow DOM 處理等核心概念與最佳實踐
+- [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
+- [機制 04：日期選擇 (Stage 4)](../03-mechanisms/04-date-selection.md) — 說明搶票系統的日期選擇機制、關鍵字比對與自動遞補規則，並指出各平台負責的函式

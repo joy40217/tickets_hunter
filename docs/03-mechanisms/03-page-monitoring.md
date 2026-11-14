@@ -177,6 +177,25 @@ while True:
 
 ---
 
+## 故障排除
+
+### 無法偵測 URL 變化
+**症狀**：主迴圈卡在同一個 URL
+**原因**：`js_dumps` 在 alert 開啟時會被阻塞
+**解法**：確認 alert handler 已正確註冊；檢查 `nodriver_current_url()` 的錯誤訊息
+
+### Cloudflare 無限重試
+**症狀**：反覆出現 `[CLOUDFLARE] Challenge page detected`
+**原因**：超過 3 次失敗後已停止重試，等待 URL 變化才會重置
+**解法**：手動在瀏覽器中完成 Cloudflare 驗證，或檢查反偵測參數
+
+### 購票完成後程式未停止
+**症狀**：購票成功後程式繼續執行
+**原因**：設計如此 — 為了支援多開實例獨立運作，不自動暫停
+**解法**：這是預期行為；如需停止，用設定介面的暫停鈕，或手動建立暫停檔（default 實例為根目錄 `MAXBOT_INT28_IDLE.txt`，具名實例為 `instances/<id>/MAXBOT_INT28_IDLE.txt`）
+
+---
+
 ## 相關程式
 
 | 檔案 | 內容 |
@@ -202,19 +221,9 @@ while True:
 
 ---
 
-## 故障排除
+## 相關文件
 
-### 無法偵測 URL 變化
-**症狀**：主迴圈卡在同一個 URL
-**原因**：`js_dumps` 在 alert 開啟時會被阻塞
-**解法**：確認 alert handler 已正確註冊；檢查 `nodriver_current_url()` 的錯誤訊息
-
-### Cloudflare 無限重試
-**症狀**：反覆出現 `[CLOUDFLARE] Challenge page detected`
-**原因**：超過 3 次失敗後已停止重試，等待 URL 變化才會重置
-**解法**：手動在瀏覽器中完成 Cloudflare 驗證，或檢查反偵測參數
-
-### 購票完成後程式未停止
-**症狀**：購票成功後程式繼續執行
-**原因**：設計如此 — 為了支援多開實例獨立運作，不自動暫停
-**解法**：這是預期行為；如需停止，用設定介面的暫停鈕，或手動建立暫停檔（default 實例為根目錄 `MAXBOT_INT28_IDLE.txt`，具名實例為 `instances/<id>/MAXBOT_INT28_IDLE.txt`）
+- [機制 01：環境初始化 (Stage 1)](01-environment-init.md) — 說明搶票自動化系統的環境初始化機制，包含設定載入、瀏覽器啟動與網路封鎖
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制
+- [機制 15：Cloudflare Turnstile 偵測與處理](15-cloudflare-turnstile.md) — 說明搶票系統的 Cloudflare Turnstile 偵測機制與 CDP Shadow DOM 穿透點擊實作
+- [機制 17：多開實例（Multi-Instance）](17-multi-instance.md) — 同時執行多個搶票實例的隔離機制——實例識別、狀態目錄、暫停語意、heartbeat 儀表板與平台限制
