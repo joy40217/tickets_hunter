@@ -1,7 +1,7 @@
 # 機制 03：頁面監控 (Stage 3)
 
 **文件說明**：說明搶票系統的主迴圈結構、URL 路由分派與各平台頁面監控機制
-**最後更新**：2026-06-10
+**最後更新**：2026-11-14
 
 ---
 
@@ -24,28 +24,39 @@
 ```
 while True:
     await asyncio.sleep(0.05)               # 50ms 輪詢間隔
-    config_dict = await reload_config()     # 熱更新設定
-    url = await nodriver_current_url()      # 取得當前 URL
-    check_and_handle_pause()               # 暫停檢查
-    check_refresh_datetime_gate()          # 定時開搶閘門
-    detect_cloudflare_challenge()          # Cloudflare 偵測
-    -> URL 路由分派至各平台 _main()
+    reload_config()                         # 熱更新設定
+    寫入心跳檔（每 5 秒一次）               # 多開時讓設定介面知道實例還活著
+    check_and_handle_quit()                 # 停止檔檢查，偵測到就關閉瀏覽器並結束
+    nodriver_current_url()                  # 取得當前 URL；取不到就跳過這一輪
+    check_and_handle_pause()                # 暫停檢查
+    URL 改變時印出網址與 [ROUTE]            # 見下方「迴圈前置處理」
+    暫停中 -> 只處理 KKTIX 登入後跳過
+    check_refresh_datetime_gate()           # 定時開搶閘門
+    detect_cloudflare_challenge()           # Cloudflare 偵測（登入頁除外）
+    -> URL 路由分派至各平台 _main()         # 平台函式丟出例外時記錄後下一輪重試
 ```
 
 **實作位置**：`src/nodriver_tixcraft.py`（main）
 
 ### URL 取得機制
 
-`nodriver_current_url()`（`src/nodriver_common.py`）透過 `tab.js_dumps('window.location.href')` 取得目前頁面 URL。若瀏覽器連線中斷（WebSocket 500、WinError 1225 等），設定 `is_quit_bot = True` 終止程式。
+`nodriver_current_url()`（`src/nodriver_common.py`）透過 `tab.js_dumps('window.location.href')` 取得目前頁面 URL，並依失敗的種類分別處理：
+
+- **5 秒內沒有回應**（alert 開啟、換頁中、Cloudflare 全頁中繼頁等會讓頁面腳本暫停）：改用 CDP 快取的 `tab.target.url`，不需要執行頁面腳本。
+- **列在 `CONST_URL_EXIT_ERROR_STRINGS` 的錯誤**（瀏覽器已關閉等）：設定 `is_quit_bot = True` 終止程式。
+- **列在 `CONST_URL_SILENT_ERROR_STRINGS` 的錯誤**（websocket 中斷類）：不結束程式，連續發生達到門檻後印出 `[URL ERROR] Browser connection lost`，請使用者關閉瀏覽器並重新啟動。
+
+分類由 `classify_url_error()` 負責。取回的網址是空字串時，主迴圈跳過這一輪的所有分派，並每 2 秒輸出一次 `[URL DIAG] empty url`。
 
 ### 迴圈前置處理
 
 每次迴圈在進入平台路由前，依序執行：
 
 1. **設定熱更新**：`reload_config()` 監控 `settings.json` 修改時間
-2. **URL 變化偵測**：URL 改變時印出新 URL、寫入 `MAXBOT_LAST_URL.txt`、重置 Cloudflare 狀態
+2. **URL 變化偵測**：URL 改變時印出新 URL、寫入 `MAXBOT_LAST_URL.txt`、重置 Cloudflare 狀態。接手的平台函式有變時，另外輸出一行 `[ROUTE] 平台 -> 函式`（開啟除錯訊息時才顯示），內容由 `format_route()` 依 `CONST_ROUTE_TABLE` 產生
 3. **暫停處理**：暫停中僅處理 KKTIX 登入，其餘跳過
-4. **Cloudflare 偵測**：URL 變化時偵測 Cloudflare 挑戰頁面，最多重試 3 次
+4. **定時開搶閘門**：`check_refresh_datetime_gate()` 在目標時間前擋下所有平台分派
+5. **Cloudflare 偵測**：URL 變化時偵測 Cloudflare 挑戰頁面，同一網址連續失敗 3 次後停止，等網址改變才重新偵測。Cityline 與 KKTIX 的登入頁（`is_cityline_login_page()`、`is_kktix_login_page()`）不做這項偵測，那裡的 Turnstile 由各自的登入函式處理
 
 ---
 
@@ -66,7 +77,15 @@ while True:
 | `hkticketing.com` / `galaxymacau.com` / `ticketek.com` | `nodriver_hkticketing_main()` |
 | `tickets.funone.io` | `nodriver_funone_main()` |
 | `go.fansi.me` | `nodriver_fansigo_main()` |
-| `facebook.com/login.php` | `nodriver_facebook_main()` |
+| FANSI GO 的 Cognito 登入網域（`FANSIGO_COGNITO_DOMAIN`） | `nodriver_fansigo_signin()` |
+| 以 `https://www.facebook.com/login.php?` 開頭 | `nodriver_facebook_main()` |
+
+注意事項：
+
+- 分派是一連串獨立的 `if`，不是 `elif`：一個網址可以符合多列，符合的函式都會被呼叫。
+- `ticket.com.tw` 的判斷用 `is_ticket_com_tw_url()`，會排除 `famiticket.com.tw`（後者的結尾也是 `ticket.com.tw`，單純比對字串會把全網的頁面也交給寬宏的函式）。
+- `CONST_ROUTE_TABLE` 只用來產生 `[ROUTE]` 記錄，內容要和 `main()` 結尾的分派鏈保持一致；新增平台時兩處都要改。
+- 遠大購票完成後，主迴圈不再呼叫 `nodriver_ticketplus_main()`。
 
 **平台家族**：部分平台共用相同的後端邏輯：
 - **TixCraft 家族**：tixcraft.com、indievox.com、ticketmaster.sg/com 共用 `nodriver_tixcraft_main()`
@@ -83,8 +102,8 @@ while True:
 |-------------|---------|---------|
 | `/activity/detail/` | Stage 3 → 4 | `nodriver_tixcraft_redirect()` — 重導至日期頁 |
 | `/activity/game/` | Stage 4 日期選擇 | `nodriver_tixcraft_date_auto_select()` |
-| `/artist/` (ticketmaster) | Stage 4 日期選擇 | `nodriver_ticketmaster_date_auto_select()` |
-| `/ticket/area/` | Stage 5 區域選擇 | `nodriver_tixcraft_area_auto_select()` |
+| Ticketmaster 的 `/artist/`、`/activity/game/`、`/activity/detail/` | Stage 4 日期選擇 | `nodriver_ticketmaster_date_auto_select()` |
+| `/ticket/area/` | Stage 5 區域選擇 | `nodriver_tixcraft_area_auto_select()`；Ticketmaster 為 `nodriver_ticketmaster_area_auto_select()` |
 | `/ticket/verify/` | Stage 7 驗證碼 | `nodriver_tixcraft_verify()` |
 | `/ticket/check-captcha/` | Stage 7 驗證碼 (TM) | `nodriver_ticketmaster_captcha()` |
 | `/ticket/ticket/` | Stage 6 票數設定 | `nodriver_tixcraft_ticket_main()` |
@@ -98,7 +117,7 @@ while True:
 
 | URL 路徑特徵 | 對應階段 | 說明 |
 |-------------|---------|------|
-| `/users/sign_in?` | Stage 2 | 自動登入 |
+| 登入頁（以 `is_kktix_login_page()` 判定） | Stage 2 | 自動登入。涵蓋 kktix.com 與 kktix.cc，也接受不帶查詢字串的登入網址，不是比對固定字串 |
 | `#/booking` | Stage 5 | 座位選擇頁 |
 | `/registrations/new` | Stage 5-9 | 購票主頁面（選票、同意條款、送出） |
 
@@ -132,19 +151,29 @@ while True:
 
 ## 定時重新整理
 
-`check_refresh_datetime_gate()` 在 `refresh_datetime` 設定的目標時間到達前，阻擋所有平台搶票邏輯（持續倒數顯示）；時間到達後立即重新載入頁面並放行平台路由。最後 2 秒切換為 `time.perf_counter()` busy-wait，達到毫秒級精準觸發。格式：`YYYY/MM/DD HH:MM:SS`，空值表示停用。
+`check_refresh_datetime_gate()` 在 `refresh_datetime` 設定的目標時間到達前，阻擋所有平台搶票邏輯（持續倒數顯示）；時間到達後立即重新載入頁面並放行平台路由。
+
+- 剩下不到 2 秒時，以 `asyncio.sleep()` 等完剩餘時間再重新載入，不是忙碌等待。精準度約為毫秒等級，所以設定說明建議把時間設在開賣前 1–2 秒。
+- 啟動時已經超過目標時間：立刻重新載入一次並放行。
+- 格式：`YYYY/MM/DD HH:MM:SS`，或只寫 `HH:MM:SS`（當成今天）；空值或格式錯誤表示停用。解析由 `parse_refresh_datetime()` 負責。
+- 執行中改了設定值，閘門會重新計算。
 
 ---
 
 ## 購票完成處理
 
-當平台 `_main` 函式回傳 `True`（購票完成），主迴圈：
+完成訊息由**各平台模組自己輸出**，主迴圈只替遠大輸出：
 
-1. 印出完成訊息（如 `"TixCraft ticket purchase completed"`）
-2. 設定 `is_quit_bot = False` — 不結束程式，讓多開實例可獨立運作
-3. 不自動建立暫停檔案
+- 拓元、KKTIX：平台的 `_main` 函式內部輸出完成訊息（如 `"TixCraft ticket purchase completed"`），並以 `_state["printed_completed"]` 確保只印一次。
+- 遠大：`nodriver_ticketplus_main()` 回傳狀態字典，主迴圈依內容輸出 `[SUCCESS] TicketPlus purchase completed`，之後不再呼叫該函式。
+- 其他平台：主迴圈不處理回傳的完成狀態。
 
-**實作位置**：`src/nodriver_tixcraft.py` 主迴圈（各平台的完成處理）
+拓元與 KKTIX 的 `_main` 回傳 `True` 時，主迴圈：
+
+1. 把 `is_quit_bot` 設回 `False` — 不結束程式，讓多開實例可獨立運作
+2. 不自動建立暫停檔案
+
+**實作位置**：`src/nodriver_tixcraft.py` 主迴圈；完成訊息在各平台的 `_main` 函式
 
 ---
 

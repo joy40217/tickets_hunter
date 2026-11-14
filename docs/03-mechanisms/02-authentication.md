@@ -1,7 +1,7 @@
 # 機制 02：身份認證 (Stage 2)
 
 **文件說明**：說明搶票系統各平台的登入機制，包含 Cookie 注入、帳密登入與 OAuth 流程
-**最後更新**：2026-09-08
+**最後更新**：2026-11-14
 
 ---
 
@@ -22,8 +22,9 @@
 | 認證方式 | 適用平台 | 優勢 | 限制 |
 |---------|---------|------|------|
 | CDP Cookie 注入 | TixCraft 系、iBon、FunOne | 最快，無需互動 | Cookie 會過期 |
-| 帳號密碼自動填寫 | KKTIX、FamiTicket、KHAM、Cityline | 無需手動取得 Cookie | 部分需人工處理驗證碼 |
-| Facebook OAuth | Cityline | 支援第三方登入 | 需 FB 帳密 |
+| 帳號密碼自動填寫 | KKTIX、FamiTicket、KHAM | 無需手動取得 Cookie | 部分需人工處理驗證碼 |
+| Email 一次性驗證碼（OTP） | Cityline | 不需要密碼 | 驗證碼寄到信箱，需使用者手動輸入 |
+| Facebook 登入頁自動填寫 | 以 Facebook 帳號登入的平台（設定頁只在拓元顯示此欄位） | 支援第三方登入 | 需 FB 帳密 |
 
 ---
 
@@ -62,7 +63,7 @@ Domain: .ibon.com.tw
 Secure: True, HttpOnly: True
 ```
 
-函式會驗證 Cookie 內容是否包含必要欄位（`mem_id`, `mem_email`, `huiwanTK`, `ibonqwareverify`），並在設定後透過 `driver.cookies.get_all()` 確認寫入成功。
+函式會把 Cookie 內容是否包含 `mem_id`、`mem_email`、`huiwanTK`、`ibonqwareverify` 四個欄位寫進除錯記錄，**但不會因為缺少欄位而中止**：欄位不齊的 Cookie 照樣寫入，要靠記錄才看得出問題。設定後透過 `driver.cookies.get_all()` 確認寫入成功，找不到才回報失敗。
 
 特殊處理：`tour.ibon.com.tw` 需要先存取 `ticket.ibon.com.tw` 完成 OAuth 取得 `_at_e` token（`nodriver_goto_homepage()` 內處理）。
 
@@ -204,14 +205,23 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 ### Cityline
 
-`nodriver_cityline_login()` 採用半自動策略：
+`nodriver_cityline_login()` 採用半自動策略。Cityline 的登入**不使用密碼**，流程是 Email → Turnstile → 按登入 → 信箱收一次性驗證碼（OTP）：
 
-1. 自動填寫 Email 至 `input[type="text"]`
-2. 提示使用者手動輸入密碼與驗證碼
-3. 監控登入按鈕（`button.login-btn.submit-btn`）的 `disabled` 屬性
-4. 按鈕啟用後自動點擊送出
+1. 自動填寫 Email（只填一次，以 `_state["account_assigned"]` 防重入）
+2. 檢查登入表單上的 Cloudflare Turnstile 是否已通過；還沒通過時呼叫 `handle_cloudflare_challenge()` 嘗試一次
+3. 監控登入按鈕的 `disabled` 屬性，按鈕啟用後自動點擊，Cityline 隨即把 OTP 寄到信箱
+4. 記下 `_state["otp_sent"]`，之後不再點擊，等使用者手動輸入 OTP；網址離開登入頁即視為登入成功
 
-**實作位置**：`src/platforms/cityline.py`（nodriver_cityline_login）
+**登入網址有兩個常數**：
+
+| 首頁網域 | 常數 | 說明 |
+|---------|------|------|
+| `cityline.com` | `CONST_CITYLINE_SIGN_IN_URL` | 登入後回到活動列表 |
+| `cityline.com.hk` | `CONST_CITYLINE_HK_SIGN_IN_URL` | 香港場次的場館頁只認 `.com.hk` 的登入狀態，所以改用 `.com.hk` 的登入頁，並把原本的首頁網址帶在 `targetUrl`，登入後直接回到原頁 |
+
+登入頁的判定用 `is_cityline_login_page()`，同時涵蓋兩個網域。主迴圈在這一頁不做通用的 Cloudflare 偵測（理由同 KKTIX 登入頁，見上）。
+
+**實作位置**：`src/platforms/cityline.py`（nodriver_cityline_login、is_cityline_login_page）；登入網址常數在 `src/nodriver_tixcraft.py`
 
 ### TicketPlus
 
@@ -225,9 +235,9 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 ---
 
-## Facebook OAuth
+## Facebook 登入頁
 
-`nodriver_facebook_login()` 處理透過 Facebook 登入的平台（如 Cityline）：
+`nodriver_facebook_login()` 在 Facebook 登入頁自動填寫帳密，供「以 Facebook 帳號登入」的平台使用：
 
 1. 填寫 `#email`（帳號）與 `#pass`（密碼）
 2. 模擬 Enter 鍵送出（使用 CDP `input_.dispatch_key_event`）
@@ -251,7 +261,7 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 | ticket.com.tw | `ticket.com.tw` + 有帳號 | `CONST_TICKET_SIGN_IN_URL` |
 | UDN | `udnfunlife.com` + 有帳號 | `CONST_UDN_SIGN_IN_URL` |
 | URBTIX（待實作） | `urbtix.hk` + 有帳號 | `CONST_URBTIX_SIGN_IN_URL`（僅保留入口，尚無登入流程） |
-| Cityline | `cityline.com` + 有帳號 | `CONST_CITYLINE_SIGN_IN_URL` |
+| Cityline | `cityline.com` + 有帳號 | `CONST_CITYLINE_SIGN_IN_URL`；首頁是 `cityline.com.hk` 時用 `CONST_CITYLINE_HK_SIGN_IN_URL` |
 | HKTicketing | `hkticketing.com` + 有帳號 | Type01/Type02 兩種 |
 | TicketPlus | `ticketplus.com.tw` + 有帳號 | 導向首頁 `ticketplus.com.tw/` |
 

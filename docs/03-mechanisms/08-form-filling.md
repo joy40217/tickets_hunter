@@ -1,7 +1,7 @@
 # 機制 08：表單填寫 (Stage 8)
 
 **文件說明**：說明搶票系統的表單填寫機制、驗證問題答案填入與驗證碼表單處理流程
-**最後更新**：2026-06-10
+**最後更新**：2026-11-14
 
 ---
 
@@ -14,7 +14,7 @@
 **核心目標**：自動偵測表單型別、填入正確答案並提交，為訂單送出做準備。
 
 **關鍵技術**：
-- **答案推論**：從 `auto_guess_options` 自動猜測或從使用者預設答案填入
+- **答案推論**：先用使用者提供的答案，沒有才依 `auto_guess_options` 自動猜測
 - **驗證碼 OCR**：辨識圖形驗證碼後自動填入（與 Stage 7 CAPTCHA 緊密關聯）
 - **失敗重試**：維護 `fail_list` 追蹤錯誤答案，避免重複提交
 
@@ -35,11 +35,18 @@
 
 ### 答案來源優先順序
 
-系統依以下順序嘗試取得答案：
+系統依以下順序嘗試取得答案（以拓元的 `nodriver_tixcraft_input_check_code()` 為例）：
 
-1. **使用者預設答案** — `CONST_MAXBOT_ANSWER_ONLINE_FILE` 外部檔案
-2. **自動猜測** — 當 `auto_guess_options` 啟用時，呼叫 `util.get_answer_list_from_question_string()` 或 `util.guess_tixcraft_question()` 從題目文字推導
-3. **fail_list 過濾** — 已失敗的答案不再重複使用
+1. **使用者提供的答案** — `util.get_answer_list_from_user_guess_string()` 把兩個來源合併成一份清單：
+   - 設定中的「使用者自定字典」（`advanced.user_guess_string`），排在前面
+   - 線上答案檔（`CONST_MAXBOT_ANSWER_ONLINE_FILE`，多開時每個實例各自一份），排在後面
+2. **自動猜測** — 上一步沒有任何答案，且 `auto_guess_options` 啟用時，呼叫 `util.guess_tixcraft_question()` 或 `util.get_answer_list_from_question_string()` 從題目文字推導
+3. **優惠代碼** — 拓元在前兩步都沒有答案、且題目看起來是在問序號或代碼時，改用 `advanced.discount_code`
+4. **fail_list 過濾** — 從清單中取第一個不在 `fail_list` 內的答案；已失敗的答案不再重複使用
+
+「使用者自定字典」在設定檔內的格式與關鍵字相同（每個答案加雙引號、以逗號分隔），設定介面則以分號分隔。
+
+各平台的差異：全網的 `nodriver_fami_verify()` 只用使用者提供的答案，自動猜測尚未實作。
 
 ---
 
@@ -49,8 +56,8 @@
 |------|----------|------|----------|----------|
 | TixCraft | `nodriver_fill_verify_form` | `platforms/tixcraft.py` | 驗證問題答案 | 支援 Enter 鍵或按鈕提交 |
 | TixCraft | `nodriver_tixcraft_keyin_captcha_code` | `platforms/tixcraft.py` | 圖形驗證碼 | OCR 辨識後填入 |
-| KKTIX | 整合於 `nodriver_kktix_assign_ticket_number` | `platforms/kktix.py` | 驗證問題答案 | 人類化延遲 0.3-1 秒，模擬逐字輸入 |
-| iBon | `nodriver_ibon_fill_verify_form` | `platforms/ibon.py` | 驗證問題答案 | 支援雙輸入框模式（多題） |
+| KKTIX | `nodriver_kktix_reg_captcha` | `platforms/kktix.py` | 驗證問題答案 | 人類化延遲 0.3-1 秒，模擬逐字輸入 |
+| iBon | `nodriver_ibon_verification_question`、`nodriver_ibon_fill_verify_form` | `platforms/ibon.py` | 驗證問題答案 | 支援雙輸入框模式（多題） |
 | iBon | `nodriver_ibon_keyin_captcha_code` | `platforms/ibon.py` | 圖形驗證碼 | OCR 辨識後填入 |
 | FamiTicket | `nodriver_fami_verify` | `platforms/famiticket.py` | 驗證問題答案 | 使用 `#verifyPrefAnswer` 選擇器 |
 | KHAM | `nodriver_kham_keyin_captcha_code` | `platforms/kham.py` | 圖形驗證碼 | OCR 辨識後填入 |
@@ -108,16 +115,18 @@ TicketPlus 的表單填寫集中在登入階段而非購票階段：
 - 從 `config_dict["accounts"]["ticketplus_account"]` 讀取帳號
 - 先嘗試點擊全螢幕模式的登入按鈕，失敗則嘗試 RWD 模式
 - 呼叫 `nodriver_ticketplus_account_sign_in()` 填入帳密
-- 使用全域變數 `is_filled_ticketplus_singin_form` 避免重複填寫
+- 以模組的 `_state["signin_form_filled"]` 避免重複填寫（不是全域變數；離開遠大網站後會重設）
 
 ---
 
 ## 問題文字紀錄機制
 
-所有平台的驗證問題文字都會透過 `write_question_to_file()`（`src/nodriver_common.py`）寫入檔案，讓使用者能在外部檢視目前題目：
+拓元、KKTIX、ibon 的驗證問題文字會透過 `write_question_to_file()`（`src/nodriver_common.py`）寫入檔案，讓使用者能在外部檢視目前題目：
 
 - 呼叫 `util.write_string_to_file(target_path, question_text)` 寫入磁碟
 - 搭配 `auto_guess_options` 設定自動推論答案
+
+其他平台（全網、寬宏、HKTicketing 等）不寫入這個檔案。
 
 ---
 
@@ -127,7 +136,7 @@ TicketPlus 的表單填寫集中在登入階段而非購票階段：
 
 **症狀**：系統反覆提交相同的錯誤答案
 
-**解決方式**：所有平台都維護 `fail_list`，已提交失敗的答案不會再次使用。當所有答案耗盡時，系統等待使用者介入。
+**解決方式**：處理驗證問題的平台都維護 `fail_list`，已提交失敗的答案不會再次使用。當所有答案耗盡時，系統不再填入，等待使用者介入。
 
 ### 問題 2：輸入框 value 設定但前端框架未更新
 
@@ -161,5 +170,6 @@ TicketPlus 的表單填寫集中在登入階段而非購票階段：
 
 ## 更新日期
 
+- **2026-11-14**: 更正答案來源（使用者自定字典與線上答案檔合併）、KKTIX 與 iBon 的負責函式、遠大的防重入狀態、問題文字記錄的適用平台
 - **2026-03**: 補充核心實作內容、各平台差異與填寫機制說明
 - **2025-11**: 初始文件建立
