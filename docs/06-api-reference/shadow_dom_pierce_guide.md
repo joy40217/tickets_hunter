@@ -1,7 +1,7 @@
 # Shadow DOM Pierce Method - 完整技術指南
 
 **文件說明**：Shadow DOM 穿透的完整技術指南，涵蓋 CDP DOMSnapshot 與 perform_search() 方法、效能最佳化策略與實作案例。
-**最後更新**：2026-11-14
+**最後更新**：2026-11-15
 
 ---
 
@@ -171,7 +171,7 @@ await tab.send(cdp.dom.discard_search_results(search_id=search_id))
 
 ### ibon 日期選擇 - Pierce Method 完整流程
 
-**檔案位置**：`src/nodriver_tixcraft.py` Line 6368-6700
+**檔案位置**：`src/platforms/ibon.py` 的 `nodriver_ibon_date_auto_select_pierce()`
 
 #### 階段 1：智慧等待（輪詢檢查 Shadow DOM）
 

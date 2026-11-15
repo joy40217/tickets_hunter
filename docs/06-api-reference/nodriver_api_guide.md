@@ -1,7 +1,7 @@
 # NoDriver API 使用指南
 
 **文件說明**：NoDriver 的完整 API 使用指南，涵蓋 CDP 原生方法、JavaScript 輔助、Shadow DOM 處理等核心概念與最佳實踐。
-**最後更新**：2026-11-14
+**最後更新**：2026-11-15
 
 ---
 
@@ -894,7 +894,7 @@ async def bypass_cloudflare(tab, max_retries=10, retry_interval=2):
 ## KKTIX 自動答題流程
 
 **功能分支**: `004-kktix-auto-answer`
-**實作位置**: `src/nodriver_tixcraft.py:1172-1313` (nodriver_kktix_reg_captcha 函式)
+**實作位置**: `src/platforms/kktix.py` 的 `nodriver_kktix_reg_captcha()`
 
 ### 功能概述
 

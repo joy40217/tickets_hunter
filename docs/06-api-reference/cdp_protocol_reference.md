@@ -1,7 +1,7 @@
 # Chrome DevTools Protocol (CDP) 參考指南
 
 **文件說明**：Chrome DevTools Protocol（CDP）的完整參考指南，涵蓋 ZenDriver 與 CDP 的關係、核心 Domain 詳解、DOMSnapshot API 與實戰案例。
-**最後更新**：2026-11-14
+**最後更新**：2026-11-15
 
 ---
 
@@ -358,7 +358,7 @@ except Exception as e:
 
 **參考資料**：
 - ZenDriver/nodriver CDP DOM 文件：https://ultrafunkamsterdam.github.io/nodriver/nodriver/cdp/dom.html
-- 實作範例：`src/nodriver_tixcraft.py` Line 6368-6724
+- 實作範例：`src/platforms/ibon.py` 的 `nodriver_ibon_date_auto_select_pierce()`
 
 ##### 3. `push_nodes_by_backend_ids_to_frontend` - 轉換 node ID
 

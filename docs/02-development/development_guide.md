@@ -1,7 +1,7 @@
 # 程式開發規範指南
 
 **文件說明**：定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
-**最後更新**：2026-11-14
+**最後更新**：2026-11-15
 
 ---
 
@@ -44,7 +44,7 @@
    - **技術方案**：`cdp.dom.perform_search()` + `include_user_agent_shadow_dom=True`
    - **Primary → Fallback 模式**：Pierce 失敗時回退 DOMSnapshot
    - **智慧等待**：輪詢檢查元素是否出現，找到即執行（vs 固定延遲）
-   - **參考實作**：`nodriver_ibon_date_auto_select_pierce()` (Line 6368-6700)
+   - **參考實作**：`src/platforms/ibon.py` 的 `nodriver_ibon_date_auto_select_pierce()`
    - **詳細文件**：`/docs/06-api-reference/shadow_dom_pierce_guide.md`
    - **效能對比**：
      ```
@@ -185,7 +185,7 @@
 # 文件標題
 
 **文件說明**：一句話說明這份文件涵蓋什麼
-**最後更新**：2026-11-14
+**最後更新**：2026-11-15
 
 ---
 ```
