@@ -64,28 +64,28 @@ async def nodriver_platform_function_name(tab, config_dict, ...):
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("[NoDriver] function_name: starting operation")
-    debug.log(f"[NoDriver] config value: {config_dict['key']}")
+    debug.log("[PLATFORM] function_name: starting operation")
+    debug.log(f"[PLATFORM] config value: {config_dict['key']}")
 
     try:
         # 主要業務邏輯
         result = await perform_async_operation()
 
-        debug.log(f"[NoDriver] operation result: {result}")
+        debug.log(f"[PLATFORM] operation result: {result}")
 
         return result
 
-    except Exception as exc:
-        debug.log(f"[NoDriver] Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] operation failed:")
         return False
 ```
 
 **DebugLogger 最佳實踐**：
 - ✅ 函式開頭建立 `debug = util.create_debug_logger(config_dict)`
 - ✅ 使用 `debug.log()` 取代 `if show_debug_message: print()`
-- ✅ 使用 `[NoDriver]` 字首區分引擎
+- ✅ 訊息開頭加平台標籤（例如 `[TIXCRAFT]`、`[KKTIX SIGNIN]`），範本裡以 `[PLATFORM]` 代表
 - ✅ 詳細記錄非同步操作狀態
-- ✅ 捕捉並記錄所有異常
+- ✅ 攔到例外時用 `debug.exception("[TAG] 做什麼失敗:")`，不要用 `debug.log()` 印例外：程式本身的錯誤在除錯訊息關閉時也要看得到
 - ✅ 使用 f-string 格式化輸出
 
 **時間戳行為**：
@@ -154,7 +154,7 @@ async def nodriver_{platform}_main(tab, url, config_dict, ocr=None):
             "played_sound_order": False,
         })
 
-    debug.log(f"[NoDriver] {platform}_main: processing URL: {url}")
+    debug.log(f"[PLATFORM] {platform}_main: processing URL: {url}")
 
     # URL 路由邏輯
     if '/login' in url or '/sign_in' in url:
@@ -189,9 +189,9 @@ async def nodriver_{platform}_main(tab, url, config_dict, ocr=None):
         # 成功頁面
         if _state["start_time"] and _state["done_time"]:
             elapsed = _state["done_time"] - _state["start_time"]
-            print(f"[NoDriver] 搶票完成！耗時: {elapsed:.3f} 秒")
+            print(f"搶票完成！耗時: {elapsed:.3f} 秒")
 
-    debug.log(f"[NoDriver] {platform}_main completed")
+    debug.log(f"[PLATFORM] {platform}_main completed")
 ```
 
 **ZenDriver 主程式設計重點**：
@@ -221,7 +221,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
     date_keyword = config_dict["date_auto_select"]["date_keyword"].strip()
 
-    debug.log(f"[NoDriver] date_keyword: {date_keyword}")
+    debug.log(f"[PLATFORM] date_keyword: {date_keyword}")
 
     is_date_assigned = False
     matched_blocks = []
@@ -243,8 +243,8 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
             if date_list and len(date_list) > 0:
                 break
 
-    except Exception as exc:
-        debug.log(f"[NoDriver] find date elements Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] find date elements failed:")
 
     if date_list:
         # 關鍵字解析 (支援 AND/OR 邏輯)
@@ -258,21 +258,21 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
                 if not date_text:
                     date_text = await date_row.get_property("textContent")
 
-            except Exception as exc:
-                debug.log(f"[NoDriver] get date text Exception: {exc}")
+            except Exception:
+                debug.exception("[PLATFORM] get date text failed:")
                 continue
 
             if date_text:
                 date_text = util.format_keyword_string(date_text)
 
-                debug.log(f"[NoDriver] date_text: {date_text}")
+                debug.log(f"[PLATFORM] date_text: {date_text}")
 
                 # 檢查是否售罄
                 is_sold_out = any(keyword in date_text.lower() for keyword in
                     ['sold out', '售完', '已售完', '選購一空', '無票'])
 
                 if is_sold_out:
-                    debug.log(f"[NoDriver] skip sold out date: {date_text}")
+                    debug.log(f"[PLATFORM] skip sold out date: {date_text}")
                     continue
 
                 # 關鍵字比對 (AND 邏輯)
@@ -295,12 +295,13 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
             if target_date:
                 try:
                     await target_date.click()
+                    # click() 不會拋例外：這裡只代表已送出點選，是否真的換頁由主迴圈下一輪依網址判斷
                     is_date_assigned = True
 
-                    debug.log("[NoDriver] date auto select success")
+                    debug.log("[PLATFORM] date auto select success")
 
-                except Exception as exc:
-                    debug.log(f"[NoDriver] date click Exception: {exc}")
+                except Exception:
+                    debug.exception("[PLATFORM] date click failed:")
 
     return is_date_assigned
 ```
@@ -314,7 +315,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 
 ---
 
-### **銀級 - ZenDriver 日期選擇** (簡化版範本)
+### **簡化版範本 - ZenDriver 日期選擇**
 
 ```python
 async def nodriver_{platform}_date_auto_select(tab, config_dict):
@@ -333,8 +334,8 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     date_list = None
     try:
         date_list = await tab.query_selector_all('div.date-item, .date-option, .performance-date')
-    except Exception as exc:
-        debug.log(f"find date elements Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] find date elements failed:")
 
     if date_list:
         date_keyword_array = date_keyword.split(' ')
@@ -345,8 +346,8 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
                 date_text = await date_row.get_property("innerText")
                 if not date_text:
                     date_text = await date_row.get_property("textContent")
-            except Exception as exc:
-                debug.log(f"get date text Exception: {exc}")
+            except Exception:
+                debug.exception("[PLATFORM] get date text failed:")
                 continue
 
             if date_text:
@@ -364,10 +365,11 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
             if target_date:
                 try:
                     await target_date.click()
+                    # click() 不會拋例外：這裡只代表已送出點選，是否真的換頁由主迴圈下一輪依網址判斷
                     is_date_assigned = True
                     debug.log("date auto select success")
-                except Exception as exc:
-                    debug.log(f"date click Exception: {exc}")
+                except Exception:
+                    debug.exception("[PLATFORM] date click failed:")
 
     return is_date_assigned
 ```
@@ -442,15 +444,17 @@ async def nodriver_{platform}_ticket_agree(tab, config_dict):
                         is_checked = await checkbox.get_property("checked")
                         if not is_checked:
                             await checkbox.click()
-                            is_agree_success = True
+                            # click() 不會拋例外，點完要確認真的勾上
+                            if await checkbox.get_property("checked"):
+                                is_agree_success = True
 
                             debug.log("agreement checkbox checked")
 
-                    except Exception as exc:
-                        debug.log(f"checkbox click Exception: {exc}")
+                    except Exception:
+                        debug.exception("[PLATFORM] checkbox click failed:")
                 break
-        except Exception as exc:
-            debug.log(f"find checkboxes with {selector} Exception: {exc}")
+        except Exception:
+            debug.exception(f"[PLATFORM] find checkboxes with {selector} failed:")
 
     return is_agree_success
 ```
@@ -519,13 +523,14 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
                 await id_input.click()
                 await id_input.send_keys(id_number)
 
+            # 範本為了簡短沒有讀回欄位的值；實作時要確認填入成功才設為 True
             if name_input and id_input:
                 is_real_name_filled = True
 
                 debug.log("real name verification filled")
 
-        except Exception as exc:
-            debug.log(f"real name verification Exception: {exc}")
+        except Exception:
+            debug.exception("[PLATFORM] real name verification failed:")
 
     return is_real_name_filled
 ```
@@ -540,7 +545,7 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
 
 ### 標準錯誤處理
 ```python
-def {platform}_function_with_retry(driver, config_dict, max_retry=3):
+async def nodriver_{platform}_function_with_retry(tab, config_dict, max_retry=3):
     """
     帶重試機制的函數範本
     """
@@ -550,20 +555,20 @@ def {platform}_function_with_retry(driver, config_dict, max_retry=3):
         try:
             if retry_count > 0:
                 debug.log(f"retry attempt {retry_count}/{max_retry-1}")
-                time.sleep(1)  # 重試間隔
+                await sleep_with_pause_check(tab, 1, config_dict)  # 重試間隔，等待期間可暫停
 
             # 主要邏輯
-            result = perform_main_logic()
+            result = await perform_main_logic()
 
             if result:
                 debug.log(f"operation success on attempt {retry_count + 1}")
                 return True
 
-        except Exception as exc:
-            debug.log(f"attempt {retry_count + 1} failed: {exc}")
+        except Exception:
+            debug.exception(f"[PLATFORM] attempt {retry_count + 1} failed:")
 
             if retry_count == max_retry - 1:
-                print("all retry attempts failed")
+                debug.error("[PLATFORM] all retry attempts failed")
 
     return False
 ```
@@ -716,14 +721,14 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
     if await check_and_handle_pause(config_dict):
         return False
 
-    debug.log(f"[NoDriver] date_keyword: {date_keyword}")
+    debug.log(f"[PLATFORM] date_keyword: {date_keyword}")
 
     is_date_assigned = False
     matched_blocks = []
 
     # 2. 等待頁面載入（支援暫停）
     if await sleep_with_pause_check(tab, 0.6, config_dict):
-        debug.log("[NoDriver] Paused during page load")
+        debug.log("[PLATFORM] Paused during page load")
         return False
 
     # 3. JavaScript 執行前檢查
@@ -747,8 +752,8 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
     date_list = None
     try:
         date_list = await tab.query_selector_all('.date-item, .date-option')
-    except Exception as exc:
-        debug.log(f"[NoDriver] find date elements Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] find date elements failed:")
 
     if not date_list:
         return False
@@ -764,8 +769,8 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
             if date_text:
                 # 處理日期文本...
                 matched_blocks.append(date_row)
-        except Exception as exc:
-            debug.log(f"[NoDriver] get date text Exception: {exc}")
+        except Exception:
+            debug.exception("[PLATFORM] get date text failed:")
             continue
 
     # 6. 選擇並點擊日期
@@ -773,11 +778,12 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
         target_date = matched_blocks[0]
         try:
             await target_date.click()
+            # click() 不會拋例外：這裡只代表已送出點選，是否真的換頁由主迴圈下一輪依網址判斷
             is_date_assigned = True
 
-            debug.log("[NoDriver] date auto select success")
-        except Exception as exc:
-            debug.log(f"[NoDriver] date click Exception: {exc}")
+            debug.log("[PLATFORM] date auto select success")
+        except Exception:
+            debug.exception("[PLATFORM] date click failed:")
 
     return is_date_assigned
 ```
@@ -1004,12 +1010,12 @@ async def handle_cloudflare_verification(tab, config_dict):
 
                 # 等待驗證完成
                 await tab.wait_for(cdp.page.load_event_fired)
-                time.sleep(5)
+                await sleep_with_pause_check(tab, 5, config_dict)
 
-        except Exception as manual_cf_e:
-            debug.log(f"Manual Cloudflare verification check: {manual_cf_e}")
-    except Exception as cf_e:
-        debug.log(f"Cloudflare verification error: {cf_e}")
+        except Exception:
+            debug.exception("[PLATFORM] Manual Cloudflare verification failed:")
+    except Exception:
+        debug.exception("[PLATFORM] Cloudflare verification failed:")
 ```
 
 ### 登入後 Cloudflare 處理範本
@@ -1024,7 +1030,7 @@ async def nodriver_{platform}_login(tab, config_dict):
     await submit_login_form(tab, config_dict)
 
     # 等待頁面響應，可能出現 Cloudflare 驗證
-    time.sleep(3)
+    await sleep_with_pause_check(tab, 3, config_dict)
 
     # 處理 Cloudflare 驗證
     await handle_cloudflare_verification(tab, config_dict)
@@ -1087,8 +1093,8 @@ debug.log(f"element exists: {element is not None}")
 debug.log(f"element text: {element.text if element else 'None'}")
 
 # 狀態追蹤
-debug.log(f"current URL: {driver.current_url}")
-debug.log(f"page title: {driver.title}")
+debug.log(f"current URL: {tab.url}")
+debug.log(f"page title: {await tab.evaluate('document.title')}")
 ```
 
 ---
@@ -1135,10 +1141,10 @@ for retry_count in range(max_retry):
         result = perform_operation()
         if result:
             break
-    except Exception as exc:
-        debug.log(f"attempt {retry_count + 1} failed: {exc}")
+    except Exception:
+        debug.exception(f"[PLATFORM] attempt {retry_count + 1} failed:")
         if retry_count == max_retry - 1:
-            print("all attempts failed")
+            debug.error("[PLATFORM] all attempts failed")
 ```
 
 #### 4. **效能監控模式**
