@@ -567,5 +567,5 @@ def validate_sound_file(config_dict):
 
 - [程式開發規範指南](development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
 - [搶票程式標準架構與範本](coding_templates.md) — 提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段
-- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
 - [日期與區域選擇的判斷流程](logic_flowcharts.md) — 說明日期選擇（階段 4）與區域選擇（階段 5）的判斷流程、關鍵字格式、遞補與重新整理規則，並指出負責的函式

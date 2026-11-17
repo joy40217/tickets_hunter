@@ -1,7 +1,7 @@
 # 平台實作參考 (Implementation Reference)
 
-**文件說明**：各售票平台的實作參考指南，包含 TixCraft、KKTIX、iBon、TicketPlus、FamiTicket、Cityline、KHAM、HKTicketing、FunOne、FANSI GO 等平台的具體實作方法、特性分析與完成度評估。
-**最後更新**：2026-11-14
+**文件說明**：各售票平台的實作參考指南，包含 TixCraft、KKTIX、iBon、TicketPlus、FamiTicket、Cityline、KHAM、HKTicketing、FunOne、FANSI GO 等平台的具體實作方法、特性分析。
+**最後更新**：2026-11-17
 
 ---
 
@@ -31,8 +31,6 @@
 
 **實作難度**：中等
 
-**完成度**：84.4%
-
 ---
 
 #### 2. KKTIX - `kktix-reference.md`
@@ -45,8 +43,6 @@
 - 排隊機制
 
 **實作難度**：中等
-
-**完成度**：100%
 
 ---
 
@@ -61,8 +57,6 @@
 
 **實作難度**：高
 
-**完成度**：100%
-
 ---
 
 #### 4. TicketPlus - `ticketplus-reference.md`
@@ -75,8 +69,6 @@
 - 排隊偵測機制
 
 **實作難度**：高
-
-**完成度**：85%
 
 ---
 
@@ -91,8 +83,6 @@
 
 **實作難度**：中等
 
-**完成度**：80%
-
 ---
 
 #### 6. KHAM - `kham-reference.md`
@@ -105,8 +95,6 @@
 - 支援 UDN 聯合報系統
 
 **實作難度**：高
-
-**完成度**：90%
 
 ---
 
@@ -121,8 +109,6 @@
 
 **實作難度**：高
 
-**完成度**：92%
-
 ---
 
 #### 8. FANSI GO - `fansigo-reference.md`
@@ -135,8 +121,6 @@
 - 簡潔的購票流程
 
 **實作難度**：中等
-
-**完成度**：58%
 
 ---
 
@@ -153,8 +137,6 @@
 
 **實作難度**：高
 
-**完成度**：85%
-
 ---
 
 #### 10. HKTicketing - `hkticketing-reference.md`
@@ -167,8 +149,6 @@
 - 詳細的購票流程控制
 
 **實作難度**：極高
-
-**完成度**：90%
 
 ---
 
@@ -186,20 +166,22 @@
 
 ---
 
-## 平台完成度對比
+## 平台對比
 
-| 平台 | 完成度 | 優先度 | 難度 | 推薦學習順序 |
-|------|--------|--------|------|-------------|
-| TixCraft | 84.4% | P1 | 中 | 1 |
-| KKTIX | 100% | P1 | 中 | 2 |
-| iBon | 100% | P1 | 高 | 3 |
-| TicketPlus | 85% | P1 | 高 | 4 |
-| KHAM | 90% | P1 | 高 | 5 |
-| HKTicketing | 90% | P2 | 極高 | 6 |
-| FunOne | 92% | P2 | 高 | 7 |
-| Cityline | 85% | P2 | 高 | 8 |
-| FamiTicket | 80% | P2 | 中 | 9 |
-| FANSI GO | 58% | P3 | 中 | 10 |
+| 平台 | 優先度 | 難度 | 推薦學習順序 |
+|------|--------|------|-------------|
+| TixCraft | P1 | 中 | 1 |
+| KKTIX | P1 | 中 | 2 |
+| iBon | P1 | 高 | 3 |
+| TicketPlus | P1 | 高 | 4 |
+| KHAM | P1 | 高 | 5 |
+| HKTicketing | P2 | 極高 | 6 |
+| FunOne | P2 | 高 | 7 |
+| Cityline | P2 | 高 | 8 |
+| FamiTicket | P2 | 中 | 9 |
+| FANSI GO | P3 | 中 | 10 |
+
+各平台各階段的實作狀態見 [函式結構分析與平台索引](../02-development/structure.md#平台實作狀態)，這裡不另外列完成度。
 
 ---
 
@@ -285,5 +267,5 @@
 
 - [12-Stage 搶票機制文件索引](../03-mechanisms/README.md) — 提供 12 階段搶票自動化機制的完整索引與導覽，便於尋找相關文件
 - [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
-- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
 - [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐

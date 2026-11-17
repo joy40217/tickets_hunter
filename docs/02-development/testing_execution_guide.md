@@ -813,4 +813,4 @@ powershell Stop-Process -Name chrome -Force
 ## 相關文件
 
 - [Zendriver API 使用指南](../06-api-reference/zendriver_api_guide.md) — Zendriver（nodriver fork）的 API 參考，專注於本專案使用的功能和與 nodriver 的差異
-- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態

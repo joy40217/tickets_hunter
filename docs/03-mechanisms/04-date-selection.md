@@ -172,4 +172,4 @@ Vue data 路徑在正式版 Vue 未暴露 `__vue__` 時會回傳 `ready:false`�
 - [平台實作參考：KKTIX](../04-implementation/platform-examples/kktix-reference.md) — KKTIX 平台的實作參考，涵蓋問答式驗證碼、價格列表選擇、下一步按鈕的防重入、登入與 Cloudflare Turnstile、購票資格等技術重點
 - [平台實作參考：iBon](../04-implementation/platform-examples/ibon-reference.md) — iBon 平台的實作參考，涵蓋 closed Shadow DOM 的讀取與點選、新舊兩種頁面架構、live.map 快速路徑、驗證碼、驗證問題與卡友驗證等技術重點
 - [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
-- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態

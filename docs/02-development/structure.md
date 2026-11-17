@@ -1,14 +1,14 @@
 # 函式結構分析與平台索引
 
-**文件說明**：提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
-**最後更新**：2026-11-14
+**文件說明**：提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
+**最後更新**：2026-11-17
 
 ---
 
 此文件整合了以下內容（以 ZenDriver 為主要開發目標）：
 1. **標準功能架構** - 完整的搶票程式應包含的功能模組定義
 2. **平台函式索引** - 快速定位各平台函式所屬檔案
-4. **功能完整度評分** - 根據標準架構評估各平台實作品質
+4. **平台實作狀態** - 各平台在 12 階段的實作狀態
 5. **重構規劃建議** - 基於分析結果的開發優先度建議
 
 ---
@@ -200,7 +200,7 @@ Cityline 主流程
 
 ### **iBon**
 
-#### ZenDriver (`platforms/ibon.py`)（ 金級實作 - 95% 完整度）
+#### ZenDriver (`platforms/ibon.py`)
 ```
 iBon 主流程
 ├── nodriver_ibon_login                      # ✅ (Cookie 登入)
@@ -334,9 +334,9 @@ TicketPlus 主流程
 └── nodriver_ticketplus_order_exclusive_code      # platforms/ticketplus.py ✅ (v1.3+ 折扣碼自動填入)
 ```
 
-### **FamiTicket 全家** ( 白金級 - v2025.11.24 完整實作)
+### **FamiTicket 全家** (v2025.11.24)
 
-#### 函式清單 (platforms/famiticket.py, 白金級 - 100% 完整)
+#### 函式清單 (platforms/famiticket.py)
 ```
 FamiTicket 主流程
 ├── nodriver_famiticket_main                 # platforms/famiticket.py ✅ (主控制器 - URL 路由器)
@@ -606,22 +606,24 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 ---
 
-### **平台實作狀態一覽**
+### **平台與檔案對照**
 
-| 平台 | ZenDriver 檔案 | 完整度 |
-|------|:-----------------:|:------:|
-| TixCraft | platforms/tixcraft.py | 是/是 |
-| KKTIX | platforms/kktix.py | 是/是 |
-| TicketPlus | platforms/ticketplus.py | 是/是 |
-| KHAM 寬宏 | platforms/kham.py | 是/是 |
-| TicketMaster | platforms/tixcraft.py | 是/是 |
-| Cityline | platforms/cityline.py | 是/是 |
-| iBon | platforms/ibon.py | 是/金 |
-| FamiTicket | platforms/famiticket.py | 是/白金 |
-| HK Ticketing | platforms/hkticketing.py | 是/白金 |
-| FunOne | platforms/funone.py | -/是 |
-| Fansigo | platforms/fansigo.py | -/是 |
-| Urbtix | 待實作 | 暫停/否 |
+| 平台 | ZenDriver 檔案 |
+|------|:-----------------:|
+| TixCraft | platforms/tixcraft.py |
+| KKTIX | platforms/kktix.py |
+| TicketPlus | platforms/ticketplus.py |
+| KHAM 寬宏 | platforms/kham.py |
+| TicketMaster | platforms/tixcraft.py |
+| Cityline | platforms/cityline.py |
+| iBon | platforms/ibon.py |
+| FamiTicket | platforms/famiticket.py |
+| HK Ticketing | platforms/hkticketing.py |
+| FunOne | platforms/funone.py |
+| Fansigo | platforms/fansigo.py |
+| Urbtix | 待實作 |
+
+各平台各階段的實作狀態見下方「[平台實作狀態](#平台實作狀態)」。
 
 ---
 
@@ -656,81 +658,58 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 - ⚠️ **有 TODO/部分實作**：函式存在但包含 TODO 或未完成
 - 🔲 **僅框架**：函式定義存在但實際功能空白
 - ❌ **未實作**：完全沒有對應函式
-- 🥇 **金級實作**：功能完整度達 90% 以上，包含完整的核心搶票流程
 
 ---
 
-## 功能完整度評分（基於標準架構）
+## 平台實作狀態
 
-> **評分標準**：根據 [ticket_automation_standard.md](./ticket_automation_standard.md) 定義的 12 階段功能架構評分
+> **標示方式**：狀態的定義與填寫規則見 [搶票自動化標準功能定義](./ticket_automation_standard.md#實作狀態標示)。本表不計總分，也不分等級。
 
-### 評分方式說明
+本表依程式內容判定（有對應的函式，而且主流程會呼叫），判定日期 2026-11-17。
+目前沒有任何一格留有實測記錄，所以表內沒有「已驗證」；在實際活動上跑過某個階段之後，把該格改成「已驗證（日期）」。
 
-**滿分：100 分**
+階段 1（環境初始化）由 `nodriver_tixcraft.py` 與 `nodriver_common.py` 統一處理，各平台相同，不列入表內。
 
-| 功能模組 | 權重 | 評分標準 |
-|---------|------|---------|
-| 主流程控制 | 10 分 | 必須有 `{platform}_main()` 統籌流程 |
-| 日期選擇 | 15 分 | 支援關鍵字 + mode 回退策略 |
-| 區域選擇 | 15 分 | 支援關鍵字 + mode 回退 + 排除關鍵字 |
-| 票數設定 | 10 分 | 能正確設定票數 |
-| 驗證碼處理 | 10 分 | 支援 OCR + 手動輸入回退 |
-| 同意條款 | 5 分 | 能自動勾選條款 |
-| 訂單送出 | 10 分 | 能找到並點擊送出按鈕 |
-| 登入功能 | 10 分 | 支援帳密或 Cookie 登入 |
-| 錯誤處理 | 5 分 | 有完整的 try-except 和錯誤記錄 |
-| 彈出視窗處理 | 5 分 | 能處理常見彈出視窗 |
-| 頁面重載 | 5 分 | 支援自動重載 |
+### 各階段狀態
 
-### 函式清單功能完整度評分
+| 平台 | 2 身分認證 | 3 頁面監控 | 4 日期選擇 | 5 區域選擇 | 6 票數設定 | 7 驗證碼 | 8 表單填寫 | 9 同意條款 | 10 訂單送出 | 11 排隊與付款 | 12 錯誤處理 |
+|------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 拓元 TixCraft（含添翼、獨立音樂） | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 |
+| Ticketmaster SG | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 部分實作 | 已實作 |
+| KKTIX | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 |
+| ibon | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 |
+| 遠大 TicketPlus | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 不適用 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 |
+| 寬宏 KHAM（含年代售票、UDN 售票網） | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 待實作 | 已實作 | 已實作 | 已實作 | 已實作 |
+| 全網 FamiTicket | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 部分實作 | 待實作 | 已實作 | 已實作 | 部分實作 | 待實作 |
+| Cityline 買飛 | 部分實作 | 已實作 | 已實作 | 已實作 | 已實作 | 待實作 | 待實作 | 待實作 | 已實作 | 已實作 | 部分實作 |
+| 快達票 HKTicketing（含澳門銀河、Ticketek） | 部分實作 | 已實作 | 已實作 | 已實作 | 已實作 | 待實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 |
+| FANSI GO | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 不適用 | 待實作 | 待實作 | 已實作 | 部分實作 | 待實作 |
+| FunOne | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 已實作 | 待實作 | 已實作 | 已實作 | 已實作 | 部分實作 |
 
-| 平台 | 主流程 | 日期選擇 | 區域選擇 | 票數設定 | 驗證碼 | 條款 | 送出 | 登入 | 錯誤處理 | 彈出視窗 | 重載 | **總分** | 等級 |
-|-----|:-----:|:-------:|:-------:|:-------:|:-----:|:---:|:---:|:---:|:-------:|:---:|:---:|:-------:|:---:|
-| **TicketPlus** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 |
-| **KHAM** | 10 | 15 | 15 | 10 | 10 | 3 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 |
-| **FamiTicket** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 (v2025.11.24) |
-| **iBon** | 10 | 15 | 15 | 10 | 10 | 5 | 10 | 10 | 5 | 3 | 2 | **95** | 白金 |
-| **HKTicketing** | 10 | 15 | 15 | 10 | 0 | 5 | 10 | 10 | 5 | 5 | 5 | **90** | 白金 (v2025.11.28) |
-| **FunOne** | 10 | 15 | 15 | 10 | 8 | 5 | 10 | 10 | 5 | 5 | 5 | **98** | 白金 (v2026.01.13) |
-| **Fansigo** | 10 | 15 | 15 | 10 | 0 | 0 | 10 | 10 | 5 | 3 | 5 | **83** | 金 |
-| **KKTIX** | 10 | 8 | 12 | 10 | 8 | 4 | 10 | 10 | 4 | 4 | 4 | **84** | 金 |
-| **TixCraft** | 10 | 12 | 12 | 8 | 8 | 4 | 8 | 8 | 4 | 4 | 4 | **82** | 金 |
-| **Ticketmaster** | 10 | 12 | 10 | 8 | 8 | 4 | 8 | 8 | 4 | 3 | 5 | **80** | 金 |
-| **Cityline** | 10 | 10 | 8 | 5 | 0 | 0 | 8 | 8 | 3 | 3 | 5 | **60** | 銀 |
-| **Urbtix** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** | 未實作 |
-| **Facebook** | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 3 | 0 | **24** | 未完成 |
+「待實作」包含「平台是否有這個步驟還沒確認」的情況；確認平台沒有該步驟之後改成「不適用」。
+階段 11 的付款一律由使用者手動完成，程式只偵測頁面並發出通知。
 
-**ZenDriver 版本平均分：68.5 分**（僅計算有實作的平台：**87.8 分**）
+### 平台摘要
 
-### 評分等級說明
-
-- **🏅 白金級 (90-100 分)**：功能完整，可直接用於生產環境
-- **🥇 金級 (80-89 分)**：核心功能完整，部分功能待補強
-- **🥈 銀級 (60-79 分)**：基本可用，需要補充多個功能
-- **🥉 銅級 (40-59 分)**：僅有框架，不建議使用
-- **❌ 未完成 (0-39 分)**：需要重新實作或完全未實作
-
-### 平台實作狀態
-
-| 平台 | 完成度 | 備註 |
-|------|--------|------|
-| 遠大 TicketPlus | 白金 98 | 無圖形驗證碼，改用優惠代碼 |
-| 寬宏 KHAM | 白金 98 | 與年代售票、UDN 售票網同檔（共用 ASP.NET 後台） |
-| 全網 FamiTicket | 白金 98 | |
-| FunOne | 白金 98 | 唯一有具名階段 12 錯誤處理的平台 |
-| ibon | 白金 95 | Shadow DOM，需 CDP pierce |
-| 快達票 HKTicketing | 白金 90 | 含澳門銀河、Ticketek；type01 / type02 兩套平行實作 |
-| KKTIX | 金 84 | |
-| FANSI GO | 金 83 | |
-| 拓元 TixCraft | 金 82 | 不做自動登入，靠 chrome profile 保 session |
-| Ticketmaster SG | 金 80 | 與拓元同檔 |
-| Cityline 買飛 | 銀 60 | 待補強 |
-| Urbtix | 待實作 | `settings.py` 與設定介面仍保留入口，但主檔路由目前為空實作 |
+| 平台 | 摘要 |
+|------|------|
+| 拓元 TixCraft | 各階段都有實作。登入靠寫入 Cookie，不做帳號密碼登入 |
+| Ticketmaster SG | 與拓元同檔。結帳頁的判斷沿用拓元的網址規則，沒有單獨確認過 |
+| KKTIX | 各階段都有實作。驗證碼是問答式 |
+| ibon | 各階段都有實作。頁面在 Shadow DOM 內，需 CDP pierce |
+| 遠大 TicketPlus | 沒有圖形驗證碼，其餘階段都有實作 |
+| 寬宏 KHAM | 含年代售票、UDN 售票網（共用 ASP.NET 後台）。沒有表單填寫的處理 |
+| 全網 FamiTicket | 問答式驗證的「自動猜測驗證問題」尚未實作；結帳頁只輸出提示訊息 |
+| Cityline 買飛 | 登入要手動到信箱收驗證碼；驗證碼、表單、條款沒有對應的處理 |
+| 快達票 HKTicketing | 含澳門銀河、Ticketek；type01 / type02 兩套平行實作。登入的驗證碼由使用者手動完成 |
+| FANSI GO | 到結帳頁只播放音效；表單、條款、錯誤處理待實作 |
+| FunOne | 表單填寫待實作；依例外分類的錯誤處理函式存在但尚未接上 |
+| Urbtix | 全部待實作。`settings.py` 與設定介面仍保留入口，但主檔路由目前為空實作 |
 
 #### 建議開發優先度
 
 **Phase 1（緊急）**：
-1. **補強 ZenDriver Cityline**（60→85 分）
+1. **補強 ZenDriver Cityline**
    - 補完缺失功能
 
 **Phase 2（重要）**：
@@ -944,7 +923,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 - `async nodriver_ticketplus_check_next_button()` - 檢查下一步按鈕 ✅
 - `async nodriver_ticketplus_order_exclusive_code()` - 訂單專屬代碼 ✅
 
-## 10. FamiTicket (全網) - 白金級
+## 10. FamiTicket (全網)
 
 ### 函式清單 (platforms/famiticket.py) - **2025-11-24 完成**
 - `nodriver_famiticket_main()` - 主控制器（URL 路由器）
@@ -977,13 +956,13 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 |------|----------|------------|--------|------|
 | Tixcraft | 19 | platforms/tixcraft.py | 高 | 實測通過，可直接使用 |
 | KKTIX | 17 | platforms/kktix.py | 高 | 實測通過，可直接使用 |
-| iBon | 25 | platforms/ibon.py | 極高 | **金級實作，可直接使用** |
+| iBon | 25 | platforms/ibon.py | 極高 | 完整實作 |
 | Cityline | 17 | platforms/cityline.py | 中等 | 大部分功能可用，需補完 |
 | TicketPlus | 18 | platforms/ticketplus.py | 高 | 實測通過，可直接使用 |
 | Ticketmaster | 8 | platforms/tixcraft.py | 高 | 實測通過，可直接使用 |
-| KHAM | 21 | platforms/kham.py | 極高 | 白金級實作 |
-| FamiTicket | 9 | platforms/famiticket.py | 極高 | 白金級實作 |
-| HKTicketing | 30 | platforms/hkticketing.py | 極高 | 白金級實作 |
+| KHAM | 21 | platforms/kham.py | 極高 | 完整實作 |
+| FamiTicket | 9 | platforms/famiticket.py | 極高 | 完整實作 |
+| HKTicketing | 30 | platforms/hkticketing.py | 極高 | 完整實作 |
 | FunOne | 18 | platforms/funone.py | 高 | 完整實作 |
 | Fansigo | 9 | platforms/fansigo.py | 高 | 完整實作 |
 
@@ -994,7 +973,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 ### 1. 實作優先度
 
 **Phase 1（緊急）**：
-1. **Cityline 功能補完** - 補完缺失功能（60% → 85%）
+1. **Cityline 功能補完** - 補完缺失功能
 
 **Phase 2（重要）**：
 2. **Urbtix 尚未實作** - `settings.py` 與設定介面仍保留該站入口，但主檔路由為空實作
@@ -1034,7 +1013,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 
 *此文件最後更新：2026-06-10（移除行號引用，改以檔案歸屬索引）*
 *分析基於：src/nodriver_tixcraft.py + src/platforms/*.py + src/nodriver_common.py*
-*整合內容：標準功能架構定義 + 平台函式索引 + 功能完整度評分 + 結構差異分析*
+*整合內容：標準功能架構定義 + 平台函式索引 + 平台實作狀態 + 結構差異分析*
 *相關文件：[標準功能定義](./ticket_automation_standard.md) | [開發規範](./development_guide.md) | [程式碼範本](./coding_templates.md)*
 
 **🎯 重大更新（2026.03.05）：函式行號引用全面更新**

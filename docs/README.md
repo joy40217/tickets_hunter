@@ -92,7 +92,7 @@ ticket_automation_standard.md -> structure.md -> development_guide.md -> API 指
 ```
 
 1. 閱讀 [ticket_automation_standard.md](02-development/ticket_automation_standard.md) 了解標準流程 (12 階段)
-2. 檢視 [structure.md](02-development/structure.md) 參考現有平台實作 (含完成度評分)
+2. 檢視 [structure.md](02-development/structure.md) 參考現有平台實作 (含各階段的實作狀態)
 3. 檢視對應的 [API 指南](06-api-reference/)：
    - **Zendriver (主要參考)** → [zendriver_api_guide.md](06-api-reference/zendriver_api_guide.md)
    - **CDP 協定 (深入)** → [cdp_protocol_reference.md](06-api-reference/cdp_protocol_reference.md)
@@ -118,7 +118,7 @@ ticket_automation_standard.md -> structure.md -> development_guide.md -> API 指
 | 文件 | 用途 | 適用對象 |
 |------|------|----------|
 | [ticket_automation_standard.md](02-development/ticket_automation_standard.md) | 標準功能定義 (12 階段) | 開發者 |
-| [structure.md](02-development/structure.md) | 程式架構索引與完成度評分 | 所有人 |
+| [structure.md](02-development/structure.md) | 程式架構索引與平台實作狀態 | 所有人 |
 | [zendriver_api_guide.md](06-api-reference/zendriver_api_guide.md) | Zendriver API 指南（主要參考） | 開發者 |
 | [cdp_protocol_reference.md](06-api-reference/cdp_protocol_reference.md) | CDP 協定完整參考 | Zendriver 開發者 |
 | [nodriver_api_guide.md](06-api-reference/nodriver_api_guide.md) | NoDriver API 指南（已棄用） | 遷移前參考 |
