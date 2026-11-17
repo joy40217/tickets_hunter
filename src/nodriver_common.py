@@ -23,7 +23,9 @@ import chrome_downloader
 try:
     import ddddocr
 except Exception:
-    pass
+    # Without ddddocr every captcha OCR path fails later with a NameError that
+    # no longer says why; report the import failure itself.
+    util.create_process_debug_logger().exception("[OCR] ddddocr could not be imported, captcha OCR is unavailable:")
 
 
 # ===== Constants =====
@@ -353,7 +355,7 @@ async def nodriver_force_check_checkbox(tab, checkbox_element):
             is_finish_checkbox_click = bool(result)
 
         except Exception:
-            pass
+            util.create_process_debug_logger().exception("[CHECKBOX] force check failed:")
 
     return is_finish_checkbox_click
 
@@ -660,7 +662,7 @@ async def nodriver_current_url(tab, config_dict=None):
             try:
                 str_exc = str(exc)
             except Exception:
-                pass
+                pass  # an exception whose __str__ fails: classify it as an unknown error
             is_silent, is_exit_error = classify_url_error(str_exc)
             if is_exit_error:
                 is_quit_bot = True
@@ -735,7 +737,7 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
                     debug.log("[CF DETECT] Cloudflare target found via CDP")
                     return True
         except Exception:
-            pass
+            debug.exception("[CF DETECT] CDP target lookup failed, trying the next layer:")
 
         # Layer 2: JS DOM detection (fast, catches some cases)
         try:
@@ -747,7 +749,7 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
                 debug.log("[CF DETECT] Cloudflare DOM element found")
                 return True
         except Exception:
-            pass
+            debug.exception("[CF DETECT] DOM lookup failed, trying the next layer:")
 
         # Layer 3: HTML keyword detection (full-page interstitial fallback)
         html_content = await tab.get_content()
@@ -1029,7 +1031,7 @@ async def nodriver_current_url_safe(tab):
     try:
         url = await tab.evaluate('window.location.href')
     except Exception:
-        return ""
+        return ""  # expected while the page is navigating; callers treat "" as unknown
     return url if isinstance(url, str) else ""
 
 
@@ -1136,7 +1138,7 @@ async def handle_cloudflare_challenge(tab, config_dict, max_retry=None):
                     else:
                         debug.log("[CLOUDFLARE] verify_cf_with_templates failed (fallback)")
                 except Exception:
-                    pass
+                    debug.exception("[CLOUDFLARE] verify_cf_with_templates raised (fallback):")
 
             wait_time = CLOUDFLARE_WAIT_TIME + (retry_count * 2)
 
@@ -1272,7 +1274,7 @@ async def with_pause_check(task_func, config_dict, *args, **kwargs):
             try:
                 await task
             except asyncio.CancelledError:
-                pass
+                pass  # expected: the task was cancelled just above because of pause
             return None
         await asyncio.sleep(0.05)  # check every 50ms
 

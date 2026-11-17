@@ -89,7 +89,7 @@ def find_between( s, first, last ):
         end = s.index( last, start )
         ret = s[start:end]
     except ValueError:
-        pass
+        pass  # expected: a marker is missing, the caller gets ""
     return ret
 
 def is_arm():
@@ -183,7 +183,7 @@ def format_config_keyword_for_json(user_input):
                 first_item=tmp_json[key]
                 user_input = str(first_item)
             except Exception:
-                pass
+                pass  # expected: not JSON, keep the text as typed
 
         # Handle array format
         if user_input[:1]=="[" and user_input[-1:]=="]":
@@ -237,8 +237,9 @@ def is_text_match_keyword(keyword_string, text, config_dict=None):
         keyword_array = []
         try:
             keyword_array = json.loads("["+ keyword_string +"]")
-        except Exception:
+        except Exception as exc:
             keyword_array = []
+            _warn_unparsable_once("keyword", keyword_string, exc)
         for item_list in keyword_array:
             if len(item_list) > 0:
                 if ' ' in item_list:
@@ -263,8 +264,10 @@ def save_json(config_dict, target_path):
     try:
         with open(target_path, 'w') as outfile:
             outfile.write(json_str)
-    except Exception:
-        pass
+    except Exception as exc:
+        # A settings file that was not written is lost work: always say so.
+        create_process_debug_logger().error(
+            f"[SAVE] could not write {os.path.basename(str(target_path))}: {describe_exception(exc)}")
 
 def write_string_to_file(filename, data):
     encoding = 'UTF-8' if platform.system() == 'Windows' else None
@@ -287,7 +290,7 @@ def play_mp3(sound_filename):
             try:
                 winsound.PlaySound(sound_filename, winsound.SND_FILENAME)
             except Exception:
-                pass
+                create_process_debug_logger().exception("[SOUND] playsound and winsound both failed:")
 
 
 def force_remove_file(filepath):
@@ -295,7 +298,7 @@ def force_remove_file(filepath):
         try:
             os.remove(filepath)
         except Exception:
-            pass
+            pass  # cleanup: a file that is locked or already gone is not worth reporting
 
 
 def t_or_f(arg):
@@ -433,7 +436,7 @@ def is_all_alpha_or_numeric(text):
             if char.encode('UTF-8').isalpha():
                 alpha_count += 1
         except Exception:
-            pass
+            pass  # a character that cannot be encoded is simply not counted
 
         #if char.isnumeric():
         if char.isdigit():
@@ -1378,6 +1381,26 @@ def create_debug_logger(config_dict=None, enabled=None):
     return DebugLogger(config_dict, enabled)
 
 
+_UNPARSABLE_REPORTED = set()
+_UNPARSABLE_REPORT_LIMIT = 50
+
+
+def _warn_unparsable_once(label, text, exc, show_text=True):
+    """Warn once per distinct value that a keyword-style setting cannot be parsed.
+
+    The matchers run on every loop (about every 50 ms), and without this the
+    setting is silently treated as empty. Answers may be personal, so callers
+    pass show_text=False for them and only the length is printed.
+    """
+    key = (label, text)
+    if key in _UNPARSABLE_REPORTED or len(_UNPARSABLE_REPORTED) >= _UNPARSABLE_REPORT_LIMIT:
+        return
+    _UNPARSABLE_REPORTED.add(key)
+    shown = repr(text) if show_text else f"{len(text)} characters"
+    create_process_debug_logger().warn(
+        f"[KEYWORD] {label} is not in the expected format and is ignored: {shown} ({type(exc).__name__})")
+
+
 def create_process_debug_logger():
     """DebugLogger for a function that is not handed config_dict.
 
@@ -1735,7 +1758,8 @@ def parse_keyword_string_to_array(keyword_string):
         return []
     try:
         return json.loads("[" + keyword_string + "]")
-    except:
+    except Exception:
+        # Silent on purpose: callers fall back to their own parsing (see docstring).
         return []
 
 
@@ -1760,8 +1784,9 @@ def is_row_match_keyword(keyword_string, row_text):
         keyword_array = []
         try:
             keyword_array = json.loads("["+ keyword_string +"]")
-        except Exception:
+        except Exception as exc:
             keyword_array = []
+            _warn_unparsable_once("keyword", keyword_string, exc)
         for item_list in keyword_array:
             if len(item_list) > 0:
                 if ' ' in item_list:
@@ -1869,8 +1894,9 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
         # The value is already in JSON format: "測試","測試2"
         try:
             local_array = json.loads("["+ user_guess_string +"]")
-        except Exception:
+        except Exception as exc:
             local_array = []
+            _warn_unparsable_once("answer list in settings", user_guess_string, exc, show_text=False)
 
     # load from internet.
     # Resolve per-instance path so concurrent instances read their own answers.
@@ -1881,14 +1907,15 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
             with open(answer_file_path, "r") as text_file:
                 user_guess_string = text_file.readline()
         except Exception:
-            pass
+            create_process_debug_logger().exception("[ANSWER] reading the online answer file failed:")
 
     if len(user_guess_string) > 0:
         # Direct JSON parsing (same logic as date_keyword in KKTIX date selection)
         try:
             online_array = json.loads("["+ user_guess_string +"]")
-        except Exception:
+        except Exception as exc:
             online_array = []
+            _warn_unparsable_once("online answer file", user_guess_string, exc, show_text=False)
 
     return local_array + online_array
 
