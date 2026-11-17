@@ -442,7 +442,7 @@ KKTIX 的登入表單內嵌 Turnstile，沒有權杖就送出只會浪費一次�
 ## 相關文件
 
 - [Stage 7: 驗證碼處理](../../03-mechanisms/07-captcha-handling.md) — 問答式驗證碼詳解
-- [機制 05：區域選擇 (Stage 5)](../../03-mechanisms/05-area-selection.md) — Early Return Pattern
+- [機制 05：區域選擇 (Stage 5)](../../03-mechanisms/05-area-selection.md) — 區域關鍵字依序比對的做法
 - [機制 19：購票資格（跨階段）](../../03-mechanisms/19-purchase-qualification.md) — 資格選擇與會員序號
 - [機制 15：Cloudflare Turnstile 偵測與處理](../../03-mechanisms/15-cloudflare-turnstile.md) — Turnstile 處理
 - [函式結構分析與平台索引](../../02-development/structure.md) — KKTIX 函式索引

@@ -43,7 +43,7 @@
 
 1. **設定驅動 (Configuration-Driven)**：所有行為由 `settings.json` 控制
 2. **條件式遞補策略 (Conditional Fallback Strategy)** (v1.2+)：
-   - 優先使用關鍵字比對（早期返回模式）
+   - 優先使用關鍵字比對（依序比對，第一個相符就停止）
    - 關鍵字失敗時根據 `date_auto_fallback` / `area_auto_fallback` 決定是否遞補
    - 嚴格模式 (false, 預設)：停止執行，避免誤購
    - 自動遞補模式 (true)：回退使用 mode 自動選擇
@@ -246,14 +246,14 @@ iBon 主流程
 KHAM 主流程 (含 UDN 售票網、Ticket.com.tw)，檔案：src/platforms/kham.py
 ├── nodriver_kham_main                   # ✅
 ├── nodriver_kham_login                  # ✅
-├── nodriver_kham_date_auto_select       # ✅ (Feature 003: Early Return + Fallback；#357 群組項目頁共用)
+├── nodriver_kham_date_auto_select       # ✅ (Feature 003: 依序比對 + 遞補；#357 群組項目頁共用)
 ├── nodriver_kham_go_buy_redirect        # ✅
 ├── nodriver_kham_check_realname_dialog  # ✅
 ├── nodriver_kham_allow_not_adjacent_seat # ✅
 ├── nodriver_kham_switch_to_auto_seat    # ✅
 ├── nodriver_kham_check_captcha_text_error # ✅
 ├── nodriver_kham_product                # ✅
-├── nodriver_kham_area_auto_select       # ✅ (Feature 003: Early Return + Fallback)
+├── nodriver_kham_area_auto_select       # ✅ (Feature 003: 依序比對 + 遞補)
 ├── nodriver_kham_keyin_captcha_code     # ✅
 ├── nodriver_kham_auto_ocr              # ✅
 ├── nodriver_kham_captcha                # ✅

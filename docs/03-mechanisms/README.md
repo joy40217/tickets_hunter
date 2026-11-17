@@ -1,7 +1,7 @@
 # 12-Stage 搶票機制文件索引
 
 **文件說明**：提供 12 階段搶票自動化機制的完整索引與導覽，便於尋找相關文件
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -83,7 +83,7 @@ docs/03-mechanisms/
 **文件**：[04-date-selection.md](./04-date-selection.md)
 
 **核心技術**：
-- Early Return Pattern（優先順序驅動關鍵字比對）
+- 依序比對，第一個相符就停止（Early Return）：關鍵字的順序就是優先順序
 - Conditional Fallback（條件回退機制）
 - Shadow DOM Penetration（iBon - DOMSnapshot）
 
@@ -95,7 +95,7 @@ docs/03-mechanisms/
 - 學習 Shadow DOM 處理技術
 
 **關鍵程式碼片段**：
-- Early Return Pattern（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_date_auto_select`）
+- 依序比對（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_date_auto_select`）
 - Conditional Fallback（TixCraft，`nodriver_tixcraft_date_auto_select`）
 - DOMSnapshot 日期選擇（iBon，`platforms/ibon.py` 的 `nodriver_ibon_date_auto_select` 系列）
 
@@ -106,7 +106,7 @@ docs/03-mechanisms/
 **文件**：[05-area-selection.md](./05-area-selection.md)
 
 **核心技術**：
-- Early Return Pattern（關鍵字優先比對）
+- 依序比對，第一個相符就停止（Early Return）
 - Conditional Fallback（智慧回退）
 - keyword_exclude（排除關鍵字過濾）
 - Ticket Availability Check（票數檢查）
@@ -119,7 +119,7 @@ docs/03-mechanisms/
 - 學習票數可用性檢查機制
 
 **關鍵程式碼片段**：
-- Early Return Pattern（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_area_auto_select`）
+- 依序比對（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_area_auto_select`）
 - Conditional Fallback（TixCraft，`nodriver_tixcraft_area_auto_select`）
 - keyword_exclude 過濾（TixCraft，`nodriver_get_tixcraft_target_area`）
 - AND 邏輯支援（TixCraft，`nodriver_get_tixcraft_target_area`）
@@ -291,9 +291,9 @@ docs/03-mechanisms/
 
 所有機制文件遵循以下設計原則：
 
-### 1. Early Return Pattern（優先順序驅動）
+### 1. 依序比對，第一個相符就停止（Early Return）
 
-**核心理念**：關鍵字按優先順序排列,第一個比對立即停止。
+**核心理念**：關鍵字依優先順序排列，比對到第一個相符的就停止，後面的關鍵字不再比對。
 
 **應用階段**：Stage 4（日期選擇）、Stage 5（區域選擇）
 
