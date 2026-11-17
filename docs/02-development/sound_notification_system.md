@@ -1,7 +1,7 @@
 # 音效通知系統 (Sound Notification System)
 
 **文件說明**：說明 Tickets Hunter 的音效通知機制、兩階段音效設計、實作邏輯與程式碼範例
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -287,7 +287,7 @@ if click_ret:
             play_sound_while_ordering(config_dict)
             ibon_dict["played_sound_ticket"] = True
     if show_debug_message:
-        print("[NEW EVENTBUY] Purchase button clicked successfully")
+        print("[IBON NEW EVENTBUY] Purchase button clicked successfully")
 ```
 
 **關鍵點**：

@@ -1515,13 +1515,13 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
         input_info = util.parse_nodriver_result(input_info)
 
         if not input_info or not input_info.get('exists', False):
-            debug.log("[VERIFY FORM] Input field not found:", input_text_css)
+            debug.log("[TIXCRAFT VERIFY FORM] Input field not found:", input_text_css)
             return is_answer_sent, fail_list
 
         inputed_value = input_info.get('value', '')
 
-        debug.log(f"[VERIFY FORM] Current input value: '{inputed_value}'")
-        debug.log(f"[VERIFY FORM] Answer to fill: '{inferred_answer_string}'")
+        debug.log(f"[TIXCRAFT VERIFY FORM] Current input value: '{inputed_value}'")
+        debug.log(f"[TIXCRAFT VERIFY FORM] Answer to fill: '{inferred_answer_string}'")
 
         if len(inferred_answer_string) > 0:
             # Fill the answer if different from current value
@@ -1539,7 +1539,7 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     }})()
                 ''')
 
-                debug.log(f"[VERIFY FORM] Filled answer: {inferred_answer_string}")
+                debug.log(f"[TIXCRAFT VERIFY FORM] Filled answer: {inferred_answer_string}")
 
             # Submit the form
             is_button_clicked = False
@@ -1568,7 +1568,7 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     }})()
                 ''')
                 is_button_clicked = True
-                debug.log("[VERIFY FORM] Submitted by Enter key")
+                debug.log("[TIXCRAFT VERIFY FORM] Submitted by Enter key")
             elif len(next_step_button_css) > 0:
                 # Click the submit button
                 try:
@@ -1576,14 +1576,14 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     if btn:
                         await btn.click()
                         is_button_clicked = True
-                        debug.log(f"[VERIFY FORM] Clicked submit button: {next_step_button_css}")
+                        debug.log(f"[TIXCRAFT VERIFY FORM] Clicked submit button: {next_step_button_css}")
                 except Exception as btn_exc:
-                    debug.log(f"[VERIFY FORM] Failed to click button: {btn_exc}")
+                    debug.log(f"[TIXCRAFT VERIFY FORM] Failed to click button: {btn_exc}")
 
             if is_button_clicked:
                 is_answer_sent = True
                 fail_list.append(inferred_answer_string)
-                debug.log(f"[VERIFY FORM] Answer sent, attempt #{len(fail_list)}")
+                debug.log(f"[TIXCRAFT VERIFY FORM] Answer sent, attempt #{len(fail_list)}")
 
                 # Wait and check for alert
                 await asyncio.sleep(0.3)
@@ -1599,10 +1599,10 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     }})()
                 ''')
                 await asyncio.sleep(check_input_interval)
-                debug.log("[VERIFY FORM] No answer, focused input field")
+                debug.log("[TIXCRAFT VERIFY FORM] No answer, focused input field")
 
     except Exception as exc:
-        debug.log(f"[VERIFY FORM] Error: {exc}")
+        debug.log(f"[TIXCRAFT VERIFY FORM] Error: {exc}")
 
     return is_answer_sent, fail_list
 
@@ -1631,7 +1631,7 @@ async def nodriver_tixcraft_input_check_code(tab, config_dict, fail_list, questi
         if len(answer_list)==0:
             discount_code_fallback = (config_dict["advanced"].get("discount_code") or "").strip()
             if discount_code_fallback and _is_serial_code_question(question_text):
-                debug.log("[VERIFY] Using discount_code as serial-code fallback answer")
+                debug.log("[TIXCRAFT VERIFY] Using discount_code as serial-code fallback answer")
                 answer_list = [discount_code_fallback]
 
         inferred_answer_string = ""
@@ -1640,8 +1640,8 @@ async def nodriver_tixcraft_input_check_code(tab, config_dict, fail_list, questi
                 inferred_answer_string = answer_item
                 break
 
-        debug.log("inferred_answer_string:", inferred_answer_string)
-        debug.log("answer_list:", answer_list)
+        debug.log("[TIXCRAFT VERIFY] inferred_answer_string:", inferred_answer_string)
+        debug.log("[TIXCRAFT VERIFY] answer_list:", answer_list)
 
         # PS: auto-focus() when empty inferred_answer_string with empty inputed text value.
         input_text_css = "input[name='checkCode']"
@@ -2321,10 +2321,10 @@ async def nodriver_ticket_number_select_fill(tab, select_obj, ticket_number, sel
             if not is_ticket_number_assigned:
                 # The page script says why; without this the caller only sees False.
                 util.create_process_debug_logger().log(
-                    f"[TICKET SELECT] Ticket number {ticket_number} not set: {result.get('error', 'no reason returned')}")
+                    f"[TIXCRAFT TICKET SELECT] Ticket number {ticket_number} not set: {result.get('error', 'no reason returned')}")
 
     except Exception:
-        util.create_process_debug_logger().exception("[TICKET SELECT] setting the ticket number by script failed:")
+        util.create_process_debug_logger().exception("[TIXCRAFT TICKET SELECT] setting the ticket number by script failed:")
 
     return is_ticket_number_assigned
 
@@ -2351,14 +2351,14 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
     try:
         form_select_list = await tab.query_selector_all('.mobile-select')
     except Exception:
-        debug.log("Failed to find .mobile-select")
+        debug.log("[TIXCRAFT TICKET] Failed to find .mobile-select")
 
     # 如果沒找到 .mobile-select，嘗試其他選擇器
     if len(form_select_list) == 0:
         try:
             form_select_list = await tab.query_selector_all('select[id*="TicketForm_ticketPrice_"]')
         except Exception:
-            debug.log("Failed to find ticket selector")
+            debug.log("[TIXCRAFT TICKET] Failed to find ticket selector")
 
     form_select_count = len(form_select_list)
 
@@ -2415,7 +2415,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                         has_valid_option = True
 
                 except Exception:
-                    debug.exception("[TICKET SELECT] Error checking option:")
+                    debug.exception("[TIXCRAFT TICKET SELECT] Error checking option:")
                     continue
 
             if not has_valid_option:
@@ -2448,7 +2448,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                         ticket_type_name = util.remove_html_tags(name_html)
 
             except Exception:
-                debug.exception("[TICKET SELECT] Failed to extract ticket type name:")
+                debug.exception("[TIXCRAFT TICKET SELECT] Failed to extract ticket type name:")
 
             # Apply keyword_exclude here so keyword matching and fallback share one
             # clean candidate list -- an excluded ticket type can never be picked
@@ -2471,7 +2471,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             })
 
         except Exception:
-            debug.exception("[TICKET SELECT] Error checking select element:")
+            debug.exception("[TIXCRAFT TICKET SELECT] Error checking select element:")
 
     type_counts = f"{form_select_count} ticket types, {len(valid_ticket_types)} usable"
     skipped_text = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
@@ -2479,7 +2479,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
         type_counts += f"; {skipped_text}"
 
     if len(valid_ticket_types) == 0:
-        debug.log(f"[TICKET SELECT] No ticket type selected: none is usable ({type_counts})")
+        debug.log(f"[TIXCRAFT TICKET SELECT] No ticket type selected: none is usable ({type_counts})")
         return False, None, None
 
     # Keyword matching logic (similar to area selection)
@@ -2507,7 +2507,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 if is_match:
                     matched_ticket = ticket_info
                     is_keyword_matched = True
-                    debug.log(f"[TICKET SELECT] Selected ticket type: '{ticket_name}' "
+                    debug.log(f"[TIXCRAFT TICKET SELECT] Selected ticket type: '{ticket_name}' "
                               f"(keyword #{keyword_index + 1} '{keyword_item}' matched; {type_counts})")
                     break
 
@@ -2518,14 +2518,14 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
     # directly. keyword_exclude was already applied while collecting candidates.
     if not matched_ticket and len(valid_ticket_types) == 1:
         matched_ticket = valid_ticket_types[0]
-        debug.log(f"[TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' (the only usable one"
+        debug.log(f"[TIXCRAFT TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' (the only usable one"
                   + (f", no keyword matched; {type_counts})" if area_keyword_array else f"; {type_counts})"))
 
     # Fallback logic (similar to area selection)
     if not matched_ticket:
         if area_keyword_array and not area_auto_fallback:
             # Strict mode: no keyword match and fallback disabled
-            debug.log(f"[TICKET SELECT] No ticket type selected: none matched {area_keyword} ({type_counts}), area_auto_fallback is off")
+            debug.log(f"[TIXCRAFT TICKET SELECT] No ticket type selected: none matched {area_keyword} ({type_counts}), area_auto_fallback is off")
             return False, None, None
         else:
             # Fallback enabled or no keyword specified (reported with the selection below)
@@ -2544,7 +2544,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             if matched_ticket:
                 selection_type = (f"none matched {area_keyword}, area_auto_fallback=true" if area_keyword_array
                                   else "no area keyword")
-                debug.log(f"[TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' "
+                debug.log(f"[TIXCRAFT TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' "
                           f"({selection_type}, area_select_order='{auto_select_mode}'; {type_counts})")
 
     # Use the matched ticket select
@@ -2576,9 +2576,9 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 is_allowed_less_count = allow_less_tickets and 0 < current_ticket_number < target_ticket_number
                 if is_expected_count or is_allowed_less_count:
                     is_ticket_number_assigned = True
-                    debug.log(f"Ticket number already set to: {current_value}")
+                    debug.log(f"[TIXCRAFT TICKET] Ticket number already set to: {current_value}")
         except Exception:
-            debug.exception("[nodriver_tixcraft_assign_ticket_number] Failed to check current selected value:")
+            debug.exception("[TIXCRAFT TICKET] Failed to check current selected value:")
 
     # 回傳結果：select_obj 和 select_id 用於後續操作
     return is_ticket_number_assigned, select_obj, select_id
@@ -2586,21 +2586,21 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
 async def nodriver_tixcraft_ticket_main_agree(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("Starting to check agreement checkbox")
+    debug.log("[TIXCRAFT AGREE] Starting to check agreement checkbox")
 
     for i in range(3):
         is_finish_checkbox_click = await nodriver_check_checkbox_enhanced(tab, '#TicketForm_agree', config_dict)
         if is_finish_checkbox_click:
-            debug.log("Agreement checkbox checked successfully")
+            debug.log("[TIXCRAFT AGREE] Agreement checkbox checked successfully")
             break
         else:
-            debug.log(f"Failed to check agreement, retry {i+1}/3")
+            debug.log(f"[TIXCRAFT AGREE] Failed to check agreement, retry {i+1}/3")
             # The page is often still rendering on the first pass; space the
             # retries so they do not all read the same unfinished DOM.
             await tab.sleep(0.3)
 
     if not is_finish_checkbox_click:
-        debug.log("Warning: Failed to check agreement checkbox")
+        debug.log("[TIXCRAFT AGREE] Warning: Failed to check agreement checkbox")
 
 async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, domain_name):
     """Handle the TixCraft ticket page. Returns True when the ticket number is set."""
@@ -2621,7 +2621,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
         return True
 
     if ticket_state_key in _state and _state[ticket_state_key]:
-        debug.log(f"Ticket number already set ({ticket_number}), skipping")
+        debug.log(f"[TIXCRAFT] Ticket number already set ({ticket_number}), skipping")
 
         # Ensure agreement checkbox is checked (even if ticket number already set)
         await nodriver_tixcraft_ticket_main_agree(tab, config_dict)
@@ -2647,7 +2647,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
     is_ticket_number_assigned, select_obj, select_id = await nodriver_tixcraft_assign_ticket_number(tab, config_dict)
 
     if not is_ticket_number_assigned:
-        debug.log(f"Setting ticket number: {ticket_number}")
+        debug.log(f"[TIXCRAFT] Setting ticket number: {ticket_number}")
         is_ticket_number_assigned = await nodriver_ticket_number_select_fill(
             tab,
             select_obj,
@@ -2659,21 +2659,21 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
     # Record state after successful setting
     if is_ticket_number_assigned:
         _state[ticket_state_key] = True
-        debug.log("Ticket number set successfully, starting OCR captcha processing")
+        debug.log("[TIXCRAFT] Ticket number set successfully, starting OCR captcha processing")
         await nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Browser, domain_name)
     else:
         # T026: Fix Issue #174 - reload page when ticket number cannot be set
         # This prevents infinite loop when desired ticket count is unavailable
-        debug.log("[TICKET SELECT] Ticket count unavailable, reloading page to retry...")
+        debug.log("[TIXCRAFT TICKET SELECT] Ticket count unavailable, reloading page to retry...")
         try:
             # Wait based on auto_reload_page_interval setting
             interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
             if interval > 0 and await wait_before_reload(interval, config_dict):
-                debug.log("[TICKET SELECT] Reload cancelled: pause or stop requested")
+                debug.log("[TIXCRAFT TICKET SELECT] Reload cancelled: pause or stop requested")
                 return False
             await tab.reload()
         except Exception:
-            debug.exception("[TICKET SELECT] Reload failed:")
+            debug.exception("[TIXCRAFT TICKET SELECT] Reload failed:")
 
     return is_ticket_number_assigned
 
@@ -3258,7 +3258,7 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
     block_until = _state.get("ip_block_until", 0)
     if block_until > 0 and time.time() < block_until:
         remaining = int(block_until - time.time())
-        debug.log(f"[EPS BLOCK] Still waiting for block to expire, {remaining}s remaining")
+        debug.log(f"[TIXCRAFT EPS BLOCK] Still waiting for block to expire, {remaining}s remaining")
         await sleep_with_pause_check(tab, 5, config_dict)
         return True
 
@@ -3292,11 +3292,11 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
 
         if is_custom_delay:
             debug.log(
-                f"[EPS BLOCK] IP blocked (IP: {client_ip}), using custom TixCraft soft-block delay: {wait_seconds}s"
+                f"[TIXCRAFT EPS BLOCK] IP blocked (IP: {client_ip}), using custom TixCraft soft-block delay: {wait_seconds}s"
             )
         else:
             debug.log(
-                f"[EPS BLOCK] IP blocked (IP: {client_ip}), using default delay: {wait_seconds}s before retry"
+                f"[TIXCRAFT EPS BLOCK] IP blocked (IP: {client_ip}), using default delay: {wait_seconds}s before retry"
             )
         _state["ip_block_until"] = time.time() + wait_seconds
 
@@ -3311,12 +3311,12 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
             waited += chunk
             remaining = wait_seconds - waited
             if remaining > 0 and waited % 60 == 0:
-                debug.log(f"[EPS BLOCK] Waiting for block to expire, {remaining}s remaining")
+                debug.log(f"[TIXCRAFT EPS BLOCK] Waiting for block to expire, {remaining}s remaining")
 
         _state["ip_block_until"] = 0
 
         if original_url:
-            debug.log(f"[EPS BLOCK] Block expired, navigating back to: {original_url}")
+            debug.log(f"[TIXCRAFT EPS BLOCK] Block expired, navigating back to: {original_url}")
             try:
                 await tab.get(original_url)
             except Exception:
@@ -3325,7 +3325,7 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
         return True
 
     except Exception:
-        debug.exception("[EPS BLOCK] Error checking block status:")
+        debug.exception("[TIXCRAFT EPS BLOCK] Error checking block status:")
         return False
 
 
@@ -3348,10 +3348,10 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
         current_url = tab.target.url if hasattr(tab, 'target') and tab.target else ""
 
         if _should_leave_dialog_to_user(current_url):
-            debug.log(f"[GLOBAL ALERT] Alert on checkout page, NOT auto-dismissing: '{event.message}'")
+            debug.log(f"[TIXCRAFT GLOBAL ALERT] Alert on checkout page, NOT auto-dismissing: '{event.message}'")
             return
 
-        debug.log(f"[GLOBAL ALERT] Alert detected: '{event.message}'")
+        debug.log(f"[TIXCRAFT GLOBAL ALERT] Alert detected: '{event.message}'")
 
         # Track captcha error alerts for retry logic
         is_captcha_error = False
@@ -3372,7 +3372,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             _state["captcha_alert_detected"] = True
             # Wrong answer submitted: clear the submit guard so retry is immediate.
             _state["captcha_submit_until"] = 0
-            debug.log("[GLOBAL ALERT] Captcha error detected, flagging for retry")
+            debug.log("[TIXCRAFT GLOBAL ALERT] Captcha error detected, flagging for retry")
 
         # Issue #188: Detect sold out alerts to add cooldown delay
         sold_out_keywords = ['售完', '已售完', '選購一空', 'sold out', 'no tickets']
@@ -3384,19 +3384,19 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             try:
                 await tab.send(cdp.page.handle_java_script_dialog(accept=True))
                 dismiss_success = True
-                debug.log(f"[GLOBAL ALERT] Alert dismissed (attempt {attempt + 1})")
+                debug.log(f"[TIXCRAFT GLOBAL ALERT] Alert dismissed (attempt {attempt + 1})")
                 break
             except Exception as dismiss_exc:
                 error_msg = str(dismiss_exc)
                 # CDP -32602 means no dialog is showing (already dismissed by another handler or user)
                 if "No dialog is showing" in error_msg or "-32602" in error_msg:
                     dismiss_success = True  # Consider it handled
-                    debug.log("[GLOBAL ALERT] Dialog already dismissed")
+                    debug.log("[TIXCRAFT GLOBAL ALERT] Dialog already dismissed")
                     break  # No need to retry
                 if attempt < 2:
                     await asyncio.sleep(0.1)  # Small delay before retry
                 else:
-                    debug.log(f"[GLOBAL ALERT] Failed to dismiss alert: {dismiss_exc}")
+                    debug.log(f"[TIXCRAFT GLOBAL ALERT] Failed to dismiss alert: {dismiss_exc}")
 
         # Issue #188: Set cooldown timestamp instead of async sleep (event handler doesn't block main loop)
         if is_sold_out_alert and dismiss_success:
@@ -3404,7 +3404,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             if interval > 0:
                 cooldown_until = time.time() + interval
                 _state["sold_out_cooldown_until"] = cooldown_until
-                debug.log(f"[GLOBAL ALERT] Sold out detected, setting cooldown for {interval}s")
+                debug.log(f"[TIXCRAFT GLOBAL ALERT] Sold out detected, setting cooldown for {interval}s")
 
     if not _state:
         _state.update({
@@ -3436,9 +3436,9 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
         try:
             tab.add_handler(cdp.page.JavascriptDialogOpening, handle_global_alert)
             _state["alert_handler_registered"] = True
-            debug.log("[GLOBAL ALERT] Global alert handler registered")
+            debug.log("[TIXCRAFT GLOBAL ALERT] Global alert handler registered")
         except Exception:
-            debug.exception("[GLOBAL ALERT] Failed to register alert handler:")
+            debug.exception("[TIXCRAFT GLOBAL ALERT] Failed to register alert handler:")
 
     # Queue-it virtual waiting room detection (TixCraft + Ticketmaster SG)
     # Pattern: ported from platforms/ibon.py — URL-based, customerId-agnostic.

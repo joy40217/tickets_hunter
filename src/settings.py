@@ -42,7 +42,7 @@ try:
     import ddddocr
 except Exception as exc:
     util.create_debug_logger().warn(
-        f"ddddocr module not available ({util.describe_exception(exc)}); "
+        f"[OCR] ddddocr module not available ({util.describe_exception(exc)}); "
         "OCR captcha auto-solve will be disabled.")
 
 # Get script directory for resource paths
@@ -289,7 +289,7 @@ def read_last_url_from_file(profile_name=""):
             with open(last_url_filepath, "r", encoding="utf-8") as text_file:
                 text = text_file.readline().strip()
         except Exception as e:
-            util.create_debug_logger().error(f"Failed to read last_url from {last_url_filepath}: {util.describe_exception(e)}")
+            util.create_debug_logger().error(f"[SERVER] Failed to read last_url from {last_url_filepath}: {util.describe_exception(e)}")
     return text
 
 def list_instance_ids():
@@ -386,7 +386,7 @@ def load_json(profile_name=""):
                 config_dict = json.load(json_data)
         except Exception as e:
             util.create_debug_logger().error(
-                f"Failed to load {config_filepath}: {util.describe_exception(e)}. "
+                f"[SETTINGS] Failed to load {config_filepath}: {util.describe_exception(e)}. "
                 "Settings file may be corrupted. Using default settings.")
             config_dict = get_default_config()
     else:
@@ -417,7 +417,7 @@ def maxbot_idle(profile_name=""):
         with open(idle_filepath, "w") as text_file:
             text_file.write("")
     except Exception as e:
-        util.create_debug_logger().error(f"Failed to create idle file: {util.describe_exception(e)}")
+        util.create_debug_logger().error(f"[CONTROL] Failed to create idle file: {util.describe_exception(e)}")
 
 def maxbot_resume(profile_name=""):
     idle_filepath = get_instance_state_filepath(profile_name, CONST_MAXBOT_INT28_FILE)
@@ -433,7 +433,7 @@ def maxbot_stop(profile_name=""):
         with open(stop_filepath, "w") as text_file:
             text_file.write("")
     except Exception as e:
-        util.create_debug_logger().error(f"Failed to create stop file: {util.describe_exception(e)}")
+        util.create_debug_logger().error(f"[CONTROL] Failed to create stop file: {util.describe_exception(e)}")
 
 def launch_maxbot(profile_name="", instance_override=""):
     global launch_counter
@@ -527,7 +527,7 @@ def clean_tmp_file():
             try:
                 os.remove(os.path.join(Root_Dir, item))
             except Exception as e:
-                util.create_debug_logger().warn(f"Failed to remove {item}: {util.describe_exception(e)}")
+                util.create_debug_logger().warn(f"[CLEANUP] Failed to remove {item}: {util.describe_exception(e)}")
 
     # Remove orphan instance state dirs whose profile json no longer exists.
     # Note: instances launched with a custom --instance name (no matching
@@ -543,7 +543,7 @@ def clean_tmp_file():
                     shutil.rmtree(item_path)
                     print(f"[CLEANUP] Removed orphan instance dir: {item}")
                 except Exception as e:
-                    util.create_debug_logger().warn(f"Failed to remove orphan instance dir {item}: {util.describe_exception(e)}")
+                    util.create_debug_logger().warn(f"[CLEANUP] Failed to remove orphan instance dir {item}: {util.describe_exception(e)}")
 
 class NoCacheStaticFileHandler(StaticFileHandler):
     """Custom StaticFileHandler that prevents stale settings UI assets."""
@@ -932,13 +932,13 @@ class TestDiscordWebhookHandler(LocalOnlyHandler):
         try:
             response = requests.post(webhook_url, json=payload, timeout=5.0)
             if response.status_code in (200, 204):
-                debug.log("[Discord Webhook] Test OK")
+                debug.log("[DISCORD WEBHOOK] Test OK")
                 self.write({"success": True, "message": "ok"})
             else:
-                debug.log("[Discord Webhook] Test failed: HTTP %d" % response.status_code)
+                debug.log("[DISCORD WEBHOOK] Test failed: HTTP %d" % response.status_code)
                 self.write({"success": False, "message": "HTTP %d" % response.status_code})
         except Exception as exc:
-            debug.log("[Discord Webhook] Test failed: %s" % str(exc))
+            debug.log("[DISCORD WEBHOOK] Test failed: %s" % str(exc))
             self.write({"success": False, "message": str(exc)})
 
 class TestTelegramHandler(LocalOnlyHandler):
@@ -998,14 +998,14 @@ class TestTelegramHandler(LocalOnlyHandler):
                 errors.append(f"{cid}: {safe_msg}")
 
         if ok_count == len(chat_ids):
-            debug.log("[Telegram] Test OK (%d chat(s))" % ok_count)
+            debug.log("[TELEGRAM] Test OK (%d chat(s))" % ok_count)
             self.write({"success": True, "message": "ok"})
         elif ok_count > 0:
-            debug.log("[Telegram] Test partial: %d/%d OK" % (ok_count, len(chat_ids)))
+            debug.log("[TELEGRAM] Test partial: %d/%d OK" % (ok_count, len(chat_ids)))
             self.write({"success": True, "message": "%d/%d OK, errors: %s" % (ok_count, len(chat_ids), "; ".join(errors))})
         else:
             msg = "; ".join(errors)
-            debug.log("[Telegram] Test failed: %s" % msg)
+            debug.log("[TELEGRAM] Test failed: %s" % msg)
             self.write({"success": False, "message": msg})
 
 class OcrHandler(LocalOnlyHandler):
@@ -1125,7 +1125,7 @@ async def main_server():
 
     # Validate port range
     if not isinstance(server_port, int) or server_port < 1024 or server_port > 65535:
-        util.create_debug_logger().warn(f"Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
+        util.create_debug_logger().warn(f"[SERVER] Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
         server_port = CONST_SERVER_PORT
 
     # Loopback only: /load returns the whole settings.json, credentials included.

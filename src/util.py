@@ -607,17 +607,17 @@ def guess_answer_list_from_multi_options(tmp_text, config_dict=None):
 
                     matched_pattern = pattern
 
-    debug.log("matched pattern:", matched_pattern)
+    debug.log("[ANSWER] matched pattern:", matched_pattern)
 
     # default remove quota
     is_trim_quota = not check_answer_keep_symbol(tmp_text)
-    debug.log("is_trim_quota:", is_trim_quota)
+    debug.log("[ANSWER] is_trim_quota:", is_trim_quota)
 
     return_list = []
     if len(options_list) > 0:
         options_list_length = len(options_list)
-        debug.log("options_list_length:", options_list_length)
-        debug.log("options_list:", options_list)
+        debug.log("[ANSWER] options_list_length:", options_list_length)
+        debug.log("[ANSWER] options_list:", options_list)
         if options_list_length > 2:
             is_all_options_same_length = True
             options_length_count = {}
@@ -631,7 +631,7 @@ def guess_answer_list_from_multi_options(tmp_text, config_dict=None):
                 else:
                     options_length_count[current_option_length] = 1
 
-            debug.log("is_all_options_same_length:", is_all_options_same_length)
+            debug.log("[ANSWER] is_all_options_same_length:", is_all_options_same_length)
 
             if is_all_options_same_length:
                 return_list = []
@@ -723,7 +723,7 @@ def get_offical_hint_string_from_symbol(symbol, tmp_text, config_dict=None):
             if '【' in tmp_text and '】' in tmp_text:
                 hint_list = re.findall('【.*?】', tmp_text)
                 if not hint_list is None:
-                    debug.log("hint_list:", hint_list)
+                    debug.log("[ANSWER] hint_list:", hint_list)
                     for hint in hint_list:
                         if symbol in hint:
                             offical_hint_string = hint[1:-1]
@@ -732,7 +732,7 @@ def get_offical_hint_string_from_symbol(symbol, tmp_text, config_dict=None):
             if '(' in tmp_text and ')' in tmp_text:
                 hint_list = re.findall(r'\(.*?\)', tmp_text)
                 if not hint_list is None:
-                    debug.log(r"\(.*?\)hint_list:", hint_list)
+                    debug.log(r"[ANSWER] \(.*?\)hint_list:", hint_list)
                     for hint in hint_list:
                         if symbol in hint:
                             offical_hint_string = hint[1:-1]
@@ -741,7 +741,7 @@ def get_offical_hint_string_from_symbol(symbol, tmp_text, config_dict=None):
             if '[' in tmp_text and ']' in tmp_text:
                 hint_list = re.findall('[.*?]', tmp_text)
                 if not hint_list is None:
-                    debug.log("[.*?]hint_list:", hint_list)
+                    debug.log("[ANSWER] [.*?]hint_list:", hint_list)
                     for hint in hint_list:
                         if symbol in hint:
                             offical_hint_string = hint[1:-1]
@@ -811,7 +811,7 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
     if len(offical_hint_string_anwser) > 0:
         offical_hint_string = offical_hint_string.split(offical_hint_string_anwser)[0]
 
-    debug.log("offical_hint_string:", offical_hint_string)
+    debug.log("[ANSWER] offical_hint_string:", offical_hint_string)
 
     # try rule4:
     # get hint from rule 3: without '(' & '), but use "*"
@@ -921,7 +921,7 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
             offical_hint_string = tmp_text[star_index: space_index]
 
     if len(offical_hint_string) > 0:
-        debug.log("offical_hint_string_anwser:", offical_hint_string_anwser)
+        debug.log("[ANSWER] offical_hint_string_anwser:", offical_hint_string_anwser)
         my_anwser_formated = convert_string_to_pattern(offical_hint_string_anwser)
 
     my_options = tmp_text
@@ -940,8 +940,8 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                 star_index = tmp_text_org.find(target_symbol)
                 my_options = tmp_text_org[star_index-1:]
 
-    debug.log("tmp_text:", tmp_text)
-    debug.log("my_options:", my_options)
+    debug.log("[ANSWER] tmp_text:", tmp_text)
+    debug.log("[ANSWER] my_options:", my_options)
 
     if len(my_anwser_formated) > 0:
         allow_delimitor_symbols = ")].: }"
@@ -955,11 +955,11 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
             if maybe_delimitor in allow_delimitor_symbols:
                 my_answer_delimitor = maybe_delimitor
 
-    debug.log("my_answer_delimitor:", my_answer_delimitor)
+    debug.log("[ANSWER] my_answer_delimitor:", my_answer_delimitor)
 
     # default remove quota
     is_trim_quota = not check_answer_keep_symbol(tmp_text)
-    debug.log("is_trim_quota:", is_trim_quota)
+    debug.log("[ANSWER] is_trim_quota:", is_trim_quota)
 
     return_list = []
     if len(my_anwser_formated) > 0:
@@ -968,9 +968,9 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
             new_pattern = my_anwser_formated + '\\' + my_answer_delimitor
 
         return_list = re.findall(new_pattern, my_options)
-        debug.log("my_anwser_formated:", my_anwser_formated)
-        debug.log("new_pattern:", new_pattern)
-        debug.log("return_list:" , return_list)
+        debug.log("[ANSWER] my_anwser_formated:", my_anwser_formated)
+        debug.log("[ANSWER] new_pattern:", new_pattern)
+        debug.log("[ANSWER] return_list:" , return_list)
 
         if not return_list is None:
             if len(return_list) == 1:
@@ -989,7 +989,7 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                     if len(my_answer_delimitor) > 0:
                         for idx in range(return_list_length):
                             return_list[idx]=return_list[idx].replace(my_answer_delimitor,'')
-                debug.log("cleaned return_list:" , return_list)
+                debug.log("[ANSWER] cleaned return_list:" , return_list)
 
         if return_list is None:
             return_list = []
@@ -1078,9 +1078,9 @@ def get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
     # guess answer list from multi-options: 【】() []
     if len(return_list)==0:
         return_list = guess_answer_list_from_multi_options(tmp_text, config_dict)
-    debug.log("captcha_text_div_text:", captcha_text_div_text)
+    debug.log("[ANSWER] captcha_text_div_text:", captcha_text_div_text)
     if len(return_list) > 0:
-        debug.log("found, guess_answer_list_from_multi_options:", return_list)
+        debug.log("[ANSWER] found, guess_answer_list_from_multi_options:", return_list)
 
     offical_hint_string_anwser = ""
     if len(return_list)==0:
@@ -1097,8 +1097,8 @@ def get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                     if mutiple >=3 :
                         is_match_factorial = True
 
-        debug.log("mutiple:", mutiple)
-        debug.log("is_match_factorial:", is_match_factorial)
+        debug.log("[ANSWER] mutiple:", mutiple)
+        debug.log("[ANSWER] is_match_factorial:", is_match_factorial)
         if is_match_factorial:
             is_match_factorial = False
             order_string_list = ['排列','排序','依序','順序','遞增','遞減','升冪','降冪','新到舊','舊到新','小到大','大到小','高到低','低到高']
@@ -1115,12 +1115,12 @@ def get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                 return_list.append(''.join(item_tuple))
 
         if len(return_list) > 0:
-            debug.log("found, guess_answer_list_from_hint:", return_list)
+            debug.log("[ANSWER] found, guess_answer_list_from_hint:", return_list)
 
     if len(return_list)==0:
         return_list = guess_answer_list_from_symbols(captcha_text_div_text)
         if len(return_list) > 0:
-            debug.log("found, guess_answer_list_from_symbols:", return_list)
+            debug.log("[ANSWER] found, guess_answer_list_from_symbols:", return_list)
 
     return return_list
 
@@ -1148,7 +1148,7 @@ def get_matched_blocks_by_keyword_item_set(config_dict, auto_select_mode, keywor
         if len(row_text) > 0:
             # start to compare, normalize all.
             row_text = format_keyword_string(row_text)
-            debug.log("row_text:", row_text)
+            debug.log("[KEYWORD] row_text:", row_text)
 
             is_match_all = False
             if ' ' in keyword_item_set:
@@ -1858,7 +1858,7 @@ def guess_tixcraft_question(driver, question_text, config_dict=None):
         if '【' in formated_html_text and '】' in formated_html_text:
             pass
 
-    debug.log("formated_html_text:", formated_html_text)
+    debug.log("[ANSWER] formated_html_text:", formated_html_text)
 
     # start to guess answer
     inferred_answer_string = None
@@ -2112,7 +2112,7 @@ def get_answer_list_from_question_string(registrationsNewApp_div, captcha_text_d
 
         is_match_input_quota_text = False
         if len(formated_html_text) <= 30:
-            debug.log("formated_html_text:", formated_html_text)
+            debug.log("[ANSWER] formated_html_text:", formated_html_text)
             if not '\n' in formated_html_text:
                 if '【' in formated_html_text and '】' in formated_html_text:
                     is_match_input_quota_text = True
@@ -2186,12 +2186,12 @@ def get_answer_list_from_question_string(registrationsNewApp_div, captcha_text_d
     if inferred_answer_string is None:
         if not is_combine_two_question:
             answer_list = get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captcha_text_div_text, config_dict)
-            debug.log("guess answer list:", answer_list)
+            debug.log("[ANSWER] guess answer list:", answer_list)
         else:
-            debug.log("skip to guess answer because of combine question...")
+            debug.log("[ANSWER] skip to guess answer because of combine question...")
 
     else:
-        debug.log("got an inferred_answer_string:", inferred_answer_string)
+        debug.log("[ANSWER] got an inferred_answer_string:", inferred_answer_string)
         answer_list = [inferred_answer_string]
 
     return answer_list
@@ -2467,7 +2467,7 @@ def send_discord_webhook(
         return response.status_code in (200, 204)
     except (requests.RequestException, ValueError) as exc:
         safe_msg = str(exc).replace(webhook_url, "***") if webhook_url else str(exc)
-        debug.log(f"[Discord Webhook] Send failed: {safe_msg}")
+        debug.log(f"[DISCORD WEBHOOK] Send failed: {safe_msg}")
         return False
 
 
@@ -2578,10 +2578,10 @@ def send_telegram_message(
                 any_success = True
             else:
                 desc = result.get("description", "HTTP %d" % response.status_code)
-                debug.log(f"[Telegram] Send to {cid} failed: {desc}")
+                debug.log(f"[TELEGRAM] Send to {cid} failed: {desc}")
         except (requests.RequestException, ValueError) as exc:
             safe_msg = str(exc).replace(bot_token, "***") if bot_token else str(exc)
-            debug.log(f"[Telegram] Send to {cid} failed: {safe_msg}")
+            debug.log(f"[TELEGRAM] Send to {cid} failed: {safe_msg}")
     return any_success
 
 

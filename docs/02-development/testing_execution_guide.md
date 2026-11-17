@@ -1,6 +1,6 @@
 **文件說明**：標準化的測試執行指南，涵蓋快速測試流程、測試輸出檢查、驗證重點與除錯方法。
 
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -343,17 +343,17 @@ type .temp\test_output.txt | findstr /C:"[CLOUDFLARE]"
 
 **驗證碼處理**：
 ```bash
-type .temp\test_output.txt | findstr /C:"[CAPTCHA OCR]" /C:"[IBON CAPTCHA]"
+type .temp\test_output.txt | findstr /C:"[IBON CAPTCHA OCR]" /C:"[IBON CAPTCHA]"
 ```
 
 **售罄偵測**：
 ```bash
-type .temp\test_output.txt | findstr /C:"[SOLD OUT]"
+type .temp\test_output.txt | findstr /C:"[KKTIX SOLD OUT]"
 ```
 
 **票種選擇**：
 ```bash
-type .temp\test_output.txt | findstr /C:"[TICKET]"
+type .temp\test_output.txt | findstr /C:"[IBON TICKET]" /C:"[TIXCRAFT TICKET SELECT]"
 ```
 
 ### 輔助檢查（限制：程式可能沒有寫入這些訊息）

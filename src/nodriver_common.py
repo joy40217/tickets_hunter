@@ -175,7 +175,7 @@ def get_config_dict(args):
                 config_dict = settings.migrate_config(config_dict)
         except Exception as e:
             util.create_process_debug_logger().error(
-                f"Failed to load settings: {config_filepath}: {util.describe_exception(e)}")
+                f"[SETTINGS] Failed to load settings: {config_filepath}: {util.describe_exception(e)}")
             config_dict = None
 
         if config_dict is not None:
@@ -283,7 +283,7 @@ def send_telegram_notification(config_dict, stage, platform_name):
         )
     elif bot_token or chat_id:
         debug = util.create_debug_logger(config_dict)
-        debug.log("[Telegram] partial config: bot_token or chat_id is missing")
+        debug.log("[TELEGRAM] partial config: bot_token or chat_id is missing")
 
 
 # ===== DOM Tools =====
@@ -371,7 +371,7 @@ async def nodriver_check_checkbox_enhanced(tab, select_query, config_dict=None):
     is_checkbox_checked = False
 
     try:
-        debug.log(f"Checking checkbox: {select_query}")
+        debug.log(f"[CHECKBOX] Checking checkbox: {select_query}")
 
         selector_js = json.dumps(select_query)
         result = await tab.evaluate(f'''
@@ -394,13 +394,13 @@ async def nodriver_check_checkbox_enhanced(tab, select_query, config_dict=None):
 
         if isinstance(result, dict):
             is_checkbox_checked = bool(result.get('ok'))
-            debug.log(f"Checkbox result: {is_checkbox_checked} ({result.get('reason')})")
+            debug.log(f"[CHECKBOX] Checkbox result: {is_checkbox_checked} ({result.get('reason')})")
         else:
             is_checkbox_checked = bool(result)
-            debug.log(f"Checkbox result: {is_checkbox_checked}")
+            debug.log(f"[CHECKBOX] Checkbox result: {is_checkbox_checked}")
 
     except Exception:
-        debug.exception("[nodriver_check_checkbox_enhanced] Checkbox error:")
+        debug.exception("[CHECKBOX] Checkbox error:")
 
     return is_checkbox_checked
 
@@ -681,9 +681,9 @@ async def nodriver_current_url(tab, config_dict=None):
                 # on purpose - no auto-reconnect, no forced quit - so the user
                 # decides what to do (issue #374).
                 count = get_url_error_count()
-                print(f"[URL ERROR] Browser connection lost: {count} consecutive "
+                print(f"[ERROR] [URL] Browser connection lost: {count} consecutive "
                       f"websocket failures ({str_exc[:80]}).")
-                print("[URL ERROR] The bot cannot read the page URL and will keep "
+                print("[ERROR] [URL] The bot cannot read the page URL and will keep "
                       "idling. Please close the browser and restart the bot.")
 
         url_array = []
@@ -774,7 +774,7 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
         return detected
 
     except Exception as exc:
-        debug.log(f"Cloudflare detection error: {exc}")
+        debug.log(f"[CF DETECT] Cloudflare detection error: {exc}")
         return False
 
 def _find_cf_iframe_in_dom(node, depth=0):
@@ -1254,7 +1254,7 @@ async def evaluate_with_pause_check(tab, javascript_code, config_dict=None):
         return result
     except Exception as exc:
         # Always print JS execution errors for debugging
-        print(f"[JS ERROR] JavaScript execution failed: {exc}")
+        print(f"[ERROR] [JS] JavaScript execution failed: {exc}")
         traceback.print_exc()
         return None
 
@@ -1380,7 +1380,7 @@ def get_extension_config(config_dict, args=None):
     chrome_path = chrome_downloader.ensure_chrome_available(download_dir=webdriver_dir)
     if not chrome_path:
         util.create_debug_logger(config_dict).error(
-            "Chrome not found and download failed. "
+            "[BROWSER] Chrome not found and download failed. "
             "Please install Chrome manually or check your internet connection.")
         raise FileNotFoundError("Could not find or download Chrome browser")
 
@@ -1614,7 +1614,7 @@ async def nodriver_get_captcha_image_from_dom_snapshot(tab, config_dict):
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[CAPTCHA ERROR] Exception: {exc}")
+            debug.log(f"[CAPTCHA] Exception: {exc}")
             import traceback
             traceback.print_exc()
 

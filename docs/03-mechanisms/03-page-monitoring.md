@@ -1,7 +1,7 @@
 # 機制 03：頁面監控 (Stage 3)
 
 **文件說明**：說明搶票系統的主迴圈結構、URL 路由分派與各平台頁面監控機制
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -44,7 +44,7 @@ while True:
 
 - **5 秒內沒有回應**（alert 開啟、換頁中、Cloudflare 全頁中繼頁等會讓頁面腳本暫停）：改用 CDP 快取的 `tab.target.url`，不需要執行頁面腳本。
 - **列在 `CONST_URL_EXIT_ERROR_STRINGS` 的錯誤**（瀏覽器已關閉等）：設定 `is_quit_bot = True` 終止程式。
-- **列在 `CONST_URL_SILENT_ERROR_STRINGS` 的錯誤**（websocket 中斷類）：不結束程式，連續發生達到門檻後印出 `[URL ERROR] Browser connection lost`，請使用者關閉瀏覽器並重新啟動。
+- **列在 `CONST_URL_SILENT_ERROR_STRINGS` 的錯誤**（websocket 中斷類）：不結束程式，連續發生達到門檻後印出 `[ERROR] [URL] Browser connection lost`，請使用者關閉瀏覽器並重新啟動。
 
 分類由 `classify_url_error()` 負責。取回的網址是空字串時，主迴圈跳過這一輪的所有分派，並每 2 秒輸出一次 `[URL DIAG] empty url`。
 

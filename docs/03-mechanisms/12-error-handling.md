@@ -1,7 +1,7 @@
 # 機制 12：錯誤處理 (Stage 12)
 
 **文件說明**：說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -107,7 +107,7 @@
 
 計數機制讓這個狀態可見而不吵：
 
-- 連續第 `CONST_URL_SILENT_ERROR_REPORT_THRESHOLD`（15）次時 `print()` 一次 `[URL ERROR]`
+- 連續第 `CONST_URL_SILENT_ERROR_REPORT_THRESHOLD`（15）次時 `print()` 一次 `[ERROR] [URL]`
 - 之後每 `CONST_URL_SILENT_ERROR_REPORT_INTERVAL`（50）次重報一次
 - 一旦成功取得非空 URL 即歸零，並記錄 `[URL DIAG] websocket recovered after N silent errors`
 - 主迴圈的 `[URL DIAG] empty url` 節流訊息會附上 `silent_ws_errors=N`，兩條訊息可交叉對照

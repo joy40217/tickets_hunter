@@ -128,7 +128,7 @@ async def nodriver_kham_login(tab, account, password, ocr=None, config_dict=None
     try:
         el_email = await tab.query_selector('#ACCOUNT')
     except Exception:
-        debug.exception("[nodriver_kham_login] Find #ACCOUNT fail:")
+        debug.exception("[KHAM LOGIN] Find #ACCOUNT fail:")
 
     # Input account
     is_email_sent = False
@@ -142,7 +142,7 @@ async def nodriver_kham_login(tab, account, password, ocr=None, config_dict=None
                 if inputed_text == account:
                     is_email_sent = True
         except Exception:
-            debug.exception("[nodriver_kham_login] Input account fail:")
+            debug.exception("[KHAM LOGIN] Input account fail:")
 
     # Find password input
     el_pass = None
@@ -150,7 +150,7 @@ async def nodriver_kham_login(tab, account, password, ocr=None, config_dict=None
         try:
             el_pass = await tab.query_selector('table.login > tbody > tr > td > input[type="password"]')
         except Exception:
-            debug.exception("[nodriver_kham_login] Find password input fail:")
+            debug.exception("[KHAM LOGIN] Find password input fail:")
 
     # Input password
     is_password_sent = False
@@ -163,7 +163,7 @@ async def nodriver_kham_login(tab, account, password, ocr=None, config_dict=None
                     await el_pass.send_keys(password)
                     is_password_sent = True
         except Exception:
-            debug.exception("[nodriver_kham_login] Input password fail:")
+            debug.exception("[KHAM LOGIN] Input password fail:")
 
     # Handle captcha with OCR
     is_captcha_sent = False
@@ -246,7 +246,7 @@ async def nodriver_kham_login(tab, account, password, ocr=None, config_dict=None
                 ret = True
                 debug.log("[KHAM LOGIN] Login button clicked")
         except Exception:
-            debug.exception("[nodriver_kham_login] Click login button fail:")
+            debug.exception("[KHAM LOGIN] Click login button fail:")
 
     return ret
 
@@ -322,11 +322,11 @@ async def nodriver_kham_check_realname_dialog(tab, config_dict):
         ''')
 
         if el_message_text:
-            debug.log("Dialog message:", el_message_text)
+            debug.log("[KHAM DIALOG] Dialog message:", el_message_text)
 
             # Check if it's realname notification
             if "個人實名制入場" in el_message_text or "實名制" in el_message_text:
-                debug.log("Found realname dialog, clicking OK button...")
+                debug.log("[KHAM DIALOG] Found realname dialog, clicking OK button...")
 
                 # Click OK button using JavaScript for reliable jQuery UI event triggering
                 click_result = await tab.evaluate('''
@@ -363,7 +363,7 @@ async def nodriver_kham_check_realname_dialog(tab, config_dict):
                     except:
                         debug.exception("[KHAM] checking for the real-name dialog failed:")
     except Exception:
-        debug.exception("[nodriver_kham_check_realname_dialog] Check realname dialog exception:")
+        debug.exception("[KHAM DIALOG] Check realname dialog exception:")
 
     return is_realname_dialog_found
 
@@ -378,7 +378,7 @@ async def nodriver_kham_allow_not_adjacent_seat(tab, config_dict):
     try:
         agree_checkbox = await tab.query_selector('table.eventTABLE > tbody > tr > td > input[type="checkbox"]')
     except Exception:
-        debug.exception("[nodriver_kham_allow_not_adjacent_seat] Find kham adjacent_seat checkbox exception:")
+        debug.exception("[KHAM SEAT] Find kham adjacent_seat checkbox exception:")
 
     is_finish_checkbox_click = await nodriver_force_check_checkbox(tab, agree_checkbox)
 
@@ -461,17 +461,17 @@ async def _handle_post_submit_dialog(tab, config_dict):
                     await tab.sleep(0.5)
 
                 if is_success:
-                    debug.log("[SUBMIT] Success dialog closed")
+                    debug.log("[KHAM SUBMIT] Success dialog closed")
                     return "success"
                 else:
-                    debug.log(f"[SUBMIT] Error dialog closed: {dialog_text}")
+                    debug.log(f"[KHAM SUBMIT] Error dialog closed: {dialog_text}")
                     await nodriver_kham_keyin_captcha_code(tab, "")
                     return "error"
         except Exception as e:
             if i == 9:
-                debug.log(f"[SUBMIT] Dialog detection failed: {e}")
+                debug.log(f"[KHAM SUBMIT] Dialog detection failed: {e}")
 
-    debug.log("[SUBMIT] No dialog appeared within 5 seconds")
+    debug.log("[KHAM SUBMIT] No dialog appeared within 5 seconds")
     return "none"
 
 async def nodriver_kham_check_captcha_text_error(tab, config_dict):
@@ -491,7 +491,7 @@ async def nodriver_kham_check_captcha_text_error(tab, config_dict):
         ''')
 
         if el_message_text:
-            debug.log("Dialog message:", el_message_text)
+            debug.log("[KHAM CAPTCHA] Dialog message:", el_message_text)
 
             if "驗證碼輸入錯誤" in el_message_text or "【驗證碼】輸入錯誤" in el_message_text:
                 # Click OK button to dismiss dialog
@@ -503,7 +503,7 @@ async def nodriver_kham_check_captcha_text_error(tab, config_dict):
                 # Clear captcha input and wait for re-input
                 await nodriver_kham_keyin_captcha_code(tab, "")
     except Exception as exc:
-        debug.log("Check captcha error exception:", exc)
+        debug.log("[KHAM CAPTCHA] Check captcha error exception:", exc)
 
     return is_reset_password_text
 
@@ -557,7 +557,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
     try:
         area_list = await tab.query_selector_all(selector)
     except Exception:
-        debug.exception("[nodriver_kham_date_auto_select] query_selector_all error:")
+        debug.exception("[KHAM DATE] query_selector_all error:")
 
     # Format area list with keyword filtering
     formated_area_list = []
@@ -570,7 +570,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                 row_text = util.remove_html_tags(row_html)
                 row_text = row_text.strip()
             except Exception:
-                debug.exception("[nodriver_kham_date_auto_select] get_html error:")
+                debug.exception("[KHAM DATE] get_html error:")
                 break
 
             if not row_text or util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
@@ -671,7 +671,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                         break
 
             except Exception:
-                debug.exception("[nodriver_kham_date_auto_select] keyword parsing error:")
+                debug.exception("[KHAM DATE] keyword parsing error:")
                 matched_blocks = formated_area_list
 
 
@@ -723,7 +723,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
             target_row_html = await target_row.get_html()
             if '尚未開賣' in target_row_html:
                 is_coming_soon = True
-                debug.log("[TICKET.COM] Coming soon button detected, skip clicking")
+                debug.log("[ERA TICKET] Coming soon button detected, skip clicking")
         except:
             debug.exception("[KHAM DATE] reading the selected date row failed:")
 
@@ -740,7 +740,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                     is_date_assign_by_bot = True
                     debug.log("[KHAM DATE SELECT] Clicked the buy button")
             except Exception:
-                debug.exception("[nodriver_kham_date_auto_select] Click button error:")
+                debug.exception("[KHAM DATE] Click button error:")
 
     # Auto reload if: no target found OR target is coming soon button
     if not is_date_assign_by_bot and auto_reload_coming_soon_page_enable:
@@ -758,7 +758,7 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
                 await tab.reload()
                 await tab.sleep(0.5)  # Wait for page to start loading
             except Exception:
-                debug.exception("[nodriver_kham_date_auto_select] Auto reload exception:")
+                debug.exception("[KHAM DATE] Auto reload exception:")
 
     return is_date_assign_by_bot
 
@@ -842,16 +842,16 @@ async def nodriver_kham_keyin_captcha_code(tab, answer="", auto_submit=False):
         try:
             # Find and click submit button using NoDriver CDP
             # Year Ticket (ticket.com.tw): AddShopingCart button
-            print("[AUTO SUBMIT] Searching for submit button...")
+            print("[KHAM AUTO SUBMIT] Searching for submit button...")
             submit_button = await tab.query_selector('input[id$="AddShopingCart"]')
 
             if submit_button:
-                print("[AUTO SUBMIT] Submit button found, checking if enabled...")
+                print("[KHAM AUTO SUBMIT] Submit button found, checking if enabled...")
                 # Check if button is enabled
                 is_enabled = await submit_button.apply('function(el) { return !el.disabled; }')
 
                 if is_enabled:
-                    print("[AUTO SUBMIT] Button enabled, scrolling into view...")
+                    print("[KHAM AUTO SUBMIT] Button enabled, scrolling into view...")
                     # Scroll button into view first (important for CDP click)
                     try:
                         await submit_button.scroll_into_view()
@@ -859,16 +859,16 @@ async def nodriver_kham_keyin_captcha_code(tab, answer="", auto_submit=False):
                     except:
                         pass
 
-                    print("[AUTO SUBMIT] Clicking submit button using CDP native click...")
+                    print("[KHAM AUTO SUBMIT] Clicking submit button using CDP native click...")
                     # Use NoDriver CDP native click
                     await submit_button.click()
-                    print("[AUTO SUBMIT] Submit button clicked successfully!")
+                    print("[KHAM AUTO SUBMIT] Submit button clicked successfully!")
                 else:
-                    print("[AUTO SUBMIT] Submit button is disabled")
+                    print("[KHAM AUTO SUBMIT] Submit button is disabled")
             else:
-                print("[AUTO SUBMIT] Submit button not found (selector: input[id$=\"AddShopingCart\"])")
+                print("[KHAM AUTO SUBMIT] Submit button not found (selector: input[id$=\"AddShopingCart\"])")
         except Exception as exc:
-            print(f"[AUTO SUBMIT] Error: {exc}")
+            print(f"[KHAM AUTO SUBMIT] Error: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -927,7 +927,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
             if selects and len(selects) > 0:
                 price_select = selects[0]
     except Exception:
-        debug.exception("[nodriver_kham_area_auto_select] Error finding PRICE select:")
+        debug.exception("[KHAM AREA] Error finding PRICE select:")
 
     # Handle dropdown mode using CDP
     if price_select:
@@ -958,7 +958,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                             'element': opt_elem
                         })
                 except Exception as exc:
-                    debug.log(f"Error processing option {i}: {exc}")
+                    debug.log(f"[KHAM AREA] Error processing option {i}: {exc}")
 
             # Feature 003: Filter by keyword with early return pattern
             matched_options = []
@@ -1065,7 +1065,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                                         click_success = True
                                         break
                             except Exception:
-                                debug.exception("[nodriver_kham_area_auto_select]   Error checking menu item:")
+                                debug.exception("[KHAM AREA]   Error checking menu item:")
 
                         if click_success:
                             is_price_assign_by_bot = True
@@ -1075,7 +1075,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
 
                     else:
                         # No Bootstrap Select button found, try direct select value setting
-                        debug.log("Bootstrap Select button not found, using direct value setting...")
+                        debug.log("[KHAM AREA] Bootstrap Select button not found, using direct value setting...")
 
                         # Use CDP to directly set select value (avoid parameter serialization)
                         select_result = False
@@ -1095,15 +1095,15 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                                 ''')
                                 select_result = True
                         except Exception:
-                            debug.exception("[nodriver_kham_area_auto_select] Direct select value setting error:")
+                            debug.exception("[KHAM AREA] Direct select value setting error:")
 
                         is_price_assign_by_bot = select_result
 
                 except Exception:
-                    debug.exception("[nodriver_kham_area_auto_select] Bootstrap Select interaction error:")
+                    debug.exception("[KHAM AREA] Bootstrap Select interaction error:")
 
         except Exception:
-            debug.exception("[nodriver_kham_area_auto_select] Dropdown processing error:")
+            debug.exception("[KHAM AREA] Dropdown processing error:")
 
     else:
         # Handle table mode - use DOM element operations (similar to date_auto_select)
@@ -1123,7 +1123,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
         try:
             area_list = await tab.query_selector_all(selector)
         except Exception:
-            debug.exception("[nodriver_kham_area_auto_select] query_selector_all error:")
+            debug.exception("[KHAM AREA] query_selector_all error:")
 
         # Format area list with filtering
         formated_area_list = []
@@ -1136,7 +1136,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                     row_text = util.remove_html_tags(row_html)
                     row_text = row_text.strip()
                 except Exception:
-                    debug.exception("[nodriver_kham_area_auto_select] get_html error:")
+                    debug.exception("[KHAM AREA] get_html error:")
                     break
 
                 if not row_text:
@@ -1236,7 +1236,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
             if target_row:
                 debug.log(f"[KHAM AREA SELECT] Chose an area row by mode='{auto_select_mode}' from {len(matched_blocks)} candidates")
             else:
-                debug.log(f"No target area row selected from {len(matched_blocks) if matched_blocks else 0} matched blocks")
+                debug.log(f"[KHAM AREA] No target area row selected from {len(matched_blocks) if matched_blocks else 0} matched blocks")
 
         if target_row:
             # Click target row directly (like Chrome version line 8891)
@@ -1246,7 +1246,7 @@ async def nodriver_kham_area_auto_select(tab, domain_name, config_dict, area_key
                 is_price_assign_by_bot = True
                 debug.log("[KHAM AREA SELECT] Clicked the area row")
             except Exception:
-                debug.exception("[nodriver_kham_area_auto_select] Click area row error:")
+                debug.exception("[KHAM AREA] Click area row error:")
         else:
             is_need_refresh = True
 
@@ -1289,9 +1289,9 @@ async def nodriver_kham_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("Starting Kham OCR processing...")
-    debug.log("away_from_keyboard_enable:", away_from_keyboard_enable)
-    debug.log("previous_answer:", previous_answer)
+    debug.log("[KHAM CAPTCHA] Starting Kham OCR processing...")
+    debug.log("[KHAM CAPTCHA] away_from_keyboard_enable:", away_from_keyboard_enable)
+    debug.log("[KHAM CAPTCHA] previous_answer:", previous_answer)
 
     is_need_redo_ocr = False
     is_form_submitted = False
@@ -1308,11 +1308,11 @@ async def nodriver_kham_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
             try:
                 ocr_answer = ocr.classification(img_base64)
             except Exception as exc:
-                debug.log("OCR classification error:", exc)
+                debug.log("[KHAM CAPTCHA] OCR classification error:", exc)
 
         ocr_done_time = time.time()
         ocr_elapsed_time = ocr_done_time - ocr_start_time
-        debug.log(f"OCR elapsed time: {ocr_elapsed_time:.3f}s")
+        debug.log(f"[KHAM CAPTCHA] OCR elapsed time: {ocr_elapsed_time:.3f}s")
     else:
         debug.log("[KHAM OCR] OCR engine is None")
 
@@ -1400,7 +1400,7 @@ async def nodriver_kham_performance(tab, config_dict, ocr, domain_name, model_na
 
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
 
-    debug.log("area_keyword:", area_keyword)
+    debug.log("[KHAM PERFORMANCE] area_keyword:", area_keyword)
 
     is_need_refresh = False
 
@@ -1465,12 +1465,12 @@ async def nodriver_kham_performance(tab, config_dict, ocr, domain_name, model_na
         )
 
     if is_need_refresh:
-        debug.log("is_need_refresh:", is_need_refresh)
+        debug.log("[KHAM PERFORMANCE] is_need_refresh:", is_need_refresh)
         # Stage 5: area sold out / keyword not matched -> reload and retry.
         try:
             await tab.reload()
         except Exception:
-            debug.exception("[nodriver_kham_performance] Area reload exception:")
+            debug.exception("[KHAM PERFORMANCE] Area reload exception:")
         # Wait AFTER the reload: a DOM read before the new document parses sees
         # zero area rows and reloads forever. The same wait throttles the refresh
         # rate (#322); the settle floor applies even when the interval is 0.
@@ -1692,11 +1692,11 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
     # KHAM UTK0205 seat selection page (graphical seat map with ticket type buttons)
     # Reference: ticket.com.tw logic (line 13561) adapted for KHAM
     if "kham.com.tw" in url and 'utk0205' in url.lower():
-        debug.log("Detected KHAM UTK0205 seat selection page")
+        debug.log("[KHAM] Detected KHAM UTK0205 seat selection page")
 
         is_seat_selection_success = await nodriver_kham_seat_main(tab, config_dict, ocr, domain_name)
 
-        debug.log(f"KHAM seat selection result: {is_seat_selection_success}")
+        debug.log(f"[KHAM] KHAM seat selection result: {is_seat_selection_success}")
 
         # Return to avoid double processing by UTK0202/UTK0205 logic below
         return tab
@@ -1720,7 +1720,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
     # Activity Group page (UTK0201_040.aspx?AGID=)
     # This is a special page format for activity groups with realname requirements
     if 'utk0201_040.aspx?agid=' in url.lower():
-        debug.log("Detected KHAM Activity Group page (UTK0201_040)")
+        debug.log("[KHAM] Detected KHAM Activity Group page (UTK0201_040)")
 
         # Check realname dialog
         await nodriver_kham_check_realname_dialog(tab, config_dict)
@@ -1739,7 +1739,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
     # Reuse date_auto_select, which filters eventTABLE rows (keyword_exclude),
     # applies the selection mode, and clicks the button inside the chosen row.
     if 'utk0201_041.aspx?agid=' in url.lower():
-        debug.log("Detected KHAM Activity Group Item page (UTK0201_041)")
+        debug.log("[KHAM] Detected KHAM Activity Group Item page (UTK0201_041)")
 
         # Check realname dialog first
         await nodriver_kham_check_realname_dialog(tab, config_dict)
@@ -1768,7 +1768,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                 # Handle captcha if enabled
                 is_captcha_sent = False
                 if config_dict["ocr_captcha"]["enable"]:
-                    debug.log("Starting captcha processing for purchase page...")
+                    debug.log("[KHAM] Starting captcha processing for purchase page...")
 
                     model_name = url.split('/')[5] if len(url.split('/')) > 5 else "UTK0201"
                     if len(model_name) > 7:
@@ -2440,25 +2440,25 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                     try:
                         if "ticket.com.tw" in url:
                             # ticket.com.tw uses <input type="submit"> with id ending in AddShopingCart
-                            debug.log("[SUBMIT] Searching for ticket.com.tw submit button...")
+                            debug.log("[KHAM SUBMIT] Searching for ticket.com.tw submit button...")
                             el_btn = await tab.query_selector('input[id$="AddShopingCart"]')
                             if not el_btn:
                                 # Fallback to <a> tag (for other possible layouts)
                                 el_btn = await tab.query_selector('a[onclick="return chkCart();"]')
                         elif "orders.ibon.com.tw" in url:
                             # ibon uses <a> tag with id containing AddShopingCart
-                            debug.log("[SUBMIT] Searching for ibon submit button...")
+                            debug.log("[KHAM SUBMIT] Searching for ibon submit button...")
                             el_btn = await tab.query_selector('a[id*="AddShopingCart"]')
                             if not el_btn:
                                 # Fallback to generic button
                                 el_btn = await tab.query_selector('a.btn.btn-primary.btn-block')
                         else:
                             # Kham
-                            debug.log("[SUBMIT] Searching for Kham submit button...")
+                            debug.log("[KHAM SUBMIT] Searching for Kham submit button...")
                             el_btn = await tab.query_selector('button[onclick="addShoppingCart();return false;"]')
 
                         if el_btn:
-                            debug.log("[SUBMIT] Submit button found, scrolling into view...")
+                            debug.log("[KHAM SUBMIT] Submit button found, scrolling into view...")
                             # Scroll button into view first (important for CDP click)
                             try:
                                 await el_btn.scroll_into_view()
@@ -2466,15 +2466,15 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                             except:
                                 pass
 
-                            debug.log("[SUBMIT] Clicking using CDP native click...")
+                            debug.log("[KHAM SUBMIT] Clicking using CDP native click...")
                             # Use NoDriver CDP native click
                             await el_btn.click()
-                            debug.log("[SUBMIT] Add shopping cart button clicked successfully!")
+                            debug.log("[KHAM SUBMIT] Add shopping cart button clicked successfully!")
 
                             dialog_result = await _handle_post_submit_dialog(tab, config_dict)
 
                             if dialog_result == "success":
-                                debug.log("[SUBMIT] Waiting for page transition after success...")
+                                debug.log("[KHAM SUBMIT] Waiting for page transition after success...")
                                 await tab.sleep(1.0)
 
                                 current_url = tab.target.url
@@ -2483,16 +2483,16 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                                     await tab.sleep(0.5)
                                     new_url = tab.target.url
                                     if new_url != current_url:
-                                        debug.log(f"[SUBMIT] Page transitioned to {new_url}")
+                                        debug.log(f"[KHAM SUBMIT] Page transitioned to {new_url}")
                                         url_changed = True
                                         break
 
                                 if not url_changed:
-                                    debug.log("[SUBMIT] CRITICAL: Success dialog but URL never changed after 30s")
+                                    debug.log("[KHAM SUBMIT] CRITICAL: Success dialog but URL never changed after 30s")
                                     await tab.sleep(5.0)
 
                             elif dialog_result == "error":
-                                debug.log("[SUBMIT] Will retry with new captcha")
+                                debug.log("[KHAM SUBMIT] Will retry with new captcha")
                                 await tab.sleep(2.0)
 
                             else:
@@ -2501,21 +2501,21 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                                     await tab.sleep(0.5)
                                     new_url = tab.target.url
                                     if new_url != current_url:
-                                        debug.log(f"[SUBMIT] Page transitioned to {new_url}")
+                                        debug.log(f"[KHAM SUBMIT] Page transitioned to {new_url}")
                                         break
                         else:
-                            debug.log("[SUBMIT] Add shopping cart button not found")
+                            debug.log("[KHAM SUBMIT] Add shopping cart button not found")
                     except Exception:
-                        debug.exception("[SUBMIT] Click chkCart/addShoppingCart button fail:")
+                        debug.exception("[KHAM SUBMIT] Click chkCart/addShoppingCart button fail:")
 
         # Ticket.com.tw UTK0205 seat selection page (graphical seat map)
         # Reference: chrome_tixcraft.py line 9884-9892
         if "ticket.com.tw" in url and 'utk0205' in url.lower():
-            debug.log("Detected ticket.com.tw UTK0205 seat selection page")
+            debug.log("[KHAM] Detected ticket.com.tw UTK0205 seat selection page")
 
             is_seat_selection_success = await nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name)
 
-            debug.log(f"Seat selection result: {is_seat_selection_success}")
+            debug.log(f"[KHAM] Seat selection result: {is_seat_selection_success}")
 
         # UTK0202 page - Activity Group voucher ticket selection (new format)
         # URL: UTK0202_.aspx?PERFORMANCE_ID=xxx&PRODUCT_ID=xxx&ACTIVITY_GROUP_ID=xxx&ACTIVITY_GROUP_ITEM_ID=xxx
@@ -2527,7 +2527,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
             if len(model_name) > 7:
                 model_name = model_name[:7]
 
-            debug.log(f"Detected UTK0202 Activity Group ticket page, model: {model_name}")
+            debug.log(f"[KHAM] Detected UTK0202 Activity Group ticket page, model: {model_name}")
 
             # Check realname dialog
             await nodriver_kham_check_realname_dialog(tab, config_dict)
@@ -2582,9 +2582,9 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                             return null;
                         }})();
                     ''')
-                    debug.log(f"Ticket number set to: {set_result}")
+                    debug.log(f"[KHAM] Ticket number set to: {set_result}")
                 except Exception:
-                    debug.exception("[nodriver_kham_main] Set ticket number error:")
+                    debug.exception("[KHAM] Set ticket number error:")
 
                 # Click add to cart
                 try:
@@ -2592,13 +2592,13 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                     el_btn = await tab.query_selector(btn_selector)
                     if el_btn:
                         await el_btn.click()
-                        debug.log("Clicked add to cart button")
+                        debug.log("[KHAM] Clicked add to cart button")
                     else:
                         # Try alternative selector
                         el_btn = await tab.query_selector('#addcart button.red')
                         if el_btn:
                             await el_btn.click()
-                            debug.log("Clicked add to cart button (alt)")
+                            debug.log("[KHAM] Clicked add to cart button (alt)")
                 except:
                     debug.exception("[KHAM] clicking add to cart failed:")
 
@@ -2610,7 +2610,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
             if len(model_name) > 7:
                 model_name = model_name[:7]
 
-            debug.log(f"Detected UTK0202/UTK0205 ticket number selection page, model: {model_name}")
+            debug.log(f"[KHAM] Detected UTK0202/UTK0205 ticket number selection page, model: {model_name}")
 
             is_captcha_sent = False
 
@@ -2636,7 +2636,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                     ''')
                     if captcha_value and len(captcha_value) == 4 and captcha_value != "驗證碼":
                         is_captcha_sent = True
-                        debug.log(f"[CAPTCHA] Already filled: {captcha_value}")
+                        debug.log(f"[KHAM CAPTCHA] Already filled: {captcha_value}")
                 except:
                     pass
 
@@ -2677,9 +2677,9 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                             }}
                         }})();
                     ''')
-                    debug.log(f"Ticket number set to: {config_dict['ticket_number']}")
+                    debug.log(f"[KHAM] Ticket number set to: {config_dict['ticket_number']}")
                 except Exception:
-                    debug.exception("[nodriver_kham_main] Set ticket number error:")
+                    debug.exception("[KHAM] Set ticket number error:")
             elif "orders.ibon.com.tw" in url:
                 # ibon - uses SELECT dropdown for ticket number
                 select_query = 'select[id*="AMOUNT_DDL"]'
@@ -2705,9 +2705,9 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                             return false;
                         }})();
                     ''')
-                    debug.log(f"[IBON TICKET] Ticket number set to: {config_dict['ticket_number']}")
+                    debug.log(f"[KHAM TICKET] Ticket number set to: {config_dict['ticket_number']}")
                 except Exception:
-                    debug.exception("[IBON TICKET] Set ticket number error:")
+                    debug.exception("[KHAM TICKET] Set ticket number error:")
             else:
                 # Kham - find the correct ticket type input using pure JavaScript
                 try:
@@ -2806,10 +2806,10 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
 
                     if debug.enabled:
                         # NoDriver returns a complex format, just confirm execution
-                        debug.log("[TICKET] Ticket selection JavaScript executed")
+                        debug.log("[KHAM TICKET] Ticket selection JavaScript executed")
 
                 except Exception:
-                    debug.exception("[nodriver_kham_main] Set ticket number error:")
+                    debug.exception("[KHAM] Set ticket number error:")
 
             # Submit if captcha sent and ticket number assigned
             if is_captcha_sent:
@@ -2837,39 +2837,39 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
 
                                 if is_visible:
                                     need_login = True
-                                    debug.log("[LOGIN REQUIRED] Login fields detected - triggering idle mechanism")
+                                    debug.log("[KHAM LOGIN REQUIRED] Login fields detected - triggering idle mechanism")
                     except Exception:
-                        debug.exception("[nodriver_kham_main] Login detection error:")
+                        debug.exception("[KHAM] Login detection error:")
 
                 # If login required, skip submit and let the next loop retry.
                 # Idle triggering belongs to the settings/Web UI layer; with
                 # auto-login configured, nodriver_kham_login handles this case.
                 if need_login:
-                    debug.log("[LOGIN REQUIRED] Skip submit - waiting for login (auto-login or manual)")
+                    debug.log("[KHAM LOGIN REQUIRED] Skip submit - waiting for login (auto-login or manual)")
                 else:
                     # Normal submit flow
                     try:
                         if "ticket.com.tw" in url:
                             # ticket.com.tw uses <input type="submit"> with id ending in AddShopingCart
-                            debug.log("[SUBMIT] Searching for ticket.com.tw submit button...")
+                            debug.log("[KHAM SUBMIT] Searching for ticket.com.tw submit button...")
                             el_btn = await tab.query_selector('input[id$="AddShopingCart"]')
                             if not el_btn:
                                 # Fallback to <a> tag
                                 el_btn = await tab.query_selector('a[onclick="return chkCart();"]')
                         elif "orders.ibon.com.tw" in url:
                             # ibon uses <a> tag with id containing AddShopingCart
-                            debug.log("[SUBMIT] Searching for ibon submit button...")
+                            debug.log("[KHAM SUBMIT] Searching for ibon submit button...")
                             el_btn = await tab.query_selector('a[id*="AddShopingCart"]')
                             if not el_btn:
                                 # Fallback to generic button
                                 el_btn = await tab.query_selector('a.btn.btn-primary.btn-block')
                         else:
                             # Kham
-                            debug.log("[SUBMIT] Searching for Kham submit button...")
+                            debug.log("[KHAM SUBMIT] Searching for Kham submit button...")
                             el_btn = await tab.query_selector('button[onclick="addShoppingCart();return false;"]')
 
                         if el_btn:
-                            debug.log("[SUBMIT] Submit button found, scrolling into view...")
+                            debug.log("[KHAM SUBMIT] Submit button found, scrolling into view...")
                             # Scroll button into view first (important for CDP click)
                             try:
                                 await el_btn.scroll_into_view()
@@ -2877,15 +2877,15 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                             except:
                                 pass
 
-                            debug.log("[SUBMIT] Clicking using CDP native click...")
+                            debug.log("[KHAM SUBMIT] Clicking using CDP native click...")
                             # Use NoDriver CDP native click
                             await el_btn.click()
-                            debug.log("[SUBMIT] Add shopping cart button clicked successfully!")
+                            debug.log("[KHAM SUBMIT] Add shopping cart button clicked successfully!")
 
                             dialog_result = await _handle_post_submit_dialog(tab, config_dict)
 
                             if dialog_result == "success":
-                                debug.log("[SUBMIT] Waiting for page transition after success...")
+                                debug.log("[KHAM SUBMIT] Waiting for page transition after success...")
                                 await tab.sleep(1.0)
 
                                 current_url = tab.target.url
@@ -2894,16 +2894,16 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                                     await tab.sleep(0.5)
                                     new_url = tab.target.url
                                     if new_url != current_url:
-                                        debug.log(f"[SUBMIT] Page transitioned to {new_url}")
+                                        debug.log(f"[KHAM SUBMIT] Page transitioned to {new_url}")
                                         url_changed = True
                                         break
 
                                 if not url_changed:
-                                    debug.log("[SUBMIT] CRITICAL: Success dialog but URL never changed after 30s")
+                                    debug.log("[KHAM SUBMIT] CRITICAL: Success dialog but URL never changed after 30s")
                                     await tab.sleep(5.0)
 
                             elif dialog_result == "error":
-                                debug.log("[SUBMIT] Will retry with new captcha")
+                                debug.log("[KHAM SUBMIT] Will retry with new captcha")
                                 await tab.sleep(2.0)
 
                             else:
@@ -2912,13 +2912,13 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                                     await tab.sleep(0.5)
                                     new_url = tab.target.url
                                     if new_url != current_url:
-                                        debug.log(f"[SUBMIT] Page transitioned to {new_url}")
+                                        debug.log(f"[KHAM SUBMIT] Page transitioned to {new_url}")
                                         break
                         else:
-                            debug.log("[SUBMIT] Add shopping cart button not found")
+                            debug.log("[KHAM SUBMIT] Add shopping cart button not found")
                     except Exception as exc:
                         if debug.enabled:
-                            debug.log(f"[SUBMIT] Click chkCart/addShoppingCart button fail: {exc}")
+                            debug.log(f"[KHAM SUBMIT] Click chkCart/addShoppingCart button fail: {exc}")
                             import traceback
                             traceback.print_exc()
 
@@ -3017,7 +3017,7 @@ async def nodriver_ticket_login(tab, account, password, config_dict):
     try:
         el_email = await tab.query_selector('#ctl00_ContentPlaceHolder1_M_ACCOUNT')
     except Exception:
-        debug.exception("[nodriver_ticket_login] Find account input fail:")
+        debug.exception("[ERA TICKET LOGIN] Find account input fail:")
 
     # Input account
     is_email_sent = False
@@ -3031,7 +3031,7 @@ async def nodriver_ticket_login(tab, account, password, config_dict):
                 if inputed_text == account:
                     is_email_sent = True
         except Exception:
-            debug.exception("[nodriver_ticket_login] Input account fail:")
+            debug.exception("[ERA TICKET LOGIN] Input account fail:")
 
     # Find password input - Use ID selector
     el_pass = None
@@ -3039,7 +3039,7 @@ async def nodriver_ticket_login(tab, account, password, config_dict):
         try:
             el_pass = await tab.query_selector('#ctl00_ContentPlaceHolder1_M_PASSWORD')
         except Exception:
-            debug.exception("[nodriver_ticket_login] Find password input fail:")
+            debug.exception("[ERA TICKET LOGIN] Find password input fail:")
 
     # Input password
     is_password_sent = False
@@ -3053,7 +3053,7 @@ async def nodriver_ticket_login(tab, account, password, config_dict):
                     is_password_sent = True
                 await tab.sleep(0.1)
         except Exception:
-            debug.exception("[nodriver_ticket_login] Input password fail:")
+            debug.exception("[ERA TICKET LOGIN] Input password fail:")
 
     # Click login button - Use ID selector
     if is_password_sent:
@@ -3062,9 +3062,9 @@ async def nodriver_ticket_login(tab, account, password, config_dict):
             if el_btn:
                 await el_btn.click()
                 ret = True
-                debug.log("[TICKET LOGIN] Login button clicked")
+                debug.log("[ERA TICKET LOGIN] Login button clicked")
         except Exception:
-            debug.exception("[nodriver_ticket_login] Click login button fail:")
+            debug.exception("[ERA TICKET LOGIN] Click login button fail:")
 
     return ret
 
@@ -3398,7 +3398,7 @@ async def nodriver_kham_seat_type_auto_select(tab, config_dict, area_keyword_ite
                 debug.exception("[KHAM SEAT TYPE] CDP click exception:")
 
     except Exception:
-        debug.exception("[ERROR] KHAM seat type selection error:")
+        debug.exception("[ERROR] [KHAM SEAT TYPE] KHAM seat type selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -3789,7 +3789,7 @@ async def nodriver_kham_seat_auto_select(tab, config_dict):
                     debug.log(f"[SUCCESS] Selected seat: {title}")
 
     except Exception:
-        debug.exception("[ERROR] KHAM seat selection error:")
+        debug.exception("[ERROR] [KHAM SEAT] KHAM seat selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -4006,7 +4006,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                 )
                 debug.log(f"[KHAM SEAT] is_captcha_sent: {is_captcha_sent}")
         except Exception:
-            debug.exception("[ERROR] KHAM captcha processing error:")
+            debug.exception("[ERROR] [KHAM SEAT] KHAM captcha processing error:")
 
     # Step 4: Submit order with improved dialog handling and URL tracking
     is_submit_success = False
@@ -4095,7 +4095,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                         play_sound_while_ordering(config_dict)
 
         except Exception:
-            debug.exception("[ERROR] KHAM submit exception:")
+            debug.exception("[ERROR] [KHAM SEAT] KHAM submit exception:")
             # Fallback: use JavaScript to force submit
             try:
                 await tab.evaluate('addShoppingCart();')
@@ -4104,7 +4104,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                     play_sound_while_ordering(config_dict)
                 debug.log("[KHAM SUBMIT] Submitted via fallback method")
             except Exception:
-                debug.exception("[ERROR] KHAM fallback submit error:")
+                debug.exception("[ERROR] [KHAM SEAT] KHAM fallback submit error:")
 
     debug.log(f"[KHAM SEAT MAIN] Type:{is_seat_type_assigned} "
           f"Seat:{is_seat_assigned} Submit:{is_submit_success}")
@@ -4230,7 +4230,7 @@ async def nodriver_udn_seat_auto_select(tab, config_dict):
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[ERROR] UDN seat selection error: {exc}")
+            debug.log(f"[ERROR] [UDN SEAT] UDN seat selection error: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -4370,7 +4370,7 @@ async def nodriver_udn_seat_select_ticket_type(tab, config_dict):
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[ERROR] UDN ticket type selection error: {exc}")
+            debug.log(f"[ERROR] [UDN SEAT] UDN ticket type selection error: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -4475,13 +4475,13 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             # Use the cleaned keyword directly (no comma split to avoid incorrect AND logic)
             area_keyword_item = area_keyword_clean
         except Exception:
-            debug.exception("[TICKET SEAT TYPE] Keyword parse error:")
+            debug.exception("[ERA TICKET SEAT TYPE] Keyword parse error:")
 
     try:
         from zendriver import cdp
 
         # Step 1: Capture DOM snapshot
-        debug.log("[TICKET SEAT TYPE] Capturing DOM snapshot...")
+        debug.log("[ERA TICKET SEAT TYPE] Capturing DOM snapshot...")
 
         documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
             computed_styles=[],
@@ -4501,7 +4501,7 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             attributes_list = nodes.attributes
             backend_node_ids = list(nodes.backend_node_id)
 
-            debug.log(f"[TICKET SEAT TYPE] Total nodes in snapshot: {len(node_names)}")
+            debug.log(f"[ERA TICKET SEAT TYPE] Total nodes in snapshot: {len(node_names)}")
 
             # Step 3: Search for buttons with setType onclick
             for i, node_name in enumerate(node_names):
@@ -4530,7 +4530,7 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                                 text_content = node_values[j].strip()
                                 if text_content and len(text_content) > 0:
                                     button_text = text_content
-                                    debug.log(f"[TICKET SEAT TYPE] Extracted text from node {j}: '{button_text}'")
+                                    debug.log(f"[ERA TICKET SEAT TYPE] Extracted text from node {j}: '{button_text}'")
                                     break
                             # Stop when encountering another element (DIV, BUTTON, etc.)
                             elif node_names[j] in ['DIV', 'BUTTON', 'INPUT', 'SPAN', 'A']:
@@ -4542,7 +4542,7 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                             match = re.search(r"setType\('[^']*','([^']*)'\)", onclick)
                             if match:
                                 button_text = match.group(1)
-                                debug.log(f"[TICKET SEAT TYPE] Extracted text from onclick: '{button_text}'")
+                                debug.log(f"[ERA TICKET SEAT TYPE] Extracted text from onclick: '{button_text}'")
 
                         ticket_buttons.append({
                             'backend_node_id': backend_node_ids[i],
@@ -4553,12 +4553,12 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                             'index': i
                         })
 
-                        debug.log(f"[TICKET SEAT TYPE] Found button #{len(ticket_buttons)}: text='{button_text}', disabled={button_disabled}")
+                        debug.log(f"[ERA TICKET SEAT TYPE] Found button #{len(ticket_buttons)}: text='{button_text}', disabled={button_disabled}")
 
-        debug.log(f"[TICKET SEAT TYPE] Found {len(ticket_buttons)} ticket type button(s)")
+        debug.log(f"[ERA TICKET SEAT TYPE] Found {len(ticket_buttons)} ticket type button(s)")
 
         if len(ticket_buttons) == 0:
-            debug.log("[TICKET SEAT TYPE] No ticket type buttons found")
+            debug.log("[ERA TICKET SEAT TYPE] No ticket type buttons found")
             return False
 
         # Step 4: Filter disabled buttons, then apply keyword_exclude here so that
@@ -4574,14 +4574,14 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                 continue
             button_text = btn['text']
             if button_text and util.reset_row_text_if_match_keyword_exclude(config_dict, button_text):
-                debug.log(f"[TICKET SEAT TYPE] Excluded by keyword_exclude: {button_text}")
+                debug.log(f"[ERA TICKET SEAT TYPE] Excluded by keyword_exclude: {button_text}")
                 continue
             enabled_buttons.append(btn)
 
-        debug.log(f"[TICKET SEAT TYPE] Found {len(enabled_buttons)} enabled button(s)")
+        debug.log(f"[ERA TICKET SEAT TYPE] Found {len(enabled_buttons)} enabled button(s)")
 
         if len(enabled_buttons) == 0:
-            debug.log("[TICKET SEAT TYPE] All buttons are disabled or excluded")
+            debug.log("[ERA TICKET SEAT TYPE] All buttons are disabled or excluded")
             return False
 
         # Step 5: Match button using keyword logic
@@ -4605,13 +4605,13 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
 
             if is_match:
                 matched_button = button
-                debug.log(f"[TICKET SEAT TYPE] Matched: {button_text}")
+                debug.log(f"[ERA TICKET SEAT TYPE] Matched: {button_text}")
                 break
 
         # If no keyword match, select first enabled button as fallback
         if matched_button is None:
             matched_button = enabled_buttons[0]
-            debug.log(f"[TICKET SEAT TYPE] No keyword match, using first button: {matched_button['text']}")
+            debug.log(f"[ERA TICKET SEAT TYPE] No keyword match, using first button: {matched_button['text']}")
 
         # Step 6: Click button using CDP
         try:
@@ -4622,7 +4622,7 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             result = await tab.send(cdp.dom.push_nodes_by_backend_ids_to_frontend([matched_button['backend_node_id']]))
             node_id = result[0]
 
-            debug.log(f"[TICKET SEAT TYPE] Button node_id: {node_id}")
+            debug.log(f"[ERA TICKET SEAT TYPE] Button node_id: {node_id}")
 
             # Scroll element into view
             await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
@@ -4640,10 +4640,10 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             elif hasattr(resolved, 'object_id'):
                 remote_object_id = resolved.object_id
             else:
-                debug.log("[TICKET SEAT TYPE] Error: Could not find object_id in resolved node")
+                debug.log("[ERA TICKET SEAT TYPE] Error: Could not find object_id in resolved node")
                 return False
 
-            debug.log(f"[TICKET SEAT TYPE] Resolved button object_id: {remote_object_id}")
+            debug.log(f"[ERA TICKET SEAT TYPE] Resolved button object_id: {remote_object_id}")
 
             # Call click() on the remote object
             click_result = await tab.send(runtime.call_function_on(
@@ -4652,11 +4652,11 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                 return_by_value=True
             ))
 
-            debug.log(f"[TICKET SEAT TYPE] Button clicked, result: {click_result}")
+            debug.log(f"[ERA TICKET SEAT TYPE] Button clicked, result: {click_result}")
 
             if click_result:
                 is_seat_type_assigned = True
-                debug.log(f"[TICKET SEAT TYPE] Successfully clicked: {matched_button['text']}")
+                debug.log(f"[ERA TICKET SEAT TYPE] Successfully clicked: {matched_button['text']}")
 
                 # Wait for seat table to load (initial wait for AJAX to start)
                 await tab.sleep(1.5)
@@ -4689,36 +4689,36 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                         # Success condition: table exists AND at least 1 seat found
                         if table_found and seat_count > 0:
                             seats_loaded = True
-                            debug.log(f"[TICKET SEAT TYPE] Seats loaded: table found, {seat_count} available seats")
+                            debug.log(f"[ERA TICKET SEAT TYPE] Seats loaded: table found, {seat_count} available seats")
                             break
                         elif i == 19:
                             # Last attempt - show what's missing
-                            debug.log(f"[TICKET SEAT TYPE] Warning: table_found={table_found}, seat_count={seat_count}")
+                            debug.log(f"[ERA TICKET SEAT TYPE] Warning: table_found={table_found}, seat_count={seat_count}")
 
                     except Exception as wait_exc:
                         if i == 19:
-                            debug.log(f"[TICKET SEAT TYPE] querySelector error: {wait_exc}")
+                            debug.log(f"[ERA TICKET SEAT TYPE] querySelector error: {wait_exc}")
 
                     await tab.sleep(0.5)
 
                 if not seats_loaded:
-                    debug.log("[TICKET SEAT TYPE] Warning: Seats not fully loaded within 10 seconds")
+                    debug.log("[ERA TICKET SEAT TYPE] Warning: Seats not fully loaded within 10 seconds")
             else:
-                debug.log("[TICKET SEAT TYPE] Click failed")
+                debug.log("[ERA TICKET SEAT TYPE] Click failed")
 
         except Exception as click_exc:
             if debug.enabled:
-                debug.log(f"[ERROR] CDP click error: {click_exc}")
+                debug.log(f"[ERROR] [ERA TICKET SEAT TYPE] CDP click error: {click_exc}")
                 import traceback
                 traceback.print_exc()
 
     except Exception:
-        debug.exception("[ERROR] Ticket seat type selection error:")
+        debug.exception("[ERROR] [ERA TICKET SEAT TYPE] Ticket seat type selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
 
-    debug.log(f"[TICKET SEAT TYPE] Assignment result: {is_seat_type_assigned}")
+    debug.log(f"[ERA TICKET SEAT TYPE] Assignment result: {is_seat_type_assigned}")
 
     return is_seat_type_assigned
 
@@ -4821,7 +4821,7 @@ async def _find_best_seats_in_row(tab, seat_analysis, config_dict):
     stage_direction = seat_analysis.get('direction', 'up')
     available_titles = seat_analysis.get('availableSeats', [])
 
-    debug.log(f"[TICKET SEAT] Finding best seats: tickets={ticket_number}, "
+    debug.log(f"[ERA TICKET SEAT] Finding best seats: tickets={ticket_number}, "
           f"stage={stage_direction}, adjacent={not allow_non_adjacent}, "
           f"available={len(available_titles)}")
 
@@ -5258,7 +5258,7 @@ async def _find_best_seats_in_row(tab, seat_analysis, config_dict):
     # 轉換 CDP 格式 using util function
     result_dict = util.parse_nodriver_result(result) if not isinstance(result, dict) else result
 
-    debug.log(f"[TICKET SEAT] _find_best_seats result: {result_dict}")
+    debug.log(f"[ERA TICKET SEAT] _find_best_seats result: {result_dict}")
 
     return result_dict if isinstance(result_dict, dict) else {}
 
@@ -5283,16 +5283,16 @@ async def _execute_seat_selection(tab, seats_to_click, config_dict):
     selected_seat_titles = []
     use_algorithm_result = False
 
-    debug.log(f"[TICKET SEAT] _execute input: type={type(seats_to_click)}, value={seats_to_click}")
+    debug.log(f"[ERA TICKET SEAT] _execute input: type={type(seats_to_click)}, value={seats_to_click}")
 
     if seats_to_click and isinstance(seats_to_click, dict):
         if 'selectedSeats' in seats_to_click and seats_to_click['selectedSeats']:
             selected_seat_titles = [s['title'] for s in seats_to_click['selectedSeats']]
             use_algorithm_result = len(selected_seat_titles) > 0
 
-            debug.log(f"[TICKET SEAT] Using algorithm selected seats: {selected_seat_titles}")
+            debug.log(f"[ERA TICKET SEAT] Using algorithm selected seats: {selected_seat_titles}")
         else:
-            debug.log(f"[TICKET SEAT] No selectedSeats in result, keys={seats_to_click.keys()}")
+            debug.log(f"[ERA TICKET SEAT] No selectedSeats in result, keys={seats_to_click.keys()}")
 
     import json
     # 執行 JavaScript 點擊座位
@@ -5505,8 +5505,8 @@ async def nodriver_ticket_seat_auto_select(tab, config_dict):
         # Step 1: 分析座位品質
         seat_analysis = await _analyze_seat_quality(tab, config_dict)
 
-        debug.log(f"[TICKET SEAT] Stage direction: {seat_analysis.get('direction', 'unknown')}")
-        debug.log(f"[TICKET SEAT] Found {seat_analysis.get('totalSeats', 0)} available seats")
+        debug.log(f"[ERA TICKET SEAT] Stage direction: {seat_analysis.get('direction', 'unknown')}")
+        debug.log(f"[ERA TICKET SEAT] Found {seat_analysis.get('totalSeats', 0)} available seats")
 
         # Step 2: 尋找最佳座位組合
         best_seats = await _find_best_seats_in_row(tab, seat_analysis, config_dict)
@@ -5515,10 +5515,10 @@ async def nodriver_ticket_seat_auto_select(tab, config_dict):
         is_seat_assigned = await _execute_seat_selection(tab, best_seats, config_dict)
 
         if is_seat_assigned:
-            debug.log(f"[TICKET SEAT] Selected {best_seats.get('count', 0)} seats successfully")
+            debug.log(f"[ERA TICKET SEAT] Selected {best_seats.get('count', 0)} seats successfully")
 
     except Exception:
-        debug.exception("[ERROR] Seat selection error:")
+        debug.exception("[ERROR] [ERA TICKET SEAT] Seat selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -5556,13 +5556,13 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
         elif isinstance(check_result, dict):
             already_selected_count = check_result.get('value', 0)
 
-        debug.log(f"[TICKET SEAT] Already selected seats: {already_selected_count}")
+        debug.log(f"[ERA TICKET SEAT] Already selected seats: {already_selected_count}")
     except Exception:
-        debug.exception("[TICKET SEAT] Error checking selected seats:")
+        debug.exception("[ERA TICKET SEAT] Error checking selected seats:")
 
     # If already selected enough seats, skip seat selection and go to submit
     if already_selected_count >= ticket_number:
-        debug.log(f"[TICKET SEAT] Already have {already_selected_count} seats (need {ticket_number}), skipping to submit")
+        debug.log(f"[ERA TICKET SEAT] Already have {already_selected_count} seats (need {ticket_number}), skipping to submit")
         is_seat_type_assigned = True
         is_seat_assigned = True
     else:
@@ -5593,7 +5593,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                     tab, config_dict, ocr, model_name
                 )
         except Exception:
-            debug.exception("[ERROR] Captcha processing error:")
+            debug.exception("[ERROR] [ERA TICKET SEAT] Captcha processing error:")
 
     # Step 4: Submit order
     is_submit_success = False
@@ -5640,7 +5640,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                 is_submit_success = result
 
             if is_submit_success:
-                debug.log("[TICKET SUBMIT] Order submitted successfully")
+                debug.log("[ERA TICKET SUBMIT] Order submitted successfully")
 
                 # Check and close success dialog (year ticket shows "加入購物車完成" dialog)
                 # Wait up to 5 seconds for dialog to appear
@@ -5650,35 +5650,35 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                     try:
                         dialog_btn = await tab.query_selector('div.ui-dialog-buttonset > button[type="button"]')
                         if dialog_btn:
-                            debug.log("[TICKET SUBMIT] Success dialog found, closing...")
+                            debug.log("[ERA TICKET SUBMIT] Success dialog found, closing...")
                             await dialog_btn.click()
                             await tab.sleep(0.5)  # Wait for dialog close animation
                             dialog_closed = True
-                            debug.log("[TICKET SUBMIT] Dialog closed successfully")
+                            debug.log("[ERA TICKET SUBMIT] Dialog closed successfully")
                             break
                     except Exception as e:
                         if i == 9:
-                            debug.log(f"[TICKET SUBMIT] Dialog close attempt failed: {e}")
+                            debug.log(f"[ERA TICKET SUBMIT] Dialog close attempt failed: {e}")
                         pass
 
                 if not dialog_closed:
-                    debug.log("[TICKET SUBMIT] No dialog appeared within 5 seconds")
+                    debug.log("[ERA TICKET SUBMIT] No dialog appeared within 5 seconds")
 
                 # Play sound if enabled
                 if config_dict["advanced"]["play_sound"]["order"]:
                     play_sound_while_ordering(config_dict)
 
         except Exception:
-            debug.exception("[ERROR] Submit exception:")
+            debug.exception("[ERROR] [ERA TICKET SEAT] Submit exception:")
             # Fallback: use JavaScript to force submit (same as Chrome)
             try:
                 await tab.evaluate('addShoppingCart1();')
                 is_submit_success = True
                 if config_dict["advanced"]["play_sound"]["order"]:
                     play_sound_while_ordering(config_dict)
-                debug.log("[TICKET SUBMIT] Submitted via fallback method")
+                debug.log("[ERA TICKET SUBMIT] Submitted via fallback method")
             except Exception:
-                debug.exception("[ERROR] Fallback submit error:")
+                debug.exception("[ERROR] [ERA TICKET SEAT] Fallback submit error:")
 
     # Step 5: Check for seat taken dialog and retry if needed
     if not is_submit_success:
@@ -5698,7 +5698,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                             tab, config_dict, ocr, model_name
                         )
                 except Exception:
-                    debug.exception("[ERROR] Retry captcha error:")
+                    debug.exception("[ERROR] [ERA TICKET SEAT] Retry captcha error:")
 
             # Retry submit
             if is_seat_assigned and (not config_dict["ocr_captcha"]["enable"] or is_captcha_sent):
@@ -5720,7 +5720,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                         is_submit_success = result
 
                     if is_submit_success:
-                        debug.log("[TICKET SUBMIT] Order submitted successfully after retry")
+                        debug.log("[ERA TICKET SUBMIT] Order submitted successfully after retry")
 
                         # Check and close success dialog (same logic as initial submit)
                         dialog_closed = False
@@ -5729,28 +5729,28 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                             try:
                                 dialog_btn = await tab.query_selector('div.ui-dialog-buttonset > button[type="button"]')
                                 if dialog_btn:
-                                    debug.log("[TICKET SUBMIT RETRY] Success dialog found, closing...")
+                                    debug.log("[ERA TICKET SUBMIT RETRY] Success dialog found, closing...")
                                     await dialog_btn.click()
                                     await tab.sleep(0.5)
                                     dialog_closed = True
-                                    debug.log("[TICKET SUBMIT RETRY] Dialog closed successfully")
+                                    debug.log("[ERA TICKET SUBMIT RETRY] Dialog closed successfully")
                                     break
                             except Exception as e:
                                 if i == 9:
-                                    debug.log(f"[TICKET SUBMIT RETRY] Dialog close attempt failed: {e}")
+                                    debug.log(f"[ERA TICKET SUBMIT RETRY] Dialog close attempt failed: {e}")
                                 pass
 
                         if not dialog_closed:
-                            debug.log("[TICKET SUBMIT RETRY] No dialog appeared within 5 seconds")
+                            debug.log("[ERA TICKET SUBMIT RETRY] No dialog appeared within 5 seconds")
 
                         # Play sound
                         if config_dict["advanced"]["play_sound"]["order"]:
                             play_sound_while_ordering(config_dict)
 
                 except Exception:
-                    debug.exception("[ERROR] Retry submit error:")
+                    debug.exception("[ERROR] [ERA TICKET SEAT] Retry submit error:")
 
-    debug.log(f"[TICKET SEAT MAIN] Type:{is_seat_type_assigned} "
+    debug.log(f"[ERA TICKET SEAT MAIN] Type:{is_seat_type_assigned} "
           f"Seat:{is_seat_assigned} Submit:{is_submit_success}")
 
     return is_submit_success
@@ -5798,10 +5798,10 @@ async def nodriver_ticket_check_seat_taken_dialog(tab, config_dict):
             is_dialog_found = result
 
         if is_dialog_found:
-            debug.log("[TICKET DIALOG] Seat taken dialog detected and closed, will retry seat selection")
+            debug.log("[ERA TICKET DIALOG] Seat taken dialog detected and closed, will retry seat selection")
 
     except Exception:
-        debug.exception("[ERROR] Dialog check error:")
+        debug.exception("[ERROR] [ERA TICKET DIALOG] Dialog check error:")
 
     return is_dialog_found
 
@@ -5836,13 +5836,13 @@ async def nodriver_ticket_close_dialog_with_retry(tab, config_dict, max_attempts
             if dialog_btn:
                 await dialog_btn.click()
                 dialog_closed = True
-                debug.log(f"[TICKET DIALOG] Closed on attempt {attempt + 1}/{max_attempts}")
+                debug.log(f"[ERA TICKET DIALOG] Closed on attempt {attempt + 1}/{max_attempts}")
                 # 等待一下讓對話框關閉動畫完成
                 await tab.sleep(0.2)
                 break
         except Exception as e:
             if attempt == max_attempts - 1:
-                debug.log(f"[TICKET DIALOG] Close failed after {max_attempts} attempts: {e}")
+                debug.log(f"[ERA TICKET DIALOG] Close failed after {max_attempts} attempts: {e}")
 
         # 等待後再嘗試
         if attempt < max_attempts - 1:
@@ -5886,7 +5886,7 @@ async def nodriver_ticket_allow_not_adjacent_seat(tab, config_dict):
         })();
     ''')
 
-    debug.log(f"[ALLOW NOT ADJACENT] Checkbox checked: {is_checked}")
+    debug.log(f"[ERA TICKET SEAT] Checkbox checked: {is_checked}")
 
     return is_checked
 
@@ -5914,18 +5914,18 @@ async def nodriver_ticket_switch_to_auto_seat(tab):
                     is_switch_to_auto_seat = True
                 except Exception:
                     # Fallback: use JavaScript to force click
-                    util.create_process_debug_logger().exception("[TICKET] click on automatic seat selection failed, trying a script click:")
+                    util.create_process_debug_logger().exception("[ERA TICKET] click on automatic seat selection failed, trying a script click:")
                     try:
                         await btn.apply('(elem) => elem.click()')
                         is_switch_to_auto_seat = True
                     except:
-                        util.create_process_debug_logger().exception("[TICKET] script click on automatic seat selection failed too:")
+                        util.create_process_debug_logger().exception("[ERA TICKET] script click on automatic seat selection failed too:")
             else:
                 # Already selected
                 is_switch_to_auto_seat = True
 
     except Exception:
-        util.create_process_debug_logger().exception("[TICKET] switching to automatic seat selection failed:")
+        util.create_process_debug_logger().exception("[ERA TICKET] switching to automatic seat selection failed:")
 
     return is_switch_to_auto_seat
 

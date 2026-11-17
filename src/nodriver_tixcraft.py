@@ -132,7 +132,7 @@ async def nodriver_goto_homepage(driver, config_dict):
             tab = await driver.get(homepage)
             await asyncio.sleep(random.uniform(1.0, 2.5))
         except Exception as e:
-            debug.error(f"Failed to navigate to kktix homepage: {util.describe_exception(e)}")
+            debug.error(f"[HOMEPAGE] Failed to navigate to kktix homepage: {util.describe_exception(e)}")
 
         # Shared with nodriver_kktix_signin and the guest redirect so all three
         # agree on what counts as "configured" (issue #374).
@@ -189,7 +189,7 @@ async def nodriver_goto_homepage(driver, config_dict):
         tab = await driver.get(homepage)
         await asyncio.sleep(random.uniform(1.0, 2.5))
     except Exception as e:
-        debug.error(f"Failed to navigate to homepage: {util.describe_exception(e)}")
+        debug.error(f"[HOMEPAGE] Failed to navigate to homepage: {util.describe_exception(e)}")
 
     tixcraft_family = False
     if 'tixcraft.com' in homepage:
@@ -568,7 +568,7 @@ async def nodrver_block_urls(tab, config_dict):
         # Block unnecessary network requests for performance optimization
         await tab.send(cdp.network.set_blocked_ur_ls(urls=NETWORK_BLOCKED_URLS))
     except Exception as exc:
-        util.create_debug_logger(config_dict).warn(f"Failed to enable network blocking: {util.describe_exception(exc)}")
+        util.create_debug_logger(config_dict).warn(f"[NETWORK] Failed to enable network blocking: {util.describe_exception(exc)}")
         # Continue without network blocking if it fails
 
     # TicketPlus: clarity.ms is unblocked above; stub injection no longer needed
@@ -596,7 +596,7 @@ async def _inject_clarity_stub_for_ticketplus(tab):
     try:
         await tab.send(cdp.page.add_script_to_evaluate_on_new_document(source=clarity_stub_js))
     except Exception as exc:
-        print(f"[TicketPlus] Warning: Failed to inject Clarity stub: {exc}")
+        print(f"[TICKETPLUS] Warning: Failed to inject Clarity stub: {exc}")
 
 
 
@@ -737,7 +737,7 @@ async def reload_config(config_dict, last_mtime, config_filepath):
                 print("Configuration reloaded from " + os.path.basename(config_filepath))
                 return config_dict, current_mtime
     except Exception as e:
-        util.create_debug_logger(config_dict).warn(f"Failed to reload config: {util.describe_exception(e)}")
+        util.create_debug_logger(config_dict).warn(f"[SETTINGS] Failed to reload config: {util.describe_exception(e)}")
 
     return config_dict, last_mtime
 
@@ -813,7 +813,7 @@ async def main(args):
                 await nodrver_block_urls(initial_tab, config_dict)
             tab = await nodriver_goto_homepage(driver, config_dict)
             if tab is None:
-                util.create_debug_logger(config_dict).error("Homepage navigation failed. Cannot continue.")
+                util.create_debug_logger(config_dict).error("[HOMEPAGE] Homepage navigation failed. Cannot continue.")
                 sys.exit()
             if not initial_tab:
                 tab = await nodrver_block_urls(tab, config_dict)

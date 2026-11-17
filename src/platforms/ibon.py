@@ -221,19 +221,19 @@ async def nodriver_ibon_login(tab, config_dict, driver):
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("=== ibon Auto-Login Started ===")
+    debug.log("[IBON LOGIN] === ibon Auto-Login Started ===")
 
     # 檢查是否有 ibon cookie 設定
     ibonqware = config_dict["accounts"]["ibonqware"]
     if len(ibonqware) <= 1:
-        debug.log("No ibon cookie configured, skipping auto-login")
+        debug.log("[IBON LOGIN] No ibon cookie configured, skipping auto-login")
         return {'success': False, 'reason': 'no_cookie_configured'}
 
-    debug.log(f"Setting ibon cookie (NoDriver) with length: {len(ibonqware)}")
-    debug.log(f"Cookie contains mem_id: {'mem_id=' in ibonqware}")
-    debug.log(f"Cookie contains mem_email: {'mem_email=' in ibonqware}")
-    debug.log(f"Cookie contains huiwanTK: {'huiwanTK=' in ibonqware}")
-    debug.log(f"Cookie contains ibonqwareverify: {'ibonqwareverify=' in ibonqware}")
+    debug.log(f"[IBON LOGIN] Setting ibon cookie (NoDriver) with length: {len(ibonqware)}")
+    debug.log(f"[IBON LOGIN] Cookie contains mem_id: {'mem_id=' in ibonqware}")
+    debug.log(f"[IBON LOGIN] Cookie contains mem_email: {'mem_email=' in ibonqware}")
+    debug.log(f"[IBON LOGIN] Cookie contains huiwanTK: {'huiwanTK=' in ibonqware}")
+    debug.log(f"[IBON LOGIN] Cookie contains ibonqwareverify: {'ibonqwareverify=' in ibonqware}")
 
     try:
         from zendriver import cdp
@@ -248,20 +248,20 @@ async def nodriver_ibon_login(tab, config_dict, driver):
             http_only=True
         ))
 
-        debug.log(f"CDP setCookie result: {cookie_result}")
-        debug.log("ibon cookie set successfully (NoDriver)")
+        debug.log(f"[IBON LOGIN] CDP setCookie result: {cookie_result}")
+        debug.log("[IBON LOGIN] ibon cookie set successfully (NoDriver)")
 
         # 驗證 cookie 是否設定成功
         updated_cookies = await driver.cookies.get_all()
         ibon_cookies = [c for c in updated_cookies if c.name == 'ibonqware']
         if not ibon_cookies:
-            debug.log("Warning: ibon cookie not found after setting")
+            debug.log("[IBON LOGIN] Warning: ibon cookie not found after setting")
             return {'success': False, 'reason': 'cookie_not_set'}
 
-        debug.log(f"Verified: ibon cookie exists with value length: {len(ibon_cookies[0].value)}")
-        debug.log(f"Cookie domain: {ibon_cookies[0].domain}")
+        debug.log(f"[IBON LOGIN] Verified: ibon cookie exists with value length: {len(ibon_cookies[0].value)}")
+        debug.log(f"[IBON LOGIN] Cookie domain: {ibon_cookies[0].domain}")
         debug.log("[SUCCESS] ibon cookie set successfully")
-        debug.log("[INFO] Cookie will be applied when navigating to event page")
+        debug.log("[IBON] Cookie will be applied when navigating to event page")
 
         # No page reload needed - cookie is set on homepage,
         # and navigation to event page will automatically apply the cookie
@@ -1321,14 +1321,14 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
         backend_node_id = target_area.get('backend_node_id')
 
         if not backend_node_id:
-            debug.log("[NEW EVENT CDP CLICK] No backend_node_id available for TR")
+            debug.log("[IBON NEW EVENT CDP CLICK] No backend_node_id available for TR")
             return is_need_refresh, is_price_assign_by_bot
 
         # Request document first
         try:
             document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
         except Exception:
-            debug.exception("[NEW EVENT CDP CLICK] Document request failed:")
+            debug.exception("[IBON NEW EVENT CDP CLICK] Document request failed:")
             return is_need_refresh, is_price_assign_by_bot
 
         # Convert backend_node_id to node_id
@@ -1337,7 +1337,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             node_ids = result if isinstance(result, list) else (result.node_ids if hasattr(result, 'node_ids') else [])
 
             if not node_ids or len(node_ids) == 0:
-                debug.log("[NEW EVENT CDP CLICK] Failed to convert backend_node_id to node_id")
+                debug.log("[IBON NEW EVENT CDP CLICK] Failed to convert backend_node_id to node_id")
                 return is_need_refresh, is_price_assign_by_bot
 
             node_id = node_ids[0]
@@ -1347,13 +1347,13 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             try:
                 await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
             except Exception:
-                debug.exception("[NEW EVENT CDP CLICK] Scroll warning:")
+                debug.exception("[IBON NEW EVENT CDP CLICK] Scroll warning:")
 
             # Focus element
             try:
                 await tab.send(cdp.dom.focus(node_id=node_id))
             except Exception:
-                debug.exception("[NEW EVENT CDP CLICK] Focus warning:")
+                debug.exception("[IBON NEW EVENT CDP CLICK] Focus warning:")
 
             # Get box model
             box_model = await tab.send(cdp.dom.get_box_model(node_id=node_id))
@@ -1373,17 +1373,17 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
 
             is_price_assign_by_bot = True
 
-            debug.log(f"[NEW EVENT SUCCESS] Clicked area: {target_area['areaName']}")
+            debug.log(f"[IBON NEW EVENT] Clicked area: {target_area['areaName']}")
 
         except Exception as resolve_exc:
             if debug.enabled:
-                debug.log(f"[NEW EVENT CDP CLICK] Resolve/click failed: {resolve_exc}")
+                debug.log(f"[IBON NEW EVENT CDP CLICK] Resolve/click failed: {resolve_exc}")
                 import traceback
                 traceback.print_exc()
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[NEW EVENT ERROR] Exception during click: {exc}")
+            debug.log(f"[IBON NEW EVENT] Exception during click: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -1720,7 +1720,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                                     layout_rect = {'x': x, 'y': y, 'width': width, 'height': height}
                             else:
                                 if area_index < 3:
-                                    debug.log(f"[DOMSNAPSHOT] TR #{area_index} (node {tr_idx}): NOT in layout.node_index")
+                                    debug.log(f"[IBON DOMSNAPSHOT] TR #{area_index} (node {tr_idx}): NOT in layout.node_index")
 
                     # Get backend_node_id for this TR
                     tr_backend_node_id = None
@@ -1889,13 +1889,13 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
         backend_node_id = target_area.get('backend_node_id')
 
         if not backend_node_id:
-            debug.log("[CDP CLICK] No backend_node_id available for TR")
+            debug.log("[IBON CDP CLICK] No backend_node_id available for TR")
         else:
             # Request document first (required for pushNodesByBackendIdsToFrontend)
             try:
                 document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
             except Exception:
-                debug.exception("[CDP CLICK] Document request failed:")
+                debug.exception("[IBON CDP CLICK] Document request failed:")
                 return is_need_refresh, is_price_assign_by_bot
 
             # Convert backend_node_id to node_id using pushNodesByBackendIdsToFrontend
@@ -1904,7 +1904,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
                 node_ids = result if isinstance(result, list) else (result.node_ids if hasattr(result, 'node_ids') else [])
 
                 if not node_ids or len(node_ids) == 0:
-                    debug.log("[CDP CLICK] Failed to convert backend_node_id to node_id")
+                    debug.log("[IBON CDP CLICK] Failed to convert backend_node_id to node_id")
                     return is_need_refresh, is_price_assign_by_bot
 
                 node_id = node_ids[0]
@@ -1935,17 +1935,17 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
 
                 is_price_assign_by_bot = True
 
-                debug.log(f"[CLICK SUCCESS] Clicked area: {target_area['areaName']} (id: {target_area['id']})")
+                debug.log(f"[IBON CLICK] Clicked area: {target_area['areaName']} (id: {target_area['id']})")
 
             except Exception as resolve_exc:
                 if debug.enabled:
-                    debug.log(f"[CDP CLICK] Resolve/click failed: {resolve_exc}")
+                    debug.log(f"[IBON CDP CLICK] Resolve/click failed: {resolve_exc}")
                     import traceback
                     traceback.print_exc()
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[CLICK ERROR] Exception during click: {exc}")
+            debug.log(f"[IBON CLICK] Exception during click: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -2012,9 +2012,9 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
         # object, so the Promise never runs and await_promise has nothing to await.
         if isinstance(wait_result, dict):
             if wait_result.get('ready'):
-                debug.log(f"[TICKET DOM] SELECT element ready: {wait_result.get('selector_used')}")
+                debug.log(f"[IBON TICKET DOM] SELECT element ready: {wait_result.get('selector_used')}")
             else:
-                debug.log(f"[TICKET DOM] {wait_result.get('error')}")
+                debug.log(f"[IBON TICKET DOM] {wait_result.get('error')}")
 
         # Step 2: Extract all ticket types with their names and availability
         ticket_types_result = await tab.evaluate(f'''
@@ -2084,32 +2084,32 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
         ticket_types_parsed = util.parse_nodriver_result(ticket_types_result)
 
         if not isinstance(ticket_types_parsed, dict):
-            debug.log("[TICKET] Failed to parse ticket types")
+            debug.log("[IBON TICKET] Failed to parse ticket types")
             return False
 
         ticket_types = ticket_types_parsed.get('ticketTypes', [])
 
         if debug.enabled:
-            debug.log(f"[TICKET] Found {len(ticket_types)} ticket type(s)")
+            debug.log(f"[IBON TICKET] Found {len(ticket_types)} ticket type(s)")
             for tt in ticket_types:
                 status = "selected" if tt.get('isAlreadySelected') else ("available" if tt.get('hasValidOption') else "sold out")
                 debug.log(f"  [{tt.get('index')}] {tt.get('name')} - {tt.get('price')} ({status})")
 
         if len(ticket_types) == 0:
-            debug.log("[TICKET] No ticket types found")
+            debug.log("[IBON TICKET] No ticket types found")
             return False
 
         # Step 3: Check if any ticket type is already selected
         for tt in ticket_types:
             if tt.get('isAlreadySelected'):
-                debug.log(f"[TICKET] Already assigned: {tt.get('name')} = {tt.get('currentValue')}")
+                debug.log(f"[IBON TICKET] Already assigned: {tt.get('name')} = {tt.get('currentValue')}")
                 return True
 
         # Step 4: Filter valid ticket types (with available options)
         valid_tickets = [tt for tt in ticket_types if tt.get('hasValidOption')]
 
         if len(valid_tickets) == 0:
-            debug.log("[TICKET] All ticket types sold out")
+            debug.log("[IBON TICKET] All ticket types sold out")
             return False
 
         # Step 5: Apply keyword_exclude filter
@@ -2118,12 +2118,12 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
             ticket_name = ticket.get('name', '')
             if keyword_exclude and len(keyword_exclude) > 0:
                 if util.reset_row_text_if_match_keyword_exclude(config_dict, ticket_name):
-                    debug.log(f"[TICKET] Excluded by keyword: {ticket_name}")
+                    debug.log(f"[IBON TICKET] Excluded by keyword: {ticket_name}")
                     continue
             filtered_tickets.append(ticket)
 
         if len(filtered_tickets) == 0:
-            debug.log("[TICKET] All ticket types excluded by keyword_exclude")
+            debug.log("[IBON TICKET] All ticket types excluded by keyword_exclude")
             # Fallback to valid_tickets if all excluded
             filtered_tickets = valid_tickets
 
@@ -2131,7 +2131,7 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
         # Fix (2026-01-07): If only 1 valid ticket type, select it directly
         if len(filtered_tickets) == 1:
             matched_ticket = filtered_tickets[0]
-            debug.log(f"[TICKET] Single ticket type, selecting directly: {matched_ticket.get('name')}")
+            debug.log(f"[IBON TICKET] Single ticket type, selecting directly: {matched_ticket.get('name')}")
         else:
             # Step 6: Apply area_keyword matching (for multiple ticket types)
             matched_ticket = None
@@ -2162,14 +2162,14 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
 
                         if is_match:
                             matched_ticket = ticket
-                            debug.log(f"[TICKET] Keyword matched: '{keyword_item}' -> {ticket_name}")
+                            debug.log(f"[IBON TICKET] Keyword matched: '{keyword_item}' -> {ticket_name}")
                             break
 
                     if matched_ticket:
                         break
 
                 if not matched_ticket:
-                    debug.log(f"[TICKET] No ticket matched keyword: {area_keyword}")
+                    debug.log(f"[IBON TICKET] No ticket matched keyword: {area_keyword}")
 
         # Step 7: Fallback selection if no keyword match
         if not matched_ticket:
@@ -2178,10 +2178,10 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
                 matched_ticket = util.get_target_item_from_matched_list(
                     filtered_tickets, auto_select_mode
                 )
-                debug.log(f"[TICKET] Fallback selection: {matched_ticket.get('name') if matched_ticket else 'None'}")
+                debug.log(f"[IBON TICKET] Fallback selection: {matched_ticket.get('name') if matched_ticket else 'None'}")
 
         if not matched_ticket:
-            debug.log("[TICKET] No suitable ticket type found")
+            debug.log("[IBON TICKET] No suitable ticket type found")
             return False
 
         # Step 8: Set the ticket quantity for the matched ticket type
@@ -2261,15 +2261,15 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
                 set_value = result_parsed.get('set_value', '')
                 if debug.enabled:
                     if value_to_set != ticket_number:
-                        debug.log(f"[TICKET] Set '{ticket_name}' to {set_value} (fallback, target {ticket_number} not available)")
+                        debug.log(f"[IBON TICKET] Set '{ticket_name}' to {set_value} (fallback, target {ticket_number} not available)")
                     else:
-                        debug.log(f"[TICKET] Set '{ticket_name}' to {set_value}")
+                        debug.log(f"[IBON TICKET] Set '{ticket_name}' to {set_value}")
             else:
-                debug.log(f"[TICKET] Failed: {result_parsed.get('error')}")
+                debug.log(f"[IBON TICKET] Failed: {result_parsed.get('error')}")
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[TICKET ERROR] Exception: {exc}")
+            debug.log(f"[IBON TICKET] Exception: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -2288,7 +2288,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
     is_verifyCode_editing = False
     is_form_submitted = False
 
-    debug.log(f"[CAPTCHA INPUT] answer: {answer}, auto_submit: {auto_submit}")
+    debug.log(f"[IBON CAPTCHA INPUT] answer: {answer}, auto_submit: {auto_submit}")
 
     try:
         # Find captcha input box
@@ -2314,7 +2314,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
                 pass
 
         if not form_verifyCode:
-            debug.log("[CAPTCHA INPUT] Input box not found")
+            debug.log("[IBON CAPTCHA INPUT] Input box not found")
             return is_verifyCode_editing, is_form_submitted
 
         # Check if input box is visible
@@ -2340,7 +2340,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
             pass
 
         if not is_visible:
-            debug.log("[CAPTCHA INPUT] Input box not visible")
+            debug.log("[IBON CAPTCHA INPUT] Input box not visible")
             return is_verifyCode_editing, is_form_submitted
 
         # If no answer provided, check if already has value for manual input mode
@@ -2354,7 +2354,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
 
             # If already has value, skip (user manually inputed)
             if inputed_value and inputed_value != "驗證碼":
-                debug.log(f"[CAPTCHA INPUT] Already has value: {inputed_value}")
+                debug.log(f"[IBON CAPTCHA INPUT] Already has value: {inputed_value}")
                 is_verifyCode_editing = True
                 return is_verifyCode_editing, is_form_submitted
 
@@ -2362,7 +2362,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
             try:
                 await form_verifyCode.click()
                 is_verifyCode_editing = True
-                debug.log("[CAPTCHA INPUT] Focused for manual input")
+                debug.log("[IBON CAPTCHA INPUT] Focused for manual input")
             except:
                 pass
             return is_verifyCode_editing, is_form_submitted
@@ -2377,7 +2377,7 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
             # Type answer
             await form_verifyCode.send_keys(answer)
 
-            debug.log(f"[CAPTCHA INPUT] Filled answer: {answer}")
+            debug.log(f"[IBON CAPTCHA INPUT] Filled answer: {answer}")
 
             # Auto submit if enabled
             if auto_submit:
@@ -2406,20 +2406,20 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
                     async def handle_submit_dialog(event):
                         nonlocal alert_handled
                         alert_handled = True
-                        debug.log(f"[CAPTCHA INPUT] Alert detected: '{event.message}'")
+                        debug.log(f"[IBON CAPTCHA INPUT] Alert detected: '{event.message}'")
                         # Auto-dismiss alert
                         try:
                             await tab.send(cdp.page.handle_java_script_dialog(accept=True))
-                            debug.log("[CAPTCHA INPUT] Alert dismissed")
+                            debug.log("[IBON CAPTCHA INPUT] Alert dismissed")
                         except Exception:
-                            debug.exception("[CAPTCHA INPUT] Failed to dismiss alert:")
+                            debug.exception("[IBON CAPTCHA INPUT] Failed to dismiss alert:")
 
                     # Register alert handler
                     try:
                         tab.add_handler(cdp.page.JavascriptDialogOpening, handle_submit_dialog)
-                        debug.log("[CAPTCHA INPUT] Alert handler registered before submit")
+                        debug.log("[IBON CAPTCHA INPUT] Alert handler registered before submit")
                     except Exception as handler_exc:
-                        debug.log(f"[CAPTCHA INPUT] Failed to register alert handler: {handler_exc}")
+                        debug.log(f"[IBON CAPTCHA INPUT] Failed to register alert handler: {handler_exc}")
 
                     # Find and click submit button
                     # Multiple button patterns for different ibon page types:
@@ -2481,18 +2481,18 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
 
                     if submit_clicked:
                         is_form_submitted = True
-                        debug.log("[CAPTCHA INPUT] Form submitted")
+                        debug.log("[IBON CAPTCHA INPUT] Form submitted")
 
                         # Wait for potential alert to appear and be handled
                         await asyncio.sleep(random.uniform(0.2, 0.6))
 
                         if debug.enabled:
                             if alert_handled:
-                                debug.log("[CAPTCHA INPUT] Alert was handled during wait")
+                                debug.log("[IBON CAPTCHA INPUT] Alert was handled during wait")
                             else:
-                                debug.log("[CAPTCHA INPUT] No alert appeared (captcha may be correct)")
+                                debug.log("[IBON CAPTCHA INPUT] No alert appeared (captcha may be correct)")
                     else:
-                        debug.log("[CAPTCHA INPUT] Submit button not found or disabled")
+                        debug.log("[IBON CAPTCHA INPUT] Submit button not found or disabled")
 
                     # Remove alert handler
                     try:
@@ -2500,14 +2500,14 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
                     except:
                         pass
                 else:
-                    debug.log("[CAPTCHA INPUT] Ticket number not selected, skip submit")
+                    debug.log("[IBON CAPTCHA INPUT] Ticket number not selected, skip submit")
 
         except Exception as exc:
-            debug.log(f"[CAPTCHA INPUT ERROR] {exc}")
+            debug.log(f"[IBON CAPTCHA INPUT] {exc}")
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[CAPTCHA INPUT ERROR] Exception: {exc}")
+            debug.log(f"[IBON CAPTCHA INPUT] Exception: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -2520,7 +2520,7 @@ async def nodriver_ibon_refresh_captcha(tab, config_dict):
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("[CAPTCHA REFRESH] Refreshing captcha")
+    debug.log("[IBON CAPTCHA REFRESH] Refreshing captcha")
 
     ret = False
     try:
@@ -2537,10 +2537,10 @@ async def nodriver_ibon_refresh_captcha(tab, config_dict):
 
         ret = result if result else False
 
-        debug.log(f"[CAPTCHA REFRESH] Result: {ret}")
+        debug.log(f"[IBON CAPTCHA REFRESH] Result: {ret}")
 
     except Exception as exc:
-        debug.log(f"[CAPTCHA REFRESH ERROR] {exc}")
+        debug.log(f"[IBON CAPTCHA REFRESH] {exc}")
 
     return ret
 
@@ -2563,11 +2563,11 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
         pass
 
     if not is_input_box_exist:
-        debug.log("[CAPTCHA OCR] Captcha input box not found")
+        debug.log("[IBON CAPTCHA OCR] Captcha input box not found")
         return is_need_redo_ocr, previous_answer, is_form_submitted
 
     if not ocr:
-        debug.log("[CAPTCHA OCR] OCR module not available")
+        debug.log("[IBON CAPTCHA OCR] OCR module not available")
         return is_need_redo_ocr, previous_answer, is_form_submitted
 
     # iBon clears ticket number after captcha error - reselect if needed
@@ -2596,14 +2596,14 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
 
             if is_ticket_number_assigned:
                 if attempt > 1:
-                    debug.log(f"[TICKET RETRY] Success after {attempt} attempt(s)")
+                    debug.log(f"[IBON TICKET RETRY] Success after {attempt} attempt(s)")
                 break
 
             if attempt < max_retries:
                 # #322: gentler backoff (selects already ensured by wait_for_select_elements)
                 # Exponential backoff: delay = 0.2 * (2 ^ (attempt - 1))
                 delay = 0.2 * (2 ** (attempt - 1))
-                debug.log(f"[TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
+                debug.log(f"[IBON TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
                 await asyncio_sleep_with_pause_check(delay, config_dict)
 
         if is_ticket_number_assigned:
@@ -2622,21 +2622,21 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
             # Preprocessing actually reduces accuracy (73.9% vs 91.3%)
             ocr_answer = ocr.classification(img_base64)
 
-            debug.log(f"[CAPTCHA OCR] Using global OCR (beta=True), raw result: {ocr_answer}")
+            debug.log(f"[IBON CAPTCHA OCR] Using global OCR (beta=True), raw result: {ocr_answer}")
 
             # Filter to digits only (iBon captchas are 4 digits)
             if ocr_answer:
                 filtered = ''.join(filter(str.isdigit, ocr_answer))
                 if filtered != ocr_answer:
-                    debug.log(f"[CAPTCHA OCR] Filtered '{ocr_answer}' -> '{filtered}'")
+                    debug.log(f"[IBON CAPTCHA OCR] Filtered '{ocr_answer}' -> '{filtered}'")
                 ocr_answer = filtered
         except Exception as exc:
-            debug.log(f"[CAPTCHA OCR] OCR classification failed: {exc}")
+            debug.log(f"[IBON CAPTCHA OCR] OCR classification failed: {exc}")
 
     ocr_done_time = time.time()
     ocr_elapsed_time = ocr_done_time - ocr_start_time
 
-    debug.log(f"[CAPTCHA OCR] Processing time: {ocr_elapsed_time:.3f}s")
+    debug.log(f"[IBON CAPTCHA OCR] Processing time: {ocr_elapsed_time:.3f}s")
 
     # Process OCR result
     if ocr_answer is None:
@@ -2649,7 +2649,7 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
             await nodriver_ibon_keyin_captcha_code(tab, config_dict=config_dict)
     else:
         ocr_answer = ocr_answer.strip()
-        debug.log(f"[CAPTCHA OCR] Result: {ocr_answer}")
+        debug.log(f"[IBON CAPTCHA OCR] Result: {ocr_answer}")
 
         if len(ocr_answer) == 4:
             # Valid 4-digit answer
@@ -2662,17 +2662,17 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
             if is_form_submitted and away_from_keyboard_enable:
                 # Alert is already handled inside nodriver_ibon_keyin_captcha_code()
                 # Just check URL change to determine if captcha was correct
-                debug.log("[CAPTCHA OCR] Checking URL for verification...")
+                debug.log("[IBON CAPTCHA OCR] Checking URL for verification...")
 
                 try:
                     current_url_after_submit, _ = await nodriver_current_url(tab)
                 except Exception as url_exc:
-                    debug.log(f"[CAPTCHA OCR] Failed to get URL: {url_exc}")
+                    debug.log(f"[IBON CAPTCHA OCR] Failed to get URL: {url_exc}")
                     current_url_after_submit = current_url_before_submit  # Assume same page
 
                 if current_url_before_submit == current_url_after_submit:
                     # Still on same page - captcha was incorrect (alert was shown and dismissed)
-                    debug.log(f"[CAPTCHA OCR] Captcha '{ocr_answer}' was incorrect, URL unchanged")
+                    debug.log(f"[IBON CAPTCHA OCR] Captcha '{ocr_answer}' was incorrect, URL unchanged")
 
                     # IMPORTANT: iBon automatically refreshes captcha after alert dismissal
                     # Manual refresh is NOT needed and causes timing issues:
@@ -2680,7 +2680,7 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
                     # - Manual refresh would create a new captcha
                     # - Next OCR might still fetch the old URL from DOM cache
                     # Solution: Wait longer for iBon's refresh to fully stabilize
-                    debug.log("[CAPTCHA OCR] Waiting for iBon auto-refresh to complete...")
+                    debug.log("[IBON CAPTCHA OCR] Waiting for iBon auto-refresh to complete...")
 
                     await asyncio.sleep(random.uniform(0.8, 1.2))  # Wait for iBon auto-refresh
 
@@ -2688,12 +2688,12 @@ async def nodriver_ibon_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
                     is_form_submitted = False
                 else:
                     # URL changed - captcha was correct
-                    debug.log(f"[CAPTCHA OCR] Captcha '{ocr_answer}' accepted, URL changed")
-                    debug.log(f"[CAPTCHA OCR] Before: {current_url_before_submit}")
-                    debug.log(f"[CAPTCHA OCR] After: {current_url_after_submit}")
+                    debug.log(f"[IBON CAPTCHA OCR] Captcha '{ocr_answer}' accepted, URL changed")
+                    debug.log(f"[IBON CAPTCHA OCR] Before: {current_url_before_submit}")
+                    debug.log(f"[IBON CAPTCHA OCR] After: {current_url_after_submit}")
         else:
             # Invalid length
-            debug.log(f"[CAPTCHA OCR] Invalid answer length: {len(ocr_answer)} (expected 4)")
+            debug.log(f"[IBON CAPTCHA OCR] Invalid answer length: {len(ocr_answer)} (expected 4)")
 
             if not away_from_keyboard_enable:
                 await nodriver_ibon_keyin_captcha_code(tab, config_dict=config_dict)
@@ -2843,7 +2843,7 @@ async def nodriver_ibon_purchase_button_press(tab, config_dict):
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[IBON PURCHASE ERROR] {exc}")
+            debug.log(f"[IBON PURCHASE] {exc}")
             import traceback
             traceback.print_exc()
 
@@ -4291,12 +4291,12 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
 
                             if is_ticket_number_assigned:
                                 if attempt > 1:
-                                    debug.log(f"[TICKET RETRY] Success after {attempt} attempt(s)")
+                                    debug.log(f"[IBON TICKET RETRY] Success after {attempt} attempt(s)")
                                 break
 
                             if attempt < max_retries:
                                 delay = 0.2 * (2 ** (attempt - 1))
-                                debug.log(f"[TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
+                                debug.log(f"[IBON TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
                                 await asyncio_sleep_with_pause_check(delay, config_dict)
 
                         if is_ticket_number_assigned:
@@ -4420,12 +4420,12 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
 
                             if is_ticket_number_assigned:
                                 if attempt > 1:
-                                    debug.log(f"[TICKET RETRY] Success after {attempt} attempt(s)")
+                                    debug.log(f"[IBON TICKET RETRY] Success after {attempt} attempt(s)")
                                 break
 
                             if attempt < max_retries:
                                 delay = 0.2 * (2 ** (attempt - 1))
-                                debug.log(f"[TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s")
+                                debug.log(f"[IBON TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s")
                                 await asyncio_sleep_with_pause_check(delay, config_dict)
 
                         if is_ticket_number_assigned:
@@ -4525,21 +4525,21 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                 if is_need_refresh:
                     # Use auto_reload_page_interval setting
                     auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-                    debug.log("[NEW EVENT] No ticket area available; "
+                    debug.log("[IBON NEW EVENT] No ticket area available; "
                               + (f"reloading in {auto_reload_interval}s" if auto_reload_interval > 0 else "auto reload is off (0)"))
                     if auto_reload_interval > 0:
                         # The wait ends early on pause or stop, which the main loop then handles.
                         if await wait_before_reload(auto_reload_interval, config_dict):
-                            debug.log("[NEW EVENT] Reload cancelled: pause or stop requested")
+                            debug.log("[IBON NEW EVENT] Reload cancelled: pause or stop requested")
                             return False
 
                     # 0 means no automatic reload (issue #396), as on TixCraft and KKTIX.
                     if auto_reload_interval > 0:
                         try:
                             await tab.reload()
-                            debug.log("[NEW EVENT] Page reloaded successfully")
+                            debug.log("[IBON NEW EVENT] Page reloaded successfully")
                         except Exception:
-                            debug.exception("[NEW EVENT] Page reload failed:")
+                            debug.exception("[IBON NEW EVENT] Page reload failed:")
 
             is_match_target_feature = True
 
@@ -4559,7 +4559,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
             is_match_target_feature = True
             debug = util.create_debug_logger(config_dict)
 
-            debug.log("[NEW EVENTBUY] Processing EventBuy page")
+            debug.log("[IBON NEW EVENTBUY] Processing EventBuy page")
 
             # Check disable_adjacent_seat
             if config_dict["advanced"]["disable_adjacent_seat"]:
@@ -4575,12 +4575,12 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
 
                 if is_ticket_number_assigned:
                     if attempt > 1:
-                        debug.log(f"[TICKET RETRY] Success after {attempt} attempt(s)")
+                        debug.log(f"[IBON TICKET RETRY] Success after {attempt} attempt(s)")
                     break
 
                 if attempt < max_retries:
                     delay = 0.2 * (2 ** (attempt - 1))
-                    debug.log(f"[TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
+                    debug.log(f"[IBON TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
                     await asyncio_sleep_with_pause_check(delay, config_dict)
 
             if is_ticket_number_assigned:
@@ -4590,7 +4590,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
             # Step 2: Handle captcha after ticket number is selected
             is_captcha_sent = False
             if is_ticket_number_assigned:
-                debug.log("[NEW EVENTBUY] Ticket number assigned, proceeding to captcha")
+                debug.log("[IBON NEW EVENTBUY] Ticket number assigned, proceeding to captcha")
 
                 # Extract model name from URL for captcha
                 domain_name = url.split('/')[2]
@@ -4613,7 +4613,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                             ocr = ddddocr.DdddOcr(show_ad=False, beta=config_dict["ocr_captcha"]["beta"])
                             ocr.set_ranges(0)
                     except Exception:
-                        debug.exception("[NEW EVENTBUY] OCR init error:")
+                        debug.exception("[IBON NEW EVENTBUY] OCR init error:")
 
                 # Call ibon captcha handler (handles both OCR and manual mode)
                 is_captcha_sent = await nodriver_ibon_captcha(tab, config_dict, ocr)
@@ -4621,7 +4621,7 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
             # Step 3: Click purchase button if everything is ready
             if is_ticket_number_assigned:
                 if is_captcha_sent:
-                    debug.log("[NEW EVENTBUY] Clicking purchase button")
+                    debug.log("[IBON NEW EVENTBUY] Clicking purchase button")
 
                     click_ret = await nodriver_ibon_purchase_button_press(tab, config_dict)
 
@@ -4632,19 +4632,19 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                             if config_dict["advanced"]["play_sound"]["ticket"]:
                                 play_sound_while_ordering(config_dict)
                             _state["played_sound_ticket"] = True
-                        debug.log("[NEW EVENTBUY] Purchase button clicked successfully")
+                        debug.log("[IBON NEW EVENTBUY] Purchase button clicked successfully")
             else:
                 # Check if sold out: try event-level check first, then per-zone ticket page check
                 is_sold_out = await nodriver_ibon_check_sold_out(tab, config_dict)
                 if not is_sold_out:
                     is_sold_out = await nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict)
                 if is_sold_out:
-                    debug.log("[NEW EVENTBUY] Sold out detected, going back and refreshing")
+                    debug.log("[IBON NEW EVENTBUY] Sold out detected, going back and refreshing")
                     try:
                         await tab.back()
                         await tab.reload()
                     except Exception:
-                        debug.exception("[NEW EVENTBUY] Back/reload failed:")
+                        debug.exception("[IBON NEW EVENTBUY] Back/reload failed:")
 
     if not is_match_target_feature:
         # https://orders.ibon.com.tw/application/UTK02/UTK0201_000.aspx?PERFORMANCE_ID=0000
@@ -4736,12 +4736,12 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
 
                         if is_ticket_number_assigned:
                             if attempt > 1:
-                                debug.log(f"[TICKET RETRY] Success after {attempt} attempt(s)")
+                                debug.log(f"[IBON TICKET RETRY] Success after {attempt} attempt(s)")
                             break
 
                         if attempt < max_retries:
                             delay = 0.2 * (2 ** (attempt - 1))
-                            debug.log(f"[TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
+                            debug.log(f"[IBON TICKET RETRY] Attempt {attempt}/{max_retries} failed, waiting {delay}s (exponential backoff)")
                             await asyncio_sleep_with_pause_check(delay, config_dict)
 
                     if is_ticket_number_assigned:

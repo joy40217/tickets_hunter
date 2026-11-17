@@ -173,7 +173,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
         my_css_selector = "button.date-time-position"
         area_list = await tab.query_selector_all(my_css_selector)
     except Exception:
-        debug.exception("[ERROR] find date list fail:")
+        debug.exception("[ERROR] [CITYLINE DATE] find date list fail:")
 
     # Stage 2: Format and filter enabled dates
     formated_area_list = []
@@ -198,7 +198,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
                 row_html = await row.get_html()
                 row_text = util.remove_html_tags(row_html)
             except Exception:
-                debug.exception("[DEBUG] get row html error:")
+                debug.exception("[CITYLINE] get row html error:")
                 break
 
             if len(row_text) > 0:
@@ -474,7 +474,7 @@ async def _cityline_collect_available_areas(tab, config_dict, debug):
     try:
         area_list = await tab.query_selector_all("div.form-check")
     except Exception:
-        debug.exception("[ERROR] find area list fail:")
+        debug.exception("[ERROR] [CITYLINE AREA] find area list fail:")
         return available_areas
     if not area_list:
         return available_areas
@@ -745,7 +745,7 @@ async def nodriver_cityline_check_shopping_basket(tab, config_dict):
         if '/shoppingBasket' in current_url:
             # Only play sound once
             if not _state.get("played_sound_order", False):
-                print("[CITYLINE SUCCESS] Ticket added to shopping basket!")
+                print("[CITYLINE] Ticket added to shopping basket!")
 
                 # Play success sound and send Discord notification
                 if config_dict["advanced"]["play_sound"]["order"]:
@@ -1038,7 +1038,7 @@ async def nodriver_cityline_main(tab, url, config_dict):
                     # Update URL after redirect
                     url = await tab.evaluate('window.location.href')
                 except Exception:
-                    debug.exception("[CITYLINE ERROR] Redirect failed:")
+                    debug.exception("[CITYLINE] Redirect failed:")
 
     # Login page (matches both cityline.com and the venue cityline.com.hk login)
     if is_cityline_login_page(url):

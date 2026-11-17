@@ -378,7 +378,7 @@ async def nodriver_kktix_signin(tab, url, config_dict):
         _state.pop("signin_error", None)
         _state.pop("signin_hold_logged", None)
 
-    debug.log("nodriver_kktix_signin:", url)
+    debug.log("[KKTIX SIGNIN] nodriver_kktix_signin:", url)
 
     # 解析 back_to 參數取得真正的目標頁面
     # Remember it: a trip through a Cloudflare interstitial can strip the query
@@ -714,7 +714,7 @@ async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_sel
                         row_input = ticket_info.get('inputIndex')  # 儲存有效 input 的索引
             except Exception:
                 is_dom_ready = False
-                debug.exception("[nodriver_kktix_travel_price_list] Error in nodriver_kktix_travel_price_list:")
+                debug.exception("[KKTIX AREA] Error in nodriver_kktix_travel_price_list:")
                 # error, exit loop
                 break
 
@@ -1020,10 +1020,10 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
             if len(answer_list) > 0:
                 answer_list = list(dict.fromkeys(answer_list))
 
-            debug.log("inferred_answer_string:", inferred_answer_string)
-            debug.log("question_text:", question_text)
-            debug.log("answer_list:", answer_list)
-            debug.log("fail_list:", fail_list)
+            debug.log("[KKTIX CAPTCHA] inferred_answer_string:", inferred_answer_string)
+            debug.log("[KKTIX CAPTCHA] question_text:", question_text)
+            debug.log("[KKTIX CAPTCHA] answer_list:", answer_list)
+            debug.log("[KKTIX CAPTCHA] fail_list:", fail_list)
 
             # 增強版答案填寫流程，包含重試機制
             if len(inferred_answer_string) > 0 and elements_check.get('hasInput'):
@@ -1032,7 +1032,7 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
 
                 for retry_count in range(max_retries):
                     if retry_count > 0:
-                        debug.log(f"Captcha filling retry {retry_count}/{max_retries}")
+                        debug.log(f"[KKTIX CAPTCHA] Captcha filling retry {retry_count}/{max_retries}")
 
                     try:
                         # 人類化延遲：0.3-1秒隨機延遲
@@ -1076,7 +1076,7 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
                         fill_result = util.parse_nodriver_result(fill_result)
 
                         if fill_result and fill_result.get('success'):
-                            debug.log(f"Captcha answer filled successfully: {inferred_answer_string}")
+                            debug.log(f"[KKTIX CAPTCHA] Captcha answer filled successfully: {inferred_answer_string}")
 
                             # 短暫延遲後點擊按鈕
                             button_delay = random.uniform(0.5, 1.2)
@@ -1094,13 +1094,13 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
                                 fail_list.append(inferred_answer_string)
                                 break
                             else:
-                                debug.log("Button click failed, retrying...")
+                                debug.log("[KKTIX CAPTCHA] Button click failed, retrying...")
                         else:
                             error_msg = fill_result.get('error', 'Unknown error') if fill_result else 'No result'
-                            debug.log(f"Input filling failed: {error_msg}")
+                            debug.log(f"[KKTIX CAPTCHA] Input filling failed: {error_msg}")
 
                     except Exception as exc:
-                        debug.log(f"Captcha retry {retry_count + 1} failed: {exc}")
+                        debug.log(f"[KKTIX CAPTCHA] Captcha retry {retry_count + 1} failed: {exc}")
 
                     # 重試前的等待
                     if not success and retry_count < max_retries - 1:
@@ -1108,7 +1108,7 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
                         await tab.sleep(retry_delay)
 
                 if not success:
-                    debug.log("All captcha filling attempts failed")
+                    debug.log("[KKTIX CAPTCHA] All captcha filling attempts failed")
 
     return fail_list, is_question_popup, success
 
@@ -1193,21 +1193,21 @@ async def debug_kktix_page_state(tab, show_debug=True):
         state = util.parse_nodriver_result(state)
 
         if state:
-            debug.log("=== KKTIX Page Debug State ===")
-            debug.log(f"URL: {state.get('basic', {}).get('url', 'N/A')}")
-            debug.log(f"Ready State: {state.get('basic', {}).get('readyState', 'N/A')}")
-            debug.log(f"Registration Div: {state.get('kktix', {}).get('hasRegistrationDiv', False)}")
-            debug.log(f"Ticket Areas: {state.get('kktix', {}).get('hasTicketAreas', 0)}")
-            debug.log(f"Captcha Question: {state.get('captcha', {}).get('hasQuestion', False)}")
+            debug.log("[KKTIX STATUS] === KKTIX Page Debug State ===")
+            debug.log(f"[KKTIX STATUS] URL: {state.get('basic', {}).get('url', 'N/A')}")
+            debug.log(f"[KKTIX STATUS] Ready State: {state.get('basic', {}).get('readyState', 'N/A')}")
+            debug.log(f"[KKTIX STATUS] Registration Div: {state.get('kktix', {}).get('hasRegistrationDiv', False)}")
+            debug.log(f"[KKTIX STATUS] Ticket Areas: {state.get('kktix', {}).get('hasTicketAreas', 0)}")
+            debug.log(f"[KKTIX STATUS] Captcha Question: {state.get('captcha', {}).get('hasQuestion', False)}")
             if state.get('captcha', {}).get('questionText'):
-                debug.log(f"Question Text: {state.get('captcha', {}).get('questionText', '')[:50]}...")
-            debug.log(f"Next Buttons: {state.get('forms', {}).get('nextButtons', 0)}")
-            debug.log(f"Error Messages: {state.get('errors', {}).get('hasErrorMessages', False)}")
+                debug.log(f"[KKTIX STATUS] Question Text: {state.get('captcha', {}).get('questionText', '')[:50]}...")
+            debug.log(f"[KKTIX STATUS] Next Buttons: {state.get('forms', {}).get('nextButtons', 0)}")
+            debug.log(f"[KKTIX STATUS] Error Messages: {state.get('errors', {}).get('hasErrorMessages', False)}")
             if state.get('errors', {}).get('soldOut'):
-                debug.log("[SOLD OUT] Sold Out detected")
+                debug.log("[KKTIX SOLD OUT] Sold Out detected")
             if state.get('errors', {}).get('notYetOpen'):
-                debug.log("Not yet open detected")
-            debug.log("=" * 30)
+                debug.log("[KKTIX STATUS] Not yet open detected")
+            debug.log("[KKTIX STATUS] =" * 30)
 
         return state
 
@@ -1217,7 +1217,7 @@ async def debug_kktix_page_state(tab, show_debug=True):
             'error': f'Exception in debug_kktix_page_state: {exc}',
             'timestamp': datetime.now().isoformat()
         }
-        debug.exception("[debug_kktix_page_state] Debug failed:")
+        debug.exception("[KKTIX STATUS] Debug failed:")
         return error_state
 
 async def nodriver_kktix_date_auto_select(tab, config_dict):
@@ -1536,7 +1536,7 @@ async def nodriver_kktix_check_guest_modal(tab, config_dict, force_check=False):
                     debug.log("[KKTIX GUEST MODAL] Guest modal not present")
 
     except Exception:
-        debug.exception("[ERROR] Guest modal check failed:")
+        debug.exception("[ERROR] [KKTIX GUEST MODAL] Guest modal check failed:")
 
     return is_modal_handled
 
@@ -1948,7 +1948,7 @@ async def nodriver_kktix_handle_qualification_and_next(tab, config_dict,
         return False
 
     if button_clicked_in_captcha:
-        debug.log("Button already clicked during captcha processing, skipping duplicate click")
+        debug.log("[KKTIX QUALIFICATION] Button already clicked during captcha processing, skipping duplicate click")
         return False
 
     if not config_dict["kktix"].get("auto_press_next_step_button", True):
@@ -1959,7 +1959,7 @@ async def nodriver_kktix_handle_qualification_and_next(tab, config_dict,
         current_url = await tab.evaluate('window.location.href')
         if current_url and '/registrations/' in current_url and '-' in current_url \
                 and '/new' not in current_url:
-            debug.log("Already redirected to order page, skipping button click")
+            debug.log("[KKTIX QUALIFICATION] Already redirected to order page, skipping button click")
             return False
     except Exception:
         debug.exception("[KKTIX] URL check before next click failed:")
@@ -1988,7 +1988,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
             # 如果不是第一次嘗試，等待一下
             if retry_count > 0:
                 await asyncio.sleep(0.5)
-                debug.log(f"KKTIX 按鈕點擊重試 {retry_count + 1}/3")
+                debug.log(f"[KKTIX NEXT] KKTIX 按鈕點擊重試 {retry_count + 1}/3")
 
             result = await tab.evaluate('''
                 (function() {
@@ -2059,7 +2059,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
 
                 # 檢查是否是處理中狀態
                 if result.get('processing'):
-                    debug.log(f"KKTIX processing: [{button_text}]")
+                    debug.log(f"[KKTIX NEXT] KKTIX processing: [{button_text}]")
 
                     # 等待較長時間給 KKTIX 處理
                     await asyncio.sleep(1.5)
@@ -2075,7 +2075,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                         # 檢查是否已跳轉到訂單頁面
                         current_url = await tab.evaluate('window.location.href')
                         if '/registrations/' in current_url and '-' in current_url and '/new' not in current_url:
-                            debug.log("Processing completed, redirected to order page")
+                            debug.log("[KKTIX NEXT] Processing completed, redirected to order page")
                             return True
                     except Exception:
                         debug.exception("[KKTIX] reading the address after pressing next failed:")
@@ -2084,7 +2084,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                     return True
                 else:
                     # 正常的按鈕點擊成功
-                    debug.log(f"KKTIX button click successful: [{button_text}]")
+                    debug.log(f"[KKTIX NEXT] KKTIX button click successful: [{button_text}]")
 
                     # 等待頁面處理並檢查是否跳轉
                     await asyncio.sleep(0.3)  # 給 KKTIX 伺服器時間處理
@@ -2100,7 +2100,7 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                         # 檢查是否已跳轉到訂單頁面
                         current_url = await tab.evaluate('window.location.href')
                         if '/registrations/' in current_url and '-' in current_url and '/new' not in current_url:
-                            debug.log("Button click completed, redirected to order page")
+                            debug.log("[KKTIX NEXT] Button click completed, redirected to order page")
                             return True
                     except Exception:
                         debug.exception("[KKTIX] reading the address after pressing next failed:")
@@ -2111,14 +2111,14 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
             else:
                 error_msg = result.get('error', 'Unknown error') if result else 'No result'
                 button_text = result.get('buttonText', '') if result else ''
-                debug.log(f"KKTIX button click failed: {error_msg} [{button_text}]")
+                debug.log(f"[KKTIX NEXT] KKTIX button click failed: {error_msg} [{button_text}]")
 
                 # 如果是按鈕被禁用或處理中，檢查是否已跳轉
                 if 'disabled' in error_msg.lower() or 'processing' in error_msg.lower():
                     try:
                         current_url = await tab.evaluate('window.location.href')
                         if '/registrations/' in current_url and '-' in current_url and '/new' not in current_url:
-                            debug.log("System processing but already redirected to order page, considered successful")
+                            debug.log("[KKTIX NEXT] System processing but already redirected to order page, considered successful")
                             return True
                     except Exception:
                         debug.exception("[KKTIX] reading the address after pressing next failed:")
@@ -2131,10 +2131,10 @@ async def nodriver_kktix_press_next_button(tab, config_dict=None):
                     continue
 
         except Exception as exc:
-            debug.log(f"KKTIX 按鈕點擊例外 (重試 {retry_count + 1}/3): {exc}")
+            debug.log(f"[KKTIX NEXT] KKTIX 按鈕點擊例外 (重試 {retry_count + 1}/3): {exc}")
 
     # 所有重試都失敗
-    debug.log("KKTIX button click finally failed after 3 retries")
+    debug.log("[KKTIX NEXT] KKTIX button click finally failed after 3 retries")
     return False
 
 async def nodriver_kktix_check_ticket_page_status(tab, config_dict=None):
@@ -2251,7 +2251,7 @@ async def nodriver_kktix_check_ticket_page_status(tab, config_dict=None):
                           f"{stats.get('soldOut')} sold out, {stats.get('available')} available), continuing with the rest")
 
     except Exception:
-        debug.exception("[nodriver_kktix_check_ticket_page_status] Check page status failed:")
+        debug.exception("[KKTIX STATUS] Check page status failed:")
 
     return is_need_refresh
 
@@ -2460,7 +2460,7 @@ def check_kktix_got_ticket(url, config_dict):
                     if url.split('/')[4] == config_dict["homepage"].split('/')[4]:
                         # 保留訊息輸出，但不改變返回值
                         # 重複動作保護已由 success_actions_done 標記處理
-                        debug.log("重複進入相同活動的訂單頁面，跳過處理")
+                        debug.log("[KKTIX ORDER] 重複進入相同活動的訂單頁面，跳過處理")
 
     return is_kktix_got_ticket
 
@@ -2557,7 +2557,7 @@ async def nodriver_kktix_main(tab, url, config_dict):
             url = await tab.evaluate('window.location.href')
             is_url_contain_sign_in = False
         except Exception:
-            debug.exception("[nodriver_kktix_main] 取得跳轉後 URL 失敗:")
+            debug.exception("[KKTIX] 取得跳轉後 URL 失敗:")
 
     if not is_url_contain_sign_in:
         # Redirect back to homepage if kicked to platform root (e.g., after sold-out or session expiry)
@@ -2872,14 +2872,14 @@ async def nodriver_kktix_confirm_order_button(tab, config_dict):
             if is_enabled:
                 await confirm_button.click()
                 ret = True
-                debug.log("KKTIX 訂單確認按鈕已點擊")
+                debug.log("[KKTIX ORDER] KKTIX 訂單確認按鈕已點擊")
             else:
-                debug.log("KKTIX 訂單確認按鈕存在但不可點擊")
+                debug.log("[KKTIX ORDER] KKTIX 訂單確認按鈕存在但不可點擊")
         else:
-            debug.log("未找到 KKTIX 訂單確認按鈕")
+            debug.log("[KKTIX ORDER] 未找到 KKTIX 訂單確認按鈕")
 
     except Exception:
-        debug.exception("[nodriver_kktix_confirm_order_button] KKTIX 訂單確認按鈕點擊失敗:")
+        debug.exception("[KKTIX ORDER] KKTIX 訂單確認按鈕點擊失敗:")
 
     return ret
 

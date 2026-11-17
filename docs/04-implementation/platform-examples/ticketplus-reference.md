@@ -350,7 +350,7 @@
 **症狀**：按下一步之後畫面停在排隊，程式沒有其他動作
 **原因**：排隊期間程式只監控、不操作，這是正常現象（`_ticketplus_monitor_queue()`）
 **解法**：
-1. 檢視記錄是否出現 `[SUBMIT WAIT] Platform queue detected`；排隊結束時會出現 `[QUEUE END]` 開頭的記錄
+1. 檢視記錄是否出現 `[TICKETPLUS SUBMIT WAIT] Platform queue detected`；排隊結束時會出現 `[TICKETPLUS QUEUE END]` 開頭的記錄
 2. 確認網路連線穩定
 3. 排隊監控最長 600 秒（`CONST_TICKETPLUS_QUEUE_MONITOR_MAX`），逾時後回到主迴圈重新判斷頁面，不需要手動操作
 
@@ -359,7 +359,7 @@
 **症狀**：訂購頁的票區面板沒有被展開，也沒有加票
 **原因**：目標區域已售完，或沒有符合「區域關鍵字」的區域（`nodriver_ticketplus_unified_select()`）
 **解法**：
-1. 啟用「輸出除錯訊息」，檢視 `[TicketPlus AREA]` 與 `[STRICT]` 開頭的記錄
+1. 啟用「輸出除錯訊息」，檢視 `[TICKETPLUS AREA]` 與 `[TICKETPLUS STRICT]` 開頭的記錄
 2. 記錄顯示目標區域已售完或沒有符合的區域時，程式會等待後更新票數再試；需要改選其他區域請開啟「區域自動遞補」
 3. 確認「區域關鍵字」的寫法（見特殊設計 3 的注意事項）
 
@@ -369,7 +369,7 @@
 **原因**：兩種欄位讀不同的設定，值填在另一個設定裡（`nodriver_ticketplus_order_exclusive_code()`）
 **解法**：
 1. 確認填的是對的設定：加購序號、優惠序號填在「優惠代碼」；卡友驗證填在「信用卡卡號前綴(數字)」
-2. 仍然沒填時，啟用「輸出除錯訊息」並檢視 `[EXCLUSIVE CODE]` 開頭的記錄，裡面會寫出不填的原因與欄位文字；判斷規則見特殊設計 5
+2. 仍然沒填時，啟用「輸出除錯訊息」並檢視 `[TICKETPLUS EXCLUSIVE CODE]` 開頭的記錄，裡面會寫出不填的原因與欄位文字；判斷規則見特殊設計 5
 
 ---
 

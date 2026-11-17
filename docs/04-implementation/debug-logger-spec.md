@@ -170,11 +170,11 @@ if show_debug_message and is_in_queue and force_show_debug:
 | `[FAMI]` | 20+ | 全家票券 |
 | `[DATE SELECT]` | 8+ | 日期選擇 |
 | `[AREA SELECT]` | 2+ | 區域選擇 |
-| `[TICKET SELECT]` | 2+ | 票種選擇 |
+| `[TIXCRAFT TICKET SELECT]` | 2+ | 票種選擇 |
 | `[MCP DEBUG]` | 2 | MCP 除錯 |
 | `[TOUR IBON]` | 4+ | ibon 票券 |
 | `[FUNONE]` | 4+ | FunOne 平台 |
-| `[SOLD OUT]` | 1+ | 售罄偵測 |
+| `[KKTIX SOLD OUT]` | 1+ | 售罄偵測 |
 | 無標籤（純 key-value） | ~800+ | 變數值輸出 |
 
 ---
@@ -903,9 +903,21 @@ except Exception:
 
 刻意保留無聲的有三類：失敗本來就是常態的地方（預期中的逾時、沒有對話框可關、關鍵字不是 JSON 格式時的後備解析）、清理用的呼叫，以及驗證碼與驗證問題相關的函式。上表「目前仍無聲」的多半屬於這三類；共用模組剩下的 8 處都已在程式內註明保留的原因。
 
-尚未處理：
+### 13.7 訊息標籤
 
-- 訊息標籤尚未統一。
+標籤寫在訊息最前面，全部大寫，格式是 `[平台]` 或 `[平台 階段]`，例如 `[KHAM LOGIN]`、`[TICKETPLUS QUEUE]`。
+
+- **平台模組的標籤一律以平台名稱開頭。** 同一個檔案處理多個平台時依函式決定：`tixcraft.py` 分 `TIXCRAFT` 與 `TICKETMASTER`，`kham.py` 分 `KHAM`、`UDN` 與 `ERA TICKET`（年代售票），`ibon.py` 分 `IBON` 與 `TOUR IBON`。
+- **不用函式名稱當標籤**，也不把等級寫進標籤（`ERROR`、`SUCCESS`、`INFO`、`DEBUG`）。等級由 `debug.warn()`、`debug.error()`、`debug.exception()` 表達。
+- **跨平台共用的六個標籤維持不加平台名稱**：`[DATE KEYWORD]`、`[DATE SELECT]`、`[DATE FALLBACK]`、`[AREA KEYWORD]`、`[AREA SELECT]`、`[AREA FALLBACK]`。使用者手冊教使用者用這些字樣找記錄。
+- **`[SUCCESS]` 是上色用的標記**，不是一般標籤，維持原樣。
+- **共用模組用功能名稱當標籤**，例如 `[CLOUDFLARE]`、`[TURNSTILE]`、`[SETTINGS]`、`[ANSWER]`。
+- `print()` 給使用者看的訊息、縮排的清單列（例如逐列印出的場次）不加標籤。網頁腳本裡的 `console.log` 不在此限，它只出現在瀏覽器的主控台。
+
+2026-11-17 依上述規則整理：改名 372 處、補上標籤 171 處。還沒處理的：
+
+- 同一個階段的多種寫法沒有合併，例如 `KKTIX DATE` 與 `KKTIX DATE SELECT`、`LOGIN` 與 `SIGNIN`、`OCR` 與 `CAPTCHA`、`CF` 與 `CLOUDFLARE`。
+- 補上的標籤由函式名稱推得，只分到平台與主要階段，沒有逐則檢視訊息內容。
 
 ---
 

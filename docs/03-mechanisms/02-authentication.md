@@ -1,7 +1,7 @@
 # 機制 02：身份認證 (Stage 2)
 
 **文件說明**：說明搶票系統各平台的登入機制，包含 Cookie 注入、帳密登入與 OAuth 流程
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -291,7 +291,7 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 且 `silent_ws_errors` 持續增加
 **原因**：CDP websocket 已中斷。`no close frame received or sent` 原本被歸類為正常關閉而靜默，
 主迴圈取不到 URL 就跳過所有平台分派，形成既不工作也不退出的空轉
-**解法**：連續 15 次後會出現 `[URL ERROR] Browser connection lost`，依提示關閉瀏覽器並重啟程式。
+**解法**：連續 15 次後會出現 `[ERROR] [URL] Browser connection lost`，依提示關閉瀏覽器並重啟程式。
 細節見 `12-error-handling.md`
 
 ### tour.ibon.com.tw 登入異常

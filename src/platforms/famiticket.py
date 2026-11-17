@@ -646,7 +646,7 @@ async def nodriver_fami_home_auto_select(tab, config_dict, last_activity_url):
     ''')
 
     if debug.enabled:
-        debug.log(f"[FAMI HOME DEBUG] Page type detected: '{page_type}'")
+        debug.log(f"[FAMI HOME] Page type detected: '{page_type}'")
         debug_selectors = await tab.evaluate('''
             (function() {
                 return {
@@ -657,8 +657,8 @@ async def nodriver_fami_home_auto_select(tab, config_dict, last_activity_url):
                 };
             })()
         ''')
-        debug.log(f"[FAMI HOME DEBUG] Selector check: {debug_selectors}")
-        debug.log(f"[FAMI HOME DEBUG] area_auto_select.enable: {config_dict['area_auto_select'].get('enable', True)}")
+        debug.log(f"[FAMI HOME] Selector check: {debug_selectors}")
+        debug.log(f"[FAMI HOME] area_auto_select.enable: {config_dict['area_auto_select'].get('enable', True)}")
 
     # 1. Cart page
     if page_type == 'cart':
