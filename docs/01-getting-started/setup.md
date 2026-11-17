@@ -85,7 +85,7 @@ pip install -r requirement.txt
 | `fansigo.py` | FANSI GO |
 | `funone.py` | FunOne |
 
-各平台的完成度見 [專案架構概覽](project_overview.md#平台支援狀態)。Urbtix 雖然出現在設定介面的首頁選單中，但尚未實作，選了不會動作。
+各平台的實作狀態見 [專案架構概覽](project_overview.md#平台支援狀態)。Urbtix 雖然出現在設定介面的首頁選單中，但尚未實作，選了不會動作。
 
 ---
 

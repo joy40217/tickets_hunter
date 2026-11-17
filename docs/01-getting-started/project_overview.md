@@ -2,7 +2,7 @@
 
 **文件說明**：介紹 Tickets Hunter 專案的整體架構、核心程式模組與檔案組織結構
 **目標受眾**：開發者。一般使用者請改看 [guide/](../../guide/README.md)
-**最後更新**：2026-11-14
+**最後更新**：2026-11-17
 
 ---
 
@@ -53,36 +53,34 @@ debug.log("[TAG] message")
 
 ## 平台支援狀態
 
-### ZenDriver 完全支援（15 個平台）
+各平台在 12 階段的實作狀態見 [函式結構分析與平台索引](../02-development/structure.md#平台實作狀態)，這裡只列有哪些平台，不另外列完成度。
 
-| 平台 | 完成度 | 說明 |
-|------|--------|------|
-| **TixCraft 拓元** | 84.4% | Tixcraft Family 成員 |
-| **Teamear 添翼** | 84% | Tixcraft Family 成員 |
-| **Indievox 獨立音樂** | 84% | Tixcraft Family 成員 |
-| **KKTIX** | 100% | 台灣主流平台 |
-| **TicketPlus 遠大** | 85% | 台灣主流平台 |
-| **iBon** | 100% | 台灣主流平台（Shadow DOM） |
-| **KHAM 寬宏** | 90% | 年代/寬宏系統 |
-| **年代售票** | 100% | 年代/寬宏系統 |
-| **UDN 售票** | 90% | 年代/寬宏系統 |
-| **Ticketmaster SG** | 89% | 新加坡，與拓元共用 `tixcraft.py` |
-| **HK Ticketing** | 90% | 香港平台 |
-| **澳門銀河** | — | 與 HK Ticketing 共用 `hkticketing.py`，完成度未單獨評估 |
-| **Ticketek** | — | 澳洲，與 HK Ticketing 共用 `hkticketing.py`，完成度未單獨評估 |
-| **FamiTicket** | 80% | 全家網票務 |
-| **FunOne** | 92% | 台灣平台 |
+### 已有實作（17 個平台）
 
-### 部分支援（2 個平台）
-| 平台 | 完成度 | 說明 |
-|------|--------|------|
-| **Cityline** | 85% | 香港平台，進行中 |
-| **FANSI GO** | 58% | 台灣平台，基本功能 |
+| 平台 | 說明 |
+|------|------|
+| **TixCraft 拓元** | Tixcraft Family 成員 |
+| **Teamear 添翼** | Tixcraft Family 成員 |
+| **Indievox 獨立音樂** | Tixcraft Family 成員 |
+| **KKTIX** | 台灣主流平台 |
+| **TicketPlus 遠大** | 台灣主流平台 |
+| **iBon** | 台灣主流平台（Shadow DOM） |
+| **KHAM 寬宏** | 年代/寬宏系統 |
+| **年代售票** | 年代/寬宏系統 |
+| **UDN 售票** | 年代/寬宏系統 |
+| **Ticketmaster SG** | 新加坡，與拓元共用 `tixcraft.py` |
+| **HK Ticketing** | 香港平台 |
+| **澳門銀河** | 與 HK Ticketing 共用 `hkticketing.py` |
+| **Ticketek** | 澳洲，與 HK Ticketing 共用 `hkticketing.py` |
+| **FamiTicket** | 全家網票務 |
+| **FunOne** | 台灣平台 |
+| **Cityline** | 香港平台 |
+| **FANSI GO** | 台灣平台 |
 
 ### 未實作（1 個平台）
-| 平台 | 完成度 | 說明 |
-|------|--------|------|
-| **Urbtix** | 0% | 設定介面的首頁選單選得到，但主迴圈沒有對應的處理，選了不會動作 |
+| 平台 | 說明 |
+|------|------|
+| **Urbtix** | 設定介面的首頁選單選得到，但主迴圈沒有對應的處理，選了不會動作 |
 
 ---
 
@@ -227,7 +225,7 @@ tickets_hunter/
 ```
 ticket_automation_standard.md  ← 定義標準架構（12 階段功能模組）
     ↓
-structure.md  ← 平台實作分析（函數索引 + 完整度評分）
+structure.md  ← 平台實作分析（函數索引 + 各階段的實作狀態）
     ↓
 development_guide.md  ← 開發規範指南（檢查清單 + 拆分原則）
 ```
@@ -252,5 +250,5 @@ development_guide.md  ← 開發規範指南（檢查清單 + 拆分原則）
 
 - [安裝與環境設定](setup.md) — 引導開發者完成 Tickets Hunter 環境設定、依賴套件安裝與開發環境準備
 - [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
-- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與功能完整度評分
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
 - [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
