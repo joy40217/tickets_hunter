@@ -853,33 +853,28 @@ async def nodriver_funone_click_refresh_button(tab, config_dict):
     try:
         click_refresh_js = '''
         (function() {
-            // Find the refresh button - look for text containing "instant update" or similar
+            // FunOne's ticket status button carries the round_info_refresh class
+            // (nodriver_funone_check_sold_out relies on the same class).
+            const classed = document.querySelector('button.round_info_refresh:not(:disabled), .round_info_refresh button:not(:disabled)');
+            if (classed) {
+                classed.click();
+                return { success: true, buttonText: 'round_info_refresh' };
+            }
+
+            // Then by text, Chinese or English.
+            const words = ['即時更新', '更新票況', '重新整理', '刷新', 'instant', 'update', 'refresh', 'reload'];
             const buttons = document.querySelectorAll('button, div[role="button"], a[role="button"]');
-
             for (const btn of buttons) {
-                const text = btn.textContent || '';
-                // Match various refresh button patterns
-                if (text.includes('instant') || text.includes('Instant') ||
-                    text.includes('update') || text.includes('Update') ||
-                    text.includes('refresh') || text.includes('Refresh') ||
-                    text.includes('reload') || text.includes('Reload')) {
-                    if (!btn.disabled) {
-                        btn.click();
-                        return { success: true, buttonText: text.substring(0, 50) };
-                    }
-                }
-            }
-
-            // Fallback: look for button with refresh icon (SVG with certain classes)
-            const iconButtons = document.querySelectorAll('button svg, button i[class*="refresh"], button i[class*="sync"]');
-            for (const icon of iconButtons) {
-                const btn = icon.closest('button');
-                if (btn && !btn.disabled) {
+                const text = (btn.textContent || '').trim();
+                const lower = text.toLowerCase();
+                if (text && words.some(w => lower.includes(w)) && !btn.disabled) {
                     btn.click();
-                    return { success: true, buttonText: 'icon_button' };
+                    return { success: true, buttonText: text.substring(0, 50) };
                 }
             }
 
+            // No generic icon fallback: the first button holding an SVG can be a "+"
+            // quantity button of another ticket type. The caller reloads instead.
             return { success: false, reason: 'no_refresh_button_found' };
         })()
         '''
@@ -1657,9 +1652,13 @@ async def nodriver_funone_auto_reload(tab, config_dict):
             const bodyText = document.body.textContent || '';
             const title = document.title || '';
 
-            // Error page patterns
-            if (bodyText.includes('503') || bodyText.includes('502') || bodyText.includes('500') ||
-                title.includes('Error') || bodyText.includes('Service Unavailable')) {
+            // Error page patterns. Only the title, or a short page, counts: a plain
+            // substring test on the whole body also matched prices such as 2,500 and
+            // numbers inside inline scripts, so a normal event page reloaded every pass.
+            const errorWords = /(?<![\\d,.$])50[0234](?![\\d,.])|Service Unavailable|Bad Gateway|Internal Server Error|Gateway Time-?out/i;
+            const visibleText = (document.body.innerText || '').trim();
+            if (errorWords.test(title) || title.includes('Error') ||
+                (visibleText.length < 600 && errorWords.test(visibleText))) {
                 return { status: 'error', reason: 'server_error' };
             }
 
@@ -1742,16 +1741,29 @@ async def nodriver_funone_auto_reload(tab, config_dict):
             page_status = status.get('status')
             reason = status.get('reason', '')
 
+            interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+            if not isinstance(interval, (int, float)):
+                interval = 0
+
             if page_status == 'error':
+                # Stage 12: a recovery reload, so it runs even at interval 0, but
+                # waits at least 1 second and never while paused.
                 debug.log(f"[FUNONE] Error page detected: {reason}, reloading...")
+                if await wait_before_reload(max(interval, 1), config_dict):
+                    return False
                 await tab.reload()
                 return True
 
             elif page_status == 'coming_soon':
                 auto_reload_coming_soon = config_dict.get("tixcraft", {}).get("auto_reload_coming_soon_page", True)
                 if auto_reload_coming_soon:
-                    debug.log("[FUNONE] Coming soon page, auto-reloading...")
-                    await tab.sleep(1)
+                    # Stage 3: a polling reload; 0 means auto reload is off (#396).
+                    if interval <= 0:
+                        debug.log("[FUNONE] Coming soon page; auto reload is off (0)")
+                        return False
+                    debug.log(f"[FUNONE] Coming soon page, reloading in {interval}s...")
+                    if await wait_before_reload(interval, config_dict):
+                        return False
                     await tab.reload()
                     return True
 
