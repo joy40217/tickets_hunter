@@ -230,6 +230,18 @@ async def nodriver_ibon_login(tab, config_dict, driver):
         return {'success': False, 'reason': 'no_cookie_configured'}
 
     debug.log(f"[IBON LOGIN] Setting ibon cookie (NoDriver) with length: {len(ibonqware)}")
+
+    # Stage 2: a badly pasted cookie still gets written and the user only sees the
+    # bot bounce back to the homepage, so say it once. Warn rather than refuse: which
+    # fields every account type carries has not been confirmed on live cookies.
+    cookie_problem = ""
+    if ibonqware.strip().lower().startswith("ibonqware="):
+        cookie_problem = "it starts with 'ibonqware=', paste only the Value column"
+    elif 'mem_id=' not in ibonqware:
+        cookie_problem = "it has no mem_id field, it may be incomplete or expired"
+    if cookie_problem and _state.get("cookie_warned") != ibonqware:
+        _state["cookie_warned"] = ibonqware
+        debug.warn(f"[IBON LOGIN] The setting 'ibon cookie ibonqware' looks wrong: {cookie_problem}")
     debug.log(f"[IBON LOGIN] Cookie contains mem_id: {'mem_id=' in ibonqware}")
     debug.log(f"[IBON LOGIN] Cookie contains mem_email: {'mem_email=' in ibonqware}")
     debug.log(f"[IBON LOGIN] Cookie contains huiwanTK: {'huiwanTK=' in ibonqware}")
@@ -2506,11 +2518,13 @@ async def nodriver_ibon_keyin_captcha_code(tab, answer="", auto_submit=False, co
                     else:
                         debug.log("[IBON CAPTCHA INPUT] Submit button not found or disabled")
 
-                    # Remove alert handler
+                    # Remove only this submit handler. Without the handler argument
+                    # zendriver drops every dialog handler, including the global
+                    # ibon alert handler, which is never registered again.
                     try:
-                        tab.remove_handlers(cdp.page.JavascriptDialogOpening)
-                    except:
-                        pass
+                        tab.remove_handlers(cdp.page.JavascriptDialogOpening, handle_submit_dialog)
+                    except Exception:
+                        debug.exception("[IBON CAPTCHA INPUT] removing the submit alert handler failed:")
                 else:
                     debug.log("[IBON CAPTCHA INPUT] Ticket number not selected, skip submit")
 

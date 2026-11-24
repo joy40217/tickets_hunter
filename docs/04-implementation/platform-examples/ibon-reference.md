@@ -387,12 +387,13 @@ ibon 各選擇函式裡的等待（等購買按鈕、等區域表格、等票數
 - **ibon 首頁一載入就會跳出公告 `alert`**，這時處理器還沒註冊。所以 `nodriver_goto_homepage()`（`src/nodriver_tixcraft.py`）在前往首頁後會再呼叫 `dismiss_pending_ibon_dialog()`，把已經跳出的那一個關掉。
 - **結帳頁只自動關閉售完、被搶先這類訊息。** 其他對話方塊（例如付款確認）留給使用者處理。
 - **暫停時不處理 `alert`**，交給使用者手動操作。
+- **驗證碼送出時另外掛的處理器，送出後只移除它自己。** zendriver 的 `remove_handlers()` 不帶處理器參數時會移除同類型的全部處理器，連全域處理器一起拿掉；而全域處理器只註冊一次，被移除後就不會再回來。
 
 ---
 
 ## 設定範例
 
-Cookie 在設定介面的「ibon cookie ibonqware」欄位填寫，存放於 `accounts.ibonqware`。
+Cookie 在設定介面的「ibon cookie ibonqware」欄位填寫，存放於 `accounts.ibonqware`。值看起來不對時（以 `ibonqware=` 開頭，或找不到 `mem_id` 欄位），`nodriver_ibon_login()` 會警告一次，但仍照樣寫入。
 
 ```json
 {
