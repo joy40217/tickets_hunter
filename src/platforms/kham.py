@@ -5032,15 +5032,18 @@ async def _find_best_seats_in_row(tab, seat_analysis, config_dict):
                         }}
                     }} else {{
                         // 不連續模式：從中間選起
-                        if (row.middleSeats.length >= ticketNumber) {{
-                            const startIdx = Math.floor((row.middleSeats.length - ticketNumber) / 2);
-                            for (let i = 0; i < ticketNumber; i++) {{
+                        // Take only what is still missing: earlier rows may already
+                        // have contributed seats, and the total must not exceed ticketNumber.
+                        const remaining = ticketNumber - selectedSeats.length;
+                        if (row.middleSeats.length >= remaining) {{
+                            const startIdx = Math.floor((row.middleSeats.length - remaining) / 2);
+                            for (let i = 0; i < remaining; i++) {{
                                 selectedSeats.push(row.middleSeats[startIdx + i]);
                             }}
                             found = true;
                         }} else {{
-                            const startIdx = Math.max(0, Math.floor((row.totalSeats - ticketNumber) / 2));
-                            for (let i = 0; i < Math.min(ticketNumber, row.totalSeats); i++) {{
+                            const startIdx = Math.max(0, Math.floor((row.totalSeats - remaining) / 2));
+                            for (let i = 0; i < Math.min(remaining, row.totalSeats); i++) {{
                                 if (startIdx + i < row.seats.length) {{
                                     selectedSeats.push(row.seats[startIdx + i]);
                                 }}
@@ -5191,15 +5194,18 @@ async def _find_best_seats_in_row(tab, seat_analysis, config_dict):
                         }}
                     }} else {{
                         // 不連續模式：從中間選起
-                        if (column.middleSeats.length >= ticketNumber) {{
-                            const startIdx = Math.floor((column.middleSeats.length - ticketNumber) / 2);
-                            for (let i = 0; i < ticketNumber; i++) {{
+                        // Take only what is still missing: earlier rows may already
+                        // have contributed seats, and the total must not exceed ticketNumber.
+                        const remaining = ticketNumber - selectedSeats.length;
+                        if (column.middleSeats.length >= remaining) {{
+                            const startIdx = Math.floor((column.middleSeats.length - remaining) / 2);
+                            for (let i = 0; i < remaining; i++) {{
                                 selectedSeats.push(column.middleSeats[startIdx + i]);
                             }}
                             found = true;
                         }} else {{
-                            const startIdx = Math.max(0, Math.floor((column.totalSeats - ticketNumber) / 2));
-                            for (let i = 0; i < Math.min(ticketNumber, column.totalSeats); i++) {{
+                            const startIdx = Math.max(0, Math.floor((column.totalSeats - remaining) / 2));
+                            for (let i = 0; i < Math.min(remaining, column.totalSeats); i++) {{
                                 if (startIdx + i < column.seats.length) {{
                                     selectedSeats.push(column.seats[startIdx + i]);
                                 }}
@@ -5245,6 +5251,11 @@ async def _find_best_seats_in_row(tab, seat_analysis, config_dict):
                     console.log('[TICKET SEAT] Selected titles: ' +
                                selectedSeats.map(s => s.title).join(', '));
                 }}
+            }}
+
+            // Never hand back more seats than requested.
+            if (selectedSeats.length > ticketNumber) {{
+                selectedSeats.length = ticketNumber;
             }}
 
             return {{
@@ -5478,6 +5489,35 @@ async def _execute_seat_selection(tab, seats_to_click, config_dict):
         result_dict = {}
     return result_dict.get('success', False)
 
+CONST_ERA_SELECTED_SEAT_JS = """
+(() => document.querySelectorAll(
+    '#TBL td[style*="icon_chair_select"], #locationChoice table td[style*="icon_chair_select"]'
+).length)()
+"""
+
+
+async def _count_selected_era_seats(tab):
+    """Number of seats currently marked as selected on the ERA Ticket seat map, or None if unknown."""
+    try:
+        value = await tab.evaluate(CONST_ERA_SELECTED_SEAT_JS)
+    except Exception:
+        util.create_process_debug_logger().exception("[ERA TICKET SEAT] counting selected seats failed:")
+        return None
+    if isinstance(value, dict):
+        value = value.get('value')
+    return value if isinstance(value, int) else None
+
+
+def _warn_era_seat_count_once(selected, ticket_number):
+    key = (selected, ticket_number)
+    if _state.get("era_seat_count_warned") == key:
+        return
+    _state["era_seat_count_warned"] = key
+    util.create_process_debug_logger().warn(
+        f"[ERA TICKET SEAT] {selected} seats are selected but the ticket number is {ticket_number}; "
+        "the order is not submitted. Please adjust the seats by hand.")
+
+
 async def nodriver_ticket_seat_auto_select(tab, config_dict):
     """
     年代售票 - 自動選擇座位，優化策略：中間區域優先 + 舞台方向智慧選座
@@ -5500,22 +5540,49 @@ async def nodriver_ticket_seat_auto_select(tab, config_dict):
     is_seat_assigned = False
     show_debug = config_dict["advanced"].get("verbose", False)
     debug = util.create_debug_logger(enabled=show_debug)
+    ticket_number = config_dict["ticket_number"]
 
     try:
+        # Stage 5: only pick the seats that are still missing, so seats kept from an
+        # earlier pass (or a retry after "seat taken") do not push the total over.
+        selected_before = await _count_selected_era_seats(tab)
+        if selected_before is None:
+            selected_before = 0
+        need = ticket_number - selected_before
+        if need <= 0:
+            if need < 0:
+                _warn_era_seat_count_once(selected_before, ticket_number)
+            return need == 0
+        pick_config = config_dict
+        if need != ticket_number:
+            pick_config = dict(config_dict)
+            pick_config["ticket_number"] = need
+            debug.log(f"[ERA TICKET SEAT] {selected_before} seats already selected, picking {need} more")
+
         # Step 1: 分析座位品質
-        seat_analysis = await _analyze_seat_quality(tab, config_dict)
+        seat_analysis = await _analyze_seat_quality(tab, pick_config)
 
         debug.log(f"[ERA TICKET SEAT] Stage direction: {seat_analysis.get('direction', 'unknown')}")
         debug.log(f"[ERA TICKET SEAT] Found {seat_analysis.get('totalSeats', 0)} available seats")
 
         # Step 2: 尋找最佳座位組合
-        best_seats = await _find_best_seats_in_row(tab, seat_analysis, config_dict)
+        best_seats = await _find_best_seats_in_row(tab, seat_analysis, pick_config)
 
         # Step 3: 執行座位選擇
-        is_seat_assigned = await _execute_seat_selection(tab, best_seats, config_dict)
+        is_clicked = await _execute_seat_selection(tab, best_seats, pick_config)
 
-        if is_seat_assigned:
-            debug.log(f"[ERA TICKET SEAT] Selected {best_seats.get('count', 0)} seats successfully")
+        # Step 4: click() does not raise and a seat can be taken between the scan and
+        # the click, so count what the page shows before allowing the submit.
+        if is_clicked:
+            selected_after = await _count_selected_era_seats(tab)
+            is_seat_assigned = selected_after == ticket_number
+            if is_seat_assigned:
+                debug.log(f"[ERA TICKET SEAT] Selected {selected_after} seats successfully")
+            elif selected_after is not None and selected_after > ticket_number:
+                _warn_era_seat_count_once(selected_after, ticket_number)
+            else:
+                debug.log(f"[ERA TICKET SEAT] {selected_after} of {ticket_number} seats selected, "
+                          "not submitting; the next pass picks the rest")
 
     except Exception:
         debug.exception("[ERROR] [ERA TICKET SEAT] Seat selection error:")
@@ -5536,7 +5603,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
     """
     # 函數開始檢查暫停 [T004修正]
     if await check_and_handle_pause(config_dict):
-        return False, False, False
+        return False
 
     show_debug = config_dict["advanced"].get("verbose", False)
     debug = util.create_debug_logger(enabled=show_debug)
@@ -5560,11 +5627,20 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
     except Exception:
         debug.exception("[ERA TICKET SEAT] Error checking selected seats:")
 
-    # If already selected enough seats, skip seat selection and go to submit
-    if already_selected_count >= ticket_number:
+    # If exactly enough seats are selected, skip seat selection and go to submit.
+    # More than wanted is never submitted; the user has to fix it by hand.
+    if already_selected_count > ticket_number:
+        _warn_era_seat_count_once(already_selected_count, ticket_number)
+        return False
+    if already_selected_count == ticket_number:
         debug.log(f"[ERA TICKET SEAT] Already have {already_selected_count} seats (need {ticket_number}), skipping to submit")
         is_seat_type_assigned = True
         is_seat_assigned = True
+    elif already_selected_count > 0:
+        # Part of the seats are kept from an earlier pass: the seat map is already
+        # showing, so do not click the ticket type again; just pick the rest.
+        is_seat_type_assigned = True
+        is_seat_assigned = await nodriver_ticket_seat_auto_select(tab, config_dict)
     else:
         # Step 1: Select seat type
         area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
