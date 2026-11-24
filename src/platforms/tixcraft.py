@@ -2027,6 +2027,17 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         # Format: "\"keyword1\",\"keyword2\"" → ['keyword1', 'keyword2']
         # Supports OR logic - iterates through keywords until match found
         area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
+        if not area_keyword_array:
+            # Stage 5: a hand-edited settings.json (e.g. VIP;1F, or no quotes) does not
+            # parse, and the empty list used to mean "never select, reload forever"
+            # with fallback skipped too. Say so once and split it the simple way.
+            if _state.get("area_keyword_warned") != area_keyword:
+                _state["area_keyword_warned"] = area_keyword
+                debug.warn("[TIXCRAFT AREA] the setting 'area keyword' is not in the expected format; "
+                           "re-save it from the settings page. Splitting it on ';' or ',' for now.")
+            delimiter = util.CONST_KEYWORD_DELIMITER if util.CONST_KEYWORD_DELIMITER in area_keyword else ','
+            area_keyword_array = [k.strip().strip('"').strip("'") for k in area_keyword.split(delimiter)]
+            area_keyword_array = [k for k in area_keyword_array if k]
         area_keyword_array = list(dict.fromkeys(area_keyword_array))
 
         # T011: Early return pattern - iterate keywords in priority order.

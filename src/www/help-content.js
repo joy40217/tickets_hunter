@@ -232,15 +232,15 @@ const HELP_CONTENT = {
 
   tixcraft_sid: {
     title: '拓元家族 Cookie',
-    short: '填入已登入的拓元/iVIS/拓聚 Session Cookie',
+    short: '填入已登入的拓元／Ticketmaster／獨立音樂 Session Cookie',
     detail: `
-      <p>填入後程式可跳過登入頁面直接搶票。適用平台：<strong>TixCraft（拓元）</strong>、<strong>iVIS</strong>、<strong>拓聚 TicketPlus</strong>。</p>
+      <p>填入後程式可跳過登入頁面直接搶票。適用平台：<strong>TixCraft（拓元，含添翼）</strong>、<strong>Ticketmaster SG</strong>、<strong>Indievox（獨立音樂）</strong>。依「網址」的網域決定寫入哪一個 Cookie。</p>
       <p><strong>取得步驟（Chrome）：</strong></p>
       <ol>
         <li>在瀏覽器登入 TixCraft</li>
         <li>按 <code>F12</code> 開啟開發人員工具</li>
         <li>點選「Application」→「Cookies」→ 選擇 tixcraft.com</li>
-        <li>找到 <code>TIXUISID</code>（或 <code>IVUISID</code> / <code>TIXPUISID</code>）</li>
+        <li>找到 <code>TIXUISID</code>（拓元）、<code>TIXPUISID</code>（Ticketmaster SG）或 <code>IVUISID</code>（獨立音樂）</li>
         <li>複製 Value 欄位的值貼入此處</li>
       </ol>
       <p class="text-warning-emphasis small mb-0"><strong>注意：</strong>正確的 TIXUISID 不應以 "g." 開頭。若以 "g." 開頭，表示您複製了錯誤的值。</p>`,
@@ -1112,15 +1112,15 @@ const HELP_CONTENT_EN_META = {
   },
   tixcraft_sid: {
     title: 'TixCraft family cookie',
-    short: 'Paste a logged-in session cookie for TixCraft, iVIS, or TicketPlus.',
+    short: 'Paste a logged-in session cookie for TixCraft, Ticketmaster SG, or Indievox.',
     detailHtml: `
-      <p>With this cookie, the bot can skip the login page and start directly from an authenticated session. Supported platforms: <strong>TixCraft</strong>, <strong>iVIS</strong>, and <strong>TicketPlus</strong>.</p>
+      <p>With this cookie, the bot can skip the login page and start directly from an authenticated session. Supported platforms: <strong>TixCraft</strong> (including Teamear), <strong>Ticketmaster SG</strong>, and <strong>Indievox</strong>. The domain of the homepage URL decides which cookie is written.</p>
       <p><strong>How to get it in Chrome:</strong></p>
       <ol>
         <li>Log in to TixCraft in your browser.</li>
         <li>Press <code>F12</code> to open Developer Tools.</li>
         <li>Open "Application" -> "Cookies" -> select <code>tixcraft.com</code>.</li>
-        <li>Find <code>TIXUISID</code> (or <code>IVUISID</code> / <code>TIXPUISID</code>).</li>
+        <li>Find <code>TIXUISID</code> (TixCraft), <code>TIXPUISID</code> (Ticketmaster SG), or <code>IVUISID</code> (Indievox).</li>
         <li>Copy the Value field and paste it here.</li>
       </ol>
       <p class="text-warning-emphasis small mb-0"><strong>Note:</strong> A correct <code>TIXUISID</code> should not start with <code>g.</code>. If it does, you copied the wrong value.</p>`,

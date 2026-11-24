@@ -221,12 +221,18 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
             debug.log("[DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
             if auto_reload_coming_soon_page and len(formated_area_list) == 0:
                 # Auto reload if no dates available
-                debug.log("[DATE FALLBACK] Auto-reloading page...")
-                try:
-                    await wait_before_reload(config_dict["advanced"]["auto_reload_page_interval"], config_dict)  # ends early on pause or stop
-                    await tab.reload()
-                except:
-                    debug.exception("[CITYLINE DATE] reload failed:")
+                # Stage 4: 0 means auto reload is off (settings help: "0 = 停用"),
+                # as on TixCraft (#396); a pause during the wait also skips the reload.
+                interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+                if not isinstance(interval, (int, float)) or interval <= 0:
+                    debug.log("[DATE FALLBACK] No dates yet; auto reload is off (0)")
+                else:
+                    debug.log(f"[DATE FALLBACK] Auto-reloading page in {interval}s...")
+                    try:
+                        if not await wait_before_reload(interval, config_dict):  # ends early on pause or stop
+                            await tab.reload()
+                    except Exception:
+                        debug.exception("[CITYLINE DATE] reload failed:")
             else:
                 debug.log("[DATE FALLBACK] Waiting for manual intervention...")
             return False
