@@ -746,17 +746,17 @@ async def nodriver_kham_date_auto_select(tab, domain_name, config_dict):
     if not is_date_assign_by_bot and auto_reload_coming_soon_page_enable:
         if is_coming_soon or formated_area_list is None or len(formated_area_list) == 0:
             try:
-                # Wait before reload (use config interval)
+                # Stage 4: 0 means auto reload is off (settings help: "0 = 停用"),
+                # as on TixCraft (#396); it used to wait 1 second and reload anyway.
                 reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0.0)
-                debug.log(("[TICKET.COM] Sale not open yet" if is_coming_soon else "[KHAM DATE] No date available")
-                          + f"; reloading in {reload_interval if reload_interval > 0 else 1}s")
-                if reload_interval > 0:
-                    await wait_before_reload(reload_interval, config_dict)  # ends early on pause or stop
-                else:
-                    await tab.sleep(1.0)  # Default 1 second delay
-
-                await tab.reload()
-                await tab.sleep(0.5)  # Wait for page to start loading
+                reload_enabled = isinstance(reload_interval, (int, float)) and reload_interval > 0
+                debug.log(("[ERA TICKET] Sale not open yet" if is_coming_soon else "[KHAM DATE] No date available")
+                          + (f"; reloading in {reload_interval}s" if reload_enabled else "; auto reload is off (0)"))
+                if reload_enabled:
+                    # The wait ends early on pause or stop; the main loop handles it then.
+                    if not await wait_before_reload(reload_interval, config_dict):
+                        await tab.reload()
+                        await tab.sleep(0.5)  # Wait for page to start loading
             except Exception:
                 debug.exception("[KHAM DATE] Auto reload exception:")
 
@@ -1465,16 +1465,21 @@ async def nodriver_kham_performance(tab, config_dict, ocr, domain_name, model_na
         )
 
     if is_need_refresh:
-        debug.log("[KHAM PERFORMANCE] is_need_refresh:", is_need_refresh)
-        # Stage 5: area sold out / keyword not matched -> reload and retry.
+        # Stage 5: area sold out / keyword not matched -> reload and retry, unless
+        # the interval is 0, which means auto reload is off (as on TixCraft, #396).
+        reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0.0)
+        reload_enabled = isinstance(reload_interval, (int, float)) and reload_interval > 0
+        debug.log("[KHAM PERFORMANCE] no area selected; "
+                  + ("reloading" if reload_enabled else "auto reload is off (0)"))
+        if not reload_enabled:
+            return is_price_assign_by_bot, False
         try:
             await tab.reload()
         except Exception:
             debug.exception("[KHAM PERFORMANCE] Area reload exception:")
         # Wait AFTER the reload: a DOM read before the new document parses sees
         # zero area rows and reloads forever. The same wait throttles the refresh
-        # rate (#322); the settle floor applies even when the interval is 0.
-        reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 0.0)
+        # rate (#322).
         await wait_before_reload(max(reload_interval, CONST_KHAM_RELOAD_SETTLE), config_dict)  # ends early on pause or stop
         # The page is reloading and the current DOM is stale, so skip the
         # captcha/submit attempt this round. Returning is_captcha_sent=False
@@ -4463,19 +4468,19 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
     debug = util.create_debug_logger(config_dict)
     is_seat_type_assigned = False
 
-    # Clean keyword quotes
-    # NOTE: This function only supports single keyword or space-separated AND logic (e.g., "VIP 區")
-    # For multiple keywords with OR logic, caller should use JSON parsing and iterate
-    if area_keyword_item and len(area_keyword_item) > 0:
-        try:
+    # Stage 5: the caller passes the whole area keyword setting. Split it into its
+    # keyword groups ("A","B" -> ["A", "B"]) and try them in order; inside one group
+    # spaces still mean AND. A value that is not in the quoted format is used as one
+    # group, as before.
+    keyword_groups = []
+    if area_keyword_item and len(area_keyword_item.strip()) > 0:
+        keyword_groups = [k for k in util.parse_keyword_string_to_array(area_keyword_item.strip())
+                          if isinstance(k, str) and k.strip()]
+        if not keyword_groups:
             area_keyword_clean = area_keyword_item.strip()
             if area_keyword_clean.startswith('"') and area_keyword_clean.endswith('"'):
                 area_keyword_clean = area_keyword_clean[1:-1]
-
-            # Use the cleaned keyword directly (no comma split to avoid incorrect AND logic)
-            area_keyword_item = area_keyword_clean
-        except Exception:
-            debug.exception("[ERA TICKET SEAT TYPE] Keyword parse error:")
+            keyword_groups = [area_keyword_clean]
 
     try:
         from zendriver import cdp
@@ -4584,34 +4589,34 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             debug.log("[ERA TICKET SEAT TYPE] All buttons are disabled or excluded")
             return False
 
-        # Step 5: Match button using keyword logic
+        # Step 5: Match button using keyword logic, one keyword group at a time
         matched_button = None
 
-        for button in enabled_buttons:
-            button_text = button['text']
-            if not button_text:
-                continue
-
-            # Keyword matching logic
-            is_match = True
-            if area_keyword_item and len(area_keyword_item) > 0:
-                keywords = area_keyword_item.split(' ')
+        for keyword_group in keyword_groups:
+            keywords = [kw for kw in keyword_group.split(' ') if kw]
+            for button in enabled_buttons:
+                button_text = button['text']
+                if not button_text:
+                    continue
                 row_text = util.format_keyword_string(button_text)
-                for kw in keywords:
-                    formatted_kw = util.format_keyword_string(kw)
-                    if formatted_kw not in row_text:
-                        is_match = False
-                        break
-
-            if is_match:
-                matched_button = button
-                debug.log(f"[ERA TICKET SEAT TYPE] Matched: {button_text}")
+                if all(util.format_keyword_string(kw) in row_text for kw in keywords):
+                    matched_button = button
+                    debug.log(f"[ERA TICKET SEAT TYPE] Matched '{keyword_group}': {button_text}")
+                    break
+            if matched_button is not None:
                 break
 
-        # If no keyword match, select first enabled button as fallback
+        # No keyword group matched (the area keyword usually names an area, not a
+        # ticket type): prefer the full-price type, so a discount type that needs
+        # proof at the door (身障, 陪同者) is never picked just for being first.
         if matched_button is None:
-            matched_button = enabled_buttons[0]
-            debug.log(f"[ERA TICKET SEAT TYPE] No keyword match, using first button: {matched_button['text']}")
+            for button in enabled_buttons:
+                if any(word in (button['text'] or '') for word in ('原價', '全票')):
+                    matched_button = button
+                    break
+            if matched_button is None:
+                matched_button = enabled_buttons[0]
+            debug.log(f"[ERA TICKET SEAT TYPE] No keyword match, using: {matched_button['text']}")
 
         # Step 6: Click button using CDP
         try:
