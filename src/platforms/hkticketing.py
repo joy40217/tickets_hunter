@@ -67,6 +67,33 @@ __all__ = [
 # Module-level state (replaces global hkticketing_dict)
 _state = {}
 
+# Type 02 confirm order page: the main loop re-enters it every pass while the URL
+# stays on #/confirmOrder, and each call presses the submit button. Cap the presses.
+CONST_HKT_CONFIRM_MAX_SUBMITS = 3
+CONST_HKT_CONFIRM_GAP_SECONDS = 5
+
+
+async def _hkticketing_reload_if_enabled(tab, config_dict, debug, log_tag):
+    """Stage 5: reload a page where no area was selected, honouring the interval.
+
+    0 means auto reload is off (settings help: "0 = 停用"), as on TixCraft (#396).
+    The wait ends early on pause or stop, and then the page is not reloaded.
+    """
+    interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+    if not isinstance(interval, (int, float)) or interval <= 0:
+        debug.log(f"[{log_tag}] no area selected; auto reload is off (0)")
+        return False
+    debug.log(f"[{log_tag}] no area selected; reloading in {interval}s")
+    if await wait_before_reload(interval, config_dict):
+        return False
+    try:
+        await tab.reload()
+    except Exception:
+        debug.exception(f"[{log_tag}] page reload failed:")
+        return False
+    return True
+
+
 
 # ====================================================================================
 # HKTicketing Platform (hkticketing.com / galaxymacau.com / ticketek.com.au)
@@ -467,12 +494,15 @@ async def nodriver_hkticketing_date_assign(tab, config_dict):
         except Exception:
             debug.exception("[HKTICKETING DATE] find #p options date list fail:")
 
-        if area_list:
+        # Stage 4: an empty date list means the page is not ready yet. The old
+        # check sat inside "if area_list:", which is only true for a non-empty
+        # list, so the reload below never ran.
+        if not area_list:
+            is_page_ready = False
+        else:
             area_list_count = len(area_list)
 
-            if area_list_count == 0:
-                is_page_ready = False
-            else:
+            if area_list_count > 0:
                 formated_area_list = []
                 # Filter list
                 for row in area_list:
@@ -614,13 +644,14 @@ async def nodriver_hkticketing_date_auto_select(tab, config_dict, fail_list):
         if auto_reload_coming_soon_page:
             debug.log("[HKTICKETING DATE] Page not ready, reloading...")
 
-            if config_dict["advanced"]["auto_reload_page_interval"] > 0:
-                await wait_before_reload(config_dict["advanced"]["auto_reload_page_interval"], config_dict)  # ends early on pause or stop
-
-            try:
-                await tab.reload()
-            except Exception:
-                debug.exception("[HKTICKETING DATE] page reload failed:")
+            interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
+            if not isinstance(interval, (int, float)) or interval <= 0:
+                debug.log("[HKTICKETING DATE] auto reload is off (0)")
+            elif not await wait_before_reload(interval, config_dict):  # ends early on pause or stop
+                try:
+                    await tab.reload()
+                except Exception:
+                    debug.exception("[HKTICKETING DATE] page reload failed:")
 
     return is_date_submiting, fail_list
 
@@ -1965,6 +1996,9 @@ async def nodriver_hkticketing_type02_performance(tab, config_dict):
             tab, config_dict, area_keyword
         )
         debug.log(f"[HKTICKETING TYPE02] Area assigned: {is_area_assigned}")
+        if not is_area_assigned and is_need_refresh:
+            await _hkticketing_reload_if_enabled(tab, config_dict, debug, "HKTICKETING TYPE02 AREA")
+            return False
     else:
         is_area_assigned = True  # Skip if disabled
 
@@ -2292,6 +2326,8 @@ async def nodriver_hkticketing_performance(tab, config_dict, domain_name):
 
         # Click next button
         await nodriver_hkticketing_next_button_press(tab, config_dict)
+    elif is_need_refresh:
+        await _hkticketing_reload_if_enabled(tab, config_dict, debug, "HKTICKETING AREA")
 
     return is_price_assign_by_bot
 
@@ -2490,6 +2526,11 @@ async def nodriver_hkticketing_main(tab, url, config_dict):
 
     debug = util.create_debug_logger(config_dict)
 
+    # Leaving the Type 02 confirm order page resets its submit count.
+    if '#/confirmOrder' not in url:
+        _state["type02_confirm_submits"] = 0
+        _state["type02_confirm_warned"] = False
+
     # Handle URL redirect (queue pages, error pages)
     is_redirected = await nodriver_hkticketing_url_redirect(tab, url, config_dict)
     if is_redirected:
@@ -2595,8 +2636,22 @@ async def nodriver_hkticketing_main(tab, url, config_dict):
     if is_type02_confirm_page:
         debug.log("[HKTICKETING] Type 02 Confirm Order page detected")
 
+        # Stage 10: press submit at most a few times, some seconds apart, then leave
+        # the page to the user instead of pressing again on every pass.
+        submits = _state.get("type02_confirm_submits", 0)
+        if submits >= CONST_HKT_CONFIRM_MAX_SUBMITS:
+            if not _state.get("type02_confirm_warned"):
+                _state["type02_confirm_warned"] = True
+                debug.warn(f"[HKTICKETING TYPE02] still on the confirm order page after {submits} submits; "
+                           "please finish this page by hand")
+            return tab
+        if time.time() - _state.get("type02_confirm_last_time", 0) < CONST_HKT_CONFIRM_GAP_SECONDS:
+            return tab
+        _state["type02_confirm_last_time"] = time.time()
+
         # Handle confirm order: delivery method, agree checkbox, submit button
-        await nodriver_hkticketing_type02_confirm_order(tab, config_dict)
+        if await nodriver_hkticketing_type02_confirm_order(tab, config_dict):
+            _state["type02_confirm_submits"] = submits + 1
         return tab
 
     # Type 02 Checkout/Payment Page (#/generateSeat) - SUCCESS!
