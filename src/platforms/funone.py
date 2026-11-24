@@ -4,6 +4,7 @@
 
 import asyncio
 import base64
+import json
 import re
 import time
 
@@ -630,49 +631,32 @@ async def nodriver_funone_area_auto_select(tab, url, config_dict):
 
         debug.log(f"[FUNONE] Clicking area '{ticket_name}' (index: {original_index}, type: {ticket_type})")
 
+        # Stage 5: original_index counts every .zone_box, sold-out ones included, so
+        # click that same box and confirm it is still the chosen, enabled area. The
+        # list above only ever comes from .zone_box, so there is no other element to try.
         click_ticket_js = f'''
         (function() {{
-            // First try FunOne-specific zone_box elements
-            const zoneBoxes = document.querySelectorAll('.zone_box');
-            if (zoneBoxes.length > 0) {{
-                const availableBoxes = [];
-                for (const box of zoneBoxes) {{
-                    if (!box.classList.contains('disabled')) {{
-                        availableBoxes.push(box);
-                    }}
-                }}
-                if (availableBoxes.length > {original_index}) {{
-                    availableBoxes[{original_index}].click();
-                    return true;
-                }}
+            const box = document.querySelectorAll('.zone_box')[{int(original_index)}];
+            if (!box || box.classList.contains('disabled')) {{
+                return false;
             }}
-
-            // Fallback to generic button search
-            const items = document.querySelectorAll('button, [role="button"], .ticket-type, [class*="ticket"], [class*="area"]');
-            const tickets = [];
-
-            for (const item of items) {{
-                const text = item.textContent || '';
-                const isDisabled = item.disabled || item.classList.contains('disabled') || item.classList.contains('sold-out');
-
-                if (text.length > 2 && text.length < 300 && !isDisabled) {{
-                    if (/\\$|NT|TWD|\\d+元|區|票/.test(text) || text.includes('票種')) {{
-                        tickets.push(item);
-                    }}
-                }}
+            const expected = {json.dumps(ticket_name)};
+            const zoneName = box.querySelector('.zone_name');
+            const name = (zoneName ? (zoneName.innerText || zoneName.textContent || '') : '').trim();
+            const fullText = (box.innerText || box.textContent || '').trim().replace(/\\s+/g, ' ');
+            if (expected && name !== expected && !fullText.includes(expected)) {{
+                return false;
             }}
-
-            if (tickets.length > {original_index}) {{
-                tickets[{original_index}].click();
-                return true;
-            }}
-            return false;
+            box.click();
+            return true;
         }})()
         '''
         clicked = await tab.evaluate(click_ticket_js)
 
         if clicked:
             debug.log(f"[FUNONE] Ticket type {target_index} clicked")
+        else:
+            debug.log(f"[FUNONE] Area '{ticket_name}' changed or sold out before the click, trying again next pass")
 
         return clicked
 
