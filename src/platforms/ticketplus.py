@@ -843,11 +843,15 @@ async def nodriver_ticketplus_date_auto_select(tab, config_dict):
     return is_date_clicked
 
 
-async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword):
-    """TicketPlus unified selector - language-independent ticket type/area selection."""
+async def nodriver_ticketplus_unified_select(tab, config_dict, area_keyword, allow_fallback=True):
+    """TicketPlus unified selector - language-independent ticket type/area selection.
+
+    allow_fallback=False keeps a missed keyword from falling back to any area, so a
+    caller trying several keyword groups can defer the fallback to the last one.
+    """
     debug = util.create_debug_logger(config_dict)
     auto_select_mode = config_dict["area_auto_select"]["mode"]
-    area_auto_fallback = config_dict.get('area_auto_fallback', False)
+    area_auto_fallback = config_dict.get('area_auto_fallback', False) and allow_fallback
     ticket_number = config_dict["ticket_number"]
     keyword_exclude = config_dict.get("keyword_exclude", "")
 
@@ -1736,7 +1740,11 @@ async def nodriver_ticketplus_order(tab, config_dict, ocr, Captcha_Browser):
     if len(keyword_array) > 0:
         # Each attempt logs its own outcome (selected, or why not).
         for keyword_index, area_keyword_item in enumerate(keyword_array):
-            is_price_assign_by_bot = await nodriver_ticketplus_unified_select(tab, config_dict, area_keyword_item)
+            # Stage 5: fall back only on the last keyword group, otherwise a miss on
+            # the first group picks any area before the later groups are tried.
+            is_price_assign_by_bot = await nodriver_ticketplus_unified_select(
+                tab, config_dict, area_keyword_item,
+                allow_fallback=(keyword_index == len(keyword_array) - 1))
 
             if is_price_assign_by_bot:
                 keyword_matched = True

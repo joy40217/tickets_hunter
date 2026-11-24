@@ -950,7 +950,7 @@ async def nodriver_ibon_allow_not_adjacent_seat(tab, config_dict):
 
     return is_finish_checkbox_click
 
-async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_item=""):
+async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_item="", allow_fallback=True):
     """
     ibon seat area auto-selection for NEW Event page format (NoDriver version)
 
@@ -969,7 +969,9 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
     """
     debug = util.create_debug_logger(config_dict)
     auto_select_mode = config_dict["area_auto_select"]["mode"]
-    area_auto_fallback = config_dict.get('area_auto_fallback', False)  # T021: Safe access for new field
+    # Stage 5: allow_fallback=False lets a caller that tries several keyword groups
+    # fall back only after all of them missed (it then calls again with "").
+    area_auto_fallback = config_dict.get('area_auto_fallback', False) and allow_fallback  # T021
     ticket_number = config_dict["ticket_number"]
 
     is_price_assign_by_bot = False
@@ -1142,6 +1144,14 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
                             # (cannot use TR class since all areas share the same TR)
                             is_area_disabled = ('已售完' in seat_text)
 
+                            # Stage 5: every area shares this TR, so clicking the TR
+                            # lands on its centre whatever area was chosen. Click the
+                            # area's own name cell instead; without it, do not click.
+                            name_td_idx = td_indices[i+1]
+                            area_backend_node_id = None
+                            if name_td_idx < len(backend_node_ids):
+                                area_backend_node_id = backend_node_ids[name_td_idx]
+
                             # Build area data object
                             area_data = {
                                 'index': area_index,
@@ -1151,7 +1161,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
                                 'seatText': seat_text,
                                 'innerHTML': f'<tr><td>{area_name}</td><td>{price}</td><td>{seat_text}</td></tr>',
                                 'tr_node_index': tr_idx,
-                                'backend_node_id': tr_backend_node_id
+                                'backend_node_id': area_backend_node_id
                             }
                             areas_data.append(area_data)
                             area_index += 1
@@ -1389,7 +1399,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
 
     return is_need_refresh, is_price_assign_by_bot
 
-async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item=""):
+async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="", allow_fallback=True):
     """
     ibon seat area auto-selection (NoDriver version)
 
@@ -1412,7 +1422,9 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="")
 
     debug = util.create_debug_logger(config_dict)
     auto_select_mode = config_dict["area_auto_select"]["mode"]
-    area_auto_fallback = config_dict.get('area_auto_fallback', False)  # T021: Safe access for new field
+    # Stage 5: allow_fallback=False lets a caller that tries several keyword groups
+    # fall back only after all of them missed (it then calls again with "").
+    area_auto_fallback = config_dict.get('area_auto_fallback', False) and allow_fallback  # T021
     ticket_number = config_dict["ticket_number"]
 
     is_price_assign_by_bot = False
@@ -4184,7 +4196,8 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         area_keyword_array = []
 
                     for area_keyword_item in area_keyword_array:
-                        is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item)
+                        is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(
+                            tab, config_dict, area_keyword_item, allow_fallback=False)
                         if not is_need_refresh:
                             break
 
@@ -4495,7 +4508,8 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                         area_keyword_array = []
 
                     for area_keyword_item in area_keyword_array:
-                        is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_item)
+                        is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_event_area_auto_select(
+                            tab, config_dict, area_keyword_item, allow_fallback=False)
                         if not is_need_refresh:
                             break
 
@@ -4687,7 +4701,25 @@ async def nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser):
                     # Call area selection function (simplified version for testing)
                     # TODO: Implement nodriver_ibon_performance() wrapper with OR logic
                     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
-                    is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, area_keyword)
+                    # Stage 5: try each keyword group in order, then fall back once,
+                    # as the other ibon area pages do. Passing the whole string as one
+                    # keyword never matched when two or more groups were set.
+                    is_need_refresh, is_price_assign_by_bot = False, False
+                    area_keyword_array = util.parse_keyword_string_to_array(area_keyword) if area_keyword else []
+                    if area_keyword and not area_keyword_array:
+                        debug.warn("[IBON AREA] the area keyword is not in the expected format and is ignored")
+                    if area_keyword_array:
+                        for area_keyword_item in area_keyword_array:
+                            is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(
+                                tab, config_dict, area_keyword_item, allow_fallback=False)
+                            if not is_need_refresh:
+                                break
+                        if not is_price_assign_by_bot and is_need_refresh and config_dict.get("area_auto_fallback", False):
+                            debug.log("[IBON AREA] No keyword group matched, area_auto_fallback=true: "
+                                      f"choosing by area_select_order='{config_dict['area_auto_select']['mode']}'")
+                            is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, "")
+                    else:
+                        is_need_refresh, is_price_assign_by_bot = await nodriver_ibon_area_auto_select(tab, config_dict, "")
 
                     # Auto-reload if no available ticket areas found
                     if is_need_refresh:

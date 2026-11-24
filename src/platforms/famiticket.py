@@ -367,16 +367,20 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
 
     return is_date_selected
 
-async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
+async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item, allow_fallback=True):
     """
     FamiTicket area auto selection
 
     Reference: chrome_tixcraft.py line 3520 (fami_area_auto_select)
+
+    allow_fallback=False keeps a missed keyword from falling back to any area,
+    so a caller trying several keyword groups can defer the fallback to the last one.
     """
     debug = util.create_debug_logger(config_dict)
 
     auto_select_mode = config_dict["area_auto_select"].get("mode", CONST_FROM_TOP_TO_BOTTOM)
-    area_auto_fallback = config_dict.get('area_auto_fallback', False)
+    area_auto_fallback = config_dict.get('area_auto_fallback', False) and allow_fallback
+    fallback_deferred = config_dict.get('area_auto_fallback', False) and not allow_fallback
 
 
     is_area_selected = False
@@ -447,6 +451,9 @@ async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
             if area_auto_fallback:
                 debug.log("[AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
                 matched_areas = formated_area_list
+            elif fallback_deferred:
+                debug.log(f"[FAMI AREA] no area matched '{area_keyword_item}', trying the next keyword group")
+                return True, False
             else:
                 debug.log("[AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
                 return True, False
@@ -519,11 +526,14 @@ async def nodriver_fami_date_to_area(tab, config_dict, last_activity_url):
 
     is_area_selected = False
 
-    for keyword_item in keyword_groups:
+    for keyword_index, keyword_item in enumerate(keyword_groups):
         debug.log(f"[FAMI DATE TO AREA] Trying keyword group: '{keyword_item}'")
 
+        # Stage 5: fall back only after the last keyword group, otherwise a miss on
+        # the first group picks any area before the later groups are ever tried.
         is_need_refresh, is_area_selected = await nodriver_fami_area_auto_select(
-            tab, config_dict, keyword_item
+            tab, config_dict, keyword_item,
+            allow_fallback=(keyword_index == len(keyword_groups) - 1)
         )
 
         if is_area_selected:
