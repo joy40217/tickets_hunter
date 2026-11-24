@@ -3,6 +3,7 @@
 """platforms/fansigo.py -- FANSI GO platform (go.fansi.me)."""
 
 import asyncio
+import time
 import json
 import re
 from urllib.parse import quote, unquote
@@ -40,6 +41,12 @@ __all__ = [
 
 # Module-level state (replaces global fansigo_dict)
 _state = {}
+
+# Stage 2: the login page stays on /login while a reload is loading, and a failed
+# Cognito login can clear the form, so both would repeat on every main-loop pass.
+CONST_FANSIGO_MAX_COOKIE_RELOADS = 2
+CONST_FANSIGO_MAX_COGNITO_SUBMITS = 2
+CONST_FANSIGO_LOGIN_RETRY_GAP_SECONDS = 10
 
 # FANSI GO URL patterns
 FANSIGO_URL_PATTERNS = {
@@ -263,9 +270,21 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
 
             await asyncio.sleep(0.3)
 
-            # Submit
+            # Submit, a limited number of times: a wrong password must not turn into
+            # a failed login on every pass, which can lock the account.
+            submits = _state.get("cognito_submits", 0)
+            if submits >= CONST_FANSIGO_MAX_COGNITO_SUBMITS:
+                if not _state.get("cognito_warned"):
+                    _state["cognito_warned"] = True
+                    debug.warn(f"[FANSIGO SIGNIN] login was submitted {submits} times without success; "
+                               "please log in by hand")
+                return False
+            if time.time() - _state.get("cognito_last_submit", 0) < CONST_FANSIGO_LOGIN_RETRY_GAP_SECONDS:
+                return False
             submit_el = await tab.query_selector('input[name="signInSubmitButton"]')
             if submit_el:
+                _state["cognito_submits"] = submits + 1
+                _state["cognito_last_submit"] = time.time()
                 await submit_el.click()
                 debug.log("[FANSIGO] Cognito login submitted")
 
@@ -803,20 +822,30 @@ async def nodriver_fansigo_main(tab, url, config_dict):
     page_type = get_fansigo_page_type(url)
 
     # Log page type change
-    if page_type != _state.get("last_page_type"):
+    previous_page_type = _state.get("last_page_type")
+    if page_type != previous_page_type:
         debug.log(f"[FANSIGO] Page type: {page_type}")
         _state["last_page_type"] = page_type
 
+    # Back on a page past login: a later trip to the login page starts fresh.
+    if page_type not in ("login", "unknown"):
+        _state["cookie_reloads"] = 0
+        _state["cognito_submits"] = 0
+        _state["cognito_warned"] = False
+        _state["login_warned"] = False
+
     # Handle login page - try account login or cookie + reload
     if page_type == "login":
-        # If cookie was already injected but we're back on login page, cookie may be expired
-        if _state["is_cookie_injected"]:
-            debug.log("[FANSIGO] Cookie was injected but login page detected, cookie may be expired")
-            _state["is_cookie_injected"] = False
-        # Reset signin flag so retry is possible if Cognito redirected back
-        if _state.get("is_signin_submitted"):
-            debug.log("[FANSIGO] Login page revisited, resetting signin flag for retry")
-            _state["is_signin_submitted"] = False
+        # Only when the login page is entered again from another page, not on every
+        # pass while it is loading: resetting here each pass reloaded it forever.
+        if previous_page_type != "login":
+            if _state["is_cookie_injected"]:
+                debug.log("[FANSIGO] Cookie was injected but login page detected, cookie may be expired")
+                _state["is_cookie_injected"] = False
+            # Reset signin flag so retry is possible if Cognito redirected back
+            if _state.get("is_signin_submitted"):
+                debug.log("[FANSIGO] Login page revisited, resetting signin flag for retry")
+                _state["is_signin_submitted"] = False
 
         fansigo_account = config_dict.get("accounts", {}).get("fansigo_account", "").strip()
         fansigo_password = config_dict.get("accounts", {}).get("fansigo_password", "").strip()
@@ -826,10 +855,17 @@ async def nodriver_fansigo_main(tab, url, config_dict):
                 await nodriver_fansigo_signin(tab, url, config_dict)
                 _state["is_signin_submitted"] = True
         elif not _state["is_cookie_injected"]:
+            if _state.get("cookie_reloads", 0) >= CONST_FANSIGO_MAX_COOKIE_RELOADS:
+                if not _state.get("login_warned"):
+                    _state["login_warned"] = True
+                    debug.warn("[FANSIGO LOGIN] still on the login page after setting the cookie; "
+                               "it may be expired, please log in by hand or paste a new cookie")
+                return tab
             # Try cookie injection then reload
             injected = await nodriver_fansigo_inject_cookie(tab, config_dict)
             _state["is_cookie_injected"] = True
             if injected:
+                _state["cookie_reloads"] = _state.get("cookie_reloads", 0) + 1
                 debug.log("[FANSIGO] Cookie injected on login page, reloading")
                 await tab.reload()
             else:
