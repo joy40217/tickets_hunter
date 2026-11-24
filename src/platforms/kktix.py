@@ -983,6 +983,7 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
     debug = util.create_debug_logger(config_dict)
 
     answer_list = []
+    left_for_user = False  # answer filled but next left to the user (setting off)
     success = False  # 初始化按鈕點擊狀態
 
     # 批次檢查頁面元素狀態
@@ -1052,11 +1053,18 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
                                     return {{ success: false, error: "Input is disabled or readonly" }};
                                 }}
 
+                                // json.dumps keeps quotes and backslashes in the answer intact
+                                const answer = {json.dumps(inferred_answer_string)};
+
+                                // Already filled with this answer (the user is reviewing it): keep it.
+                                if (input.value === answer) {{
+                                    return {{ success: true, value: input.value, already: true }};
+                                }}
+
                                 // 模擬人類打字
                                 input.focus();
                                 input.value = "";
 
-                                const answer = "{inferred_answer_string}";
                                 for (let i = 0; i < answer.length; i++) {{
                                     input.value += answer[i];
                                     input.dispatchEvent(new Event('input', {{ bubbles: true }}));
@@ -1077,6 +1085,13 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
 
                         if fill_result and fill_result.get('success'):
                             debug.log(f"[KKTIX CAPTCHA] Captcha answer filled successfully: {inferred_answer_string}")
+
+                            # Stage 7: honour "KKTIX點選下一步按鈕". When it is off the
+                            # answer is filled and the page is left for the user to submit.
+                            if not config_dict["kktix"].get("auto_press_next_step_button", True):
+                                debug.log("[KKTIX CAPTCHA] auto_press_next_step_button is off, answer filled, not pressing next")
+                                left_for_user = True
+                                break
 
                             # 短暫延遲後點擊按鈕
                             button_delay = random.uniform(0.5, 1.2)
@@ -1107,7 +1122,7 @@ async def nodriver_kktix_reg_captcha(tab, config_dict, fail_list, registrationsN
                         retry_delay = random.uniform(0.8, 1.5)
                         await tab.sleep(retry_delay)
 
-                if not success:
+                if not success and not left_for_user:
                     debug.log("[KKTIX CAPTCHA] All captcha filling attempts failed")
 
     return fail_list, is_question_popup, success
