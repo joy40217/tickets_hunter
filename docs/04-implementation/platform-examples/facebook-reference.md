@@ -1,7 +1,7 @@
 # 平台實作參考：Facebook（登入輔助模組）
 
 **文件說明**：Facebook 登入輔助模組的實作參考，說明何時觸發、自動填入帳密的流程與已知限制。
-**最後更新**：2026-11-17
+**最後更新**：2026-11-25
 
 > **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
 > 實際的選擇器、等待時間與判斷條件以 `src/platforms/facebook.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
@@ -23,7 +23,7 @@
 
 ### 核心特點
 ✅ **優勢**：
-- 極簡實作，只有 2 個函式，沒有模組狀態
+- 極簡實作，只有 2 個函式；模組狀態只記錄嘗試次數
 - 自動填入 Facebook 帳號與密碼
 - 填完密碼後送出 Enter 鍵
 - 登入之後的轉跳由 Facebook 與原本的售票網站處理，本模組不介入
@@ -46,7 +46,7 @@
 
 | 階段 | 函式名稱 | 說明 |
 |------|---------|------|
-| Main | `nodriver_facebook_main()` | 進入點：讀取帳號密碼，帳號長度足夠才呼叫登入 |
+| Main | `nodriver_facebook_main()` | 進入點：讀取帳號密碼、限制嘗試次數，條件符合才呼叫登入 |
 | Stage 2 | `nodriver_facebook_login()` | 填入帳號、密碼並送出 Enter |
 
 ---
@@ -69,18 +69,16 @@ Facebook 的判斷寫在 `src/nodriver_tixcraft.py` 的 `main()` 分派區段最
 ### 流程
 
 1. **讀取設定**：`nodriver_facebook_main()` 讀取 `accounts.facebook_account` 與 `accounts.facebook_password`，去掉前後空白
-2. **長度檢查**：帳號長度大於 4 個字元才繼續；否則什麼都不做
-3. **填帳號**：`nodriver_facebook_login()` 找到帳號欄位後輸入帳號
-4. **填密碼並送出**：找到密碼欄位後輸入密碼，接著以 CDP 送出 Enter 的按下與放開事件
-5. **等待**：送出後等待 2 秒再返回主迴圈
+2. **條件檢查**：帳號長度大於 4 個字元才繼續；密碼空白時不自動登入，只提示一次請使用者手動登入
+3. **次數限制**：同一段時間內最多嘗試 2 次，兩次之間至少隔 10 秒；距離上次嘗試超過 10 分鐘才重新計算。用完次數後提示一次請使用者手動登入
+4. **填入帳密**：`nodriver_facebook_login()` 以共用的原生 setter 直接設定帳號與密碼欄位的值，會取代欄位原有的內容；任一欄位找不到或填入失敗就不送出
+5. **送出並等待**：以 CDP 送出 Enter 的按下與放開事件，再等待 2 秒（期間可暫停）
 
 ### 注意事項
 
-- **沒有防重入狀態。** 模組沒有 `_state`，主迴圈每一輪只要網址還停在登入頁就會再呼叫一次。輸入帳號前也不會先清空欄位，所以登入沒有成功（密碼錯誤、跳出驗證）而頁面仍停在同一個網址時，帳號密碼會被重複輸入並重複送出。修改這個模組時應優先補上防重入與重試上限。
-- **只檢查帳號長度。** 密碼沒有長度檢查，密碼留空時仍會輸入空字串並送出 Enter。
-- **欄位找不到時只印訊息。** 找不到帳號欄位會印出 `[FACEBOOK] account input not found` 後繼續找密碼欄位；找不到密碼欄位則不會送出 Enter。兩則訊息都是直接印出，不受「輸出除錯訊息」開關控制。
-- **不驗證結果。** 送出後不檢查是否登入成功；是否離開登入頁，由主迴圈下一輪的網址判斷決定。
-- **等待期間不檢查暫停。** 送出後的 2 秒等待用的是 `asyncio.sleep()`，使用者在這 2 秒內按暫停要等它結束才生效。
+- **為什麼限制次數。** 主迴圈每一輪只要網址還停在登入頁就會呼叫一次；登入失敗（密碼錯誤、跳出驗證）時重複送出，可能讓 Facebook 暫時鎖住帳號。次數與間隔寫在模組開頭的常數。
+- **欄位找不到時不送出。** 只要帳號或密碼欄位任一個找不到，就不按 Enter，訊息 `[FACEBOOK LOGIN] account or password input not found` 只在開啟「輸出除錯訊息」時顯示。
+- **不驗證結果。** 送出後不檢查是否登入成功；是否離開登入頁，由主迴圈下一輪的網址判斷決定。仍停在登入頁時，等 10 秒後才會嘗試第二次。
 - **與「擋掉 Facebook 連線」互斥。** 進階設定的「擋掉 Facebook 連線」（`advanced.block_facebook_network`）開啟時，`nodrver_block_urls()` 會把 `*facebook.com/*` 加入封鎖清單，Facebook 登入頁的網址也符合這個樣式。需要用 Facebook 登入時請保持關閉。
 
 ---
@@ -122,7 +120,7 @@ Facebook 的判斷寫在 `src/nodriver_tixcraft.py` 的 `main()` 分派區段最
 | 設定介面欄位 | 設定鍵 | 說明 |
 |-------------|--------|------|
 | Facebook → 帳號 | `accounts.facebook_account` | 長度需大於 4 個字元才會啟用自動登入；留空即停用本模組 |
-| Facebook → 密碼 | `accounts.facebook_password` | 沒有長度檢查 |
+| Facebook → 密碼 | `accounts.facebook_password` | 空白時不自動登入 |
 
 **安全提醒**：Facebook 帳密儲存於本機 `settings.json`，請確保該檔案不被提交至版本控制。
 
@@ -136,8 +134,9 @@ Facebook 的判斷寫在 `src/nodriver_tixcraft.py` 的 `main()` 分派區段最
 |------|---------|------|
 | 判斷是否為 Facebook 登入頁 | `main()` | 在 `src/nodriver_tixcraft.py`，以網址開頭比對 |
 | 讀取帳密、判斷是否啟用 | `nodriver_facebook_main()` | 帳號長度大於 4 個字元才啟用 |
-| 帳號欄位輸入 | `nodriver_facebook_login()` | 輸入前不清空欄位 |
-| 密碼欄位輸入與送出 | `nodriver_facebook_login()` | 以 CDP 鍵盤事件送出 Enter |
+| 帳號、密碼欄位填入 | `nodriver_facebook_login()` | 以共用的原生 setter 設定，取代欄位原有內容 |
+| 送出 | `nodriver_facebook_login()` | 以 CDP 鍵盤事件送出 Enter |
+| 嘗試次數限制 | `nodriver_facebook_main()` | 最多 2 次、間隔至少 10 秒 |
 | 封鎖 Facebook 連線 | `nodrver_block_urls()` | 在 `src/nodriver_tixcraft.py`，與本模組互斥 |
 
 ---
@@ -164,13 +163,15 @@ Facebook 的判斷寫在 `src/nodriver_tixcraft.py` 的 `main()` 分派區段最
 1. 確認「Facebook」列的帳號已填寫，且長度大於 4 個字元
 2. 確認網址以 `https://www.facebook.com/login.php?` 開頭（其他形式的登入網址不會觸發）
 3. 確認進階設定的「擋掉 Facebook 連線」為關閉
-4. 檢查主控台是否出現 `[FACEBOOK] account input not found` 或 `[FACEBOOK] password input not found`，出現代表頁面欄位已改版，請對照 `nodriver_facebook_login()` 內的選擇器並回報
+4. 開啟「輸出除錯訊息」，檢查是否出現 `[FACEBOOK LOGIN] account or password input not found`，出現代表頁面欄位已改版，請對照 `nodriver_facebook_login()` 內的選擇器並回報
+5. 確認「Facebook」列的密碼已填寫；密碼空白時只會提示手動登入
+6. 已經嘗試過 2 次時不會再自動登入，見下一節
 
-### 帳號欄位被重複輸入好幾次
+### 提示「Facebook login did not succeed after 2 tries」
 
-**症狀**：帳號欄位裡同一個帳號被輸入好幾次，並重複送出
-**原因**：模組沒有防重入狀態（見特殊設計 1 的注意事項），登入沒有成功、頁面仍停在登入頁時就會發生
-**解法**：手動完成登入，或先清空「Facebook」列的帳號讓模組停用
+**症狀**：出現這則警告後，停在 Facebook 登入頁不再自動填入
+**原因**：已經自動送出 2 次仍停在登入頁，為了避免帳號被鎖，模組不再嘗試
+**解法**：手動完成登入；確認「Facebook」列的帳密正確。距離上次嘗試超過 10 分鐘後，再到登入頁會重新計算次數
 
 ---
 
