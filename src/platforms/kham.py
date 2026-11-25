@@ -21,6 +21,7 @@ from zendriver import cdp
 import util
 from nodriver_common import (
     wait_before_reload,
+    sleep_with_pause_check,
     asyncio_sleep_with_pause_check,
     check_and_handle_pause,
     nodriver_check_checkbox,
@@ -4663,12 +4664,16 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
                 is_seat_type_assigned = True
                 debug.log(f"[ERA TICKET SEAT TYPE] Successfully clicked: {matched_button['text']}")
 
-                # Wait for seat table to load (initial wait for AJAX to start)
-                await tab.sleep(1.5)
+                # Wait for seat table to load (initial wait for AJAX to start).
+                # Stage 5: these waits stop as soon as the user pauses.
+                await sleep_with_pause_check(tab, 1.5, config_dict)
 
                 # [Optimized] Smart wait using lightweight querySelector instead of DOM Snapshot
                 seats_loaded = False
                 for i in range(20):  # Max 10 seconds (20 * 0.5s)
+                    if await check_and_handle_pause(config_dict):
+                        debug.log("[ERA TICKET SEAT TYPE] Paused, stop waiting for the seat table")
+                        break
                     try:
                         # Use querySelector - 10x faster than DOM Snapshot
                         check_result = await tab.evaluate('''
@@ -5658,7 +5663,9 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
         if is_seat_type_assigned:
             # Additional wait for DOM to fully stabilize after AJAX update
             # Increased to 2s to ensure AJAX completes
-            await tab.sleep(2.0)
+            if await sleep_with_pause_check(tab, 2.0, config_dict) or await check_and_handle_pause(config_dict):
+                debug.log("[ERA TICKET SEAT MAIN] Paused, leaving seat selection to the user")
+                return False
             is_seat_assigned = await nodriver_ticket_seat_auto_select(tab, config_dict)
 
     # Step 3: Handle captcha (reuse KHAM OCR)
@@ -5727,7 +5734,8 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                 # Wait up to 5 seconds for dialog to appear
                 dialog_closed = False
                 for i in range(10):  # 10 attempts * 0.5s = 5 seconds
-                    await tab.sleep(0.5)
+                    if await sleep_with_pause_check(tab, 0.5, config_dict):
+                        break
                     try:
                         dialog_btn = await tab.query_selector('div.ui-dialog-buttonset > button[type="button"]')
                         if dialog_btn:
@@ -5764,9 +5772,9 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
     # Step 5: Check for seat taken dialog and retry if needed
     if not is_submit_success:
         is_seat_taken = await nodriver_ticket_check_seat_taken_dialog(tab, config_dict)
-        if is_seat_taken:
+        if is_seat_taken and not await check_and_handle_pause(config_dict):
             # Seat was taken, retry seat selection
-            await tab.sleep(0.5)
+            await sleep_with_pause_check(tab, 0.5, config_dict)
             is_seat_assigned = await nodriver_ticket_seat_auto_select(tab, config_dict)
 
             # Retry captcha if needed
@@ -5806,7 +5814,8 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                         # Check and close success dialog (same logic as initial submit)
                         dialog_closed = False
                         for i in range(10):  # 10 attempts * 0.5s = 5 seconds
-                            await tab.sleep(0.5)
+                            if await sleep_with_pause_check(tab, 0.5, config_dict):
+                                break
                             try:
                                 dialog_btn = await tab.query_selector('div.ui-dialog-buttonset > button[type="button"]')
                                 if dialog_btn:
