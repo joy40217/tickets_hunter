@@ -257,7 +257,7 @@ config_dict["tixcraft"]["pass_date_is_sold_out"]  # 是否跳過售完日期
 └── verify_date_selected(driver, selected_text: str) -> bool
 ```
 
-**回退策略** (v1.2 更新為條件式遞補)：
+**遞補策略**（v1.2 起依「日期自動遞補」設定）：
 1. **優先策略**：使用 `date_keyword` 比對（依序比對，第一個相符就停止）
    - 支援多關鍵字：`"10/03;10/04;10/05"`（分號分隔）
    - 依序嘗試每個關鍵字，**第一個比對成功即停止**
@@ -347,7 +347,7 @@ config_dict["advanced"]["disable_adjacent_seat"]    # 是否禁用相鄰座位
 └── verify_area_selected(driver, selected_text: str) -> bool
 ```
 
-**回退策略** (v1.2 更新為條件式遞補)：
+**遞補策略**（v1.2 起依「區域自動遞補」設定）：
 1. **優先策略**：使用 `area_keyword` 比對（依序比對，第一個相符就停止）
    - 先套用 `keyword_exclude` 排除不要的區域（輪椅、身障、視線不良等）
    - 支援多關鍵字：`"搖滾A;搖滾B;VIP"`（分號分隔）

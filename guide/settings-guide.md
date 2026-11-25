@@ -208,7 +208,7 @@ python settings.py
 | center | 取中間 | 平衡策略 |
 | random | 隨機變化 | 增加變化性（預設） |
 
-**詳細說明**：參考 [自動回退策略](keyword-mechanism.md#自動回退策略)
+**詳細說明**：參考 [自動遞補策略](keyword-mechanism.md#自動遞補策略)
 
 ---
 
@@ -325,7 +325,7 @@ python settings.py
 | center | 取中間 | 中等價位 |
 | random | 隨機變化 | 分散風險（預設） |
 
-**詳細說明**：參考 [自動回退策略](keyword-mechanism.md#自動回退策略)
+**詳細說明**：參考 [自動遞補策略](keyword-mechanism.md#自動遞補策略)
 
 ---
 

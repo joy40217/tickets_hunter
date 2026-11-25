@@ -120,10 +120,10 @@ Restricted View、燈柱遮蔽、視線不完整。
 **解法**（`src/platforms/cityline.py`）：
 
 1. **乾淨比對文字**：`_cityline_area_match_text()` 只抽取 `.price-degree`（區名）+ `.price-num`（價格）組成比對字串，不用整列文字。整列含狀態字、剩餘座位、隱藏 i18n 等雜訊，短關鍵字（如 `"GA"`、`"799"`）會誤中雜訊而選錯區，且誤中方式因活動而異。
-2. **單次過濾**：`_cityline_collect_available_areas()` 一次把售罄與 `keyword_exclude` 濾掉，關鍵字比對與條件回退共用同一份乾淨候選清單——被排除的區域不可能在回退時被自動選取。
+2. **單次過濾**：`_cityline_collect_available_areas()` 一次把售罄與 `keyword_exclude` 濾掉，關鍵字比對與條件遞補共用同一份乾淨候選清單——被排除的區域不可能在遞補時被自動選取。
 3. **live-DOM 重查點擊**：`_cityline_click_area_radio()` 在單次 `tab.evaluate` 內用乾淨文字對即時 DOM 重查該列並點擊 radio（原子操作，無 stale handle、無時間差）；失敗才回退到原 handle，找不到 radio 時明確記 log（不再靜默）。
 
-**與標準模式的關係**：Stage 5 主流程不變——共用 `util.is_row_match_keyword()` 比對、條件回退機制、`util.get_target_item_from_matched_list()` 選擇——僅「比對文字來源」與「點擊執行」兩步為平台特有處理。其他平台頁面在選擇期間穩定，直接點擊配對階段的 handle 即可；若日後有平台出現同類重繪競態，可複用此模式。
+**與標準模式的關係**：Stage 5 主流程不變——共用 `util.is_row_match_keyword()` 比對、條件遞補機制、`util.get_target_item_from_matched_list()` 選擇——僅「比對文字來源」與「點擊執行」兩步為平台特有處理。其他平台頁面在選擇期間穩定，直接點擊配對階段的 handle 即可；若日後有平台出現同類重繪競態，可複用此模式。
 
 ---
 

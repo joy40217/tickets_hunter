@@ -46,7 +46,7 @@
    - 優先使用關鍵字比對（依序比對，第一個相符就停止）
    - 關鍵字失敗時根據 `date_auto_fallback` / `area_auto_fallback` 決定是否遞補
    - 嚴格模式 (false, 預設)：停止執行，避免誤購
-   - 自動遞補模式 (true)：回退使用 mode 自動選擇
+   - 自動遞補模式 (true)：依 mode 自動選擇
 3. **函式拆分原則**：原子化、可組合、可測試、可重用
 
 ### 函式命名規範
@@ -342,8 +342,8 @@ FamiTicket 主流程
 ├── nodriver_fami_login                      # platforms/famiticket.py ✅ (帳號密碼登入，HTTP-Only Cookie)
 ├── nodriver_fami_activity                   # platforms/famiticket.py ✅ (活動頁面「購買」按鈕)
 ├── nodriver_fami_verify                     # platforms/famiticket.py ✅ (驗證問題/實名認證)
-├── nodriver_fami_date_auto_select           # platforms/famiticket.py ✅ (日期選擇+條件回退 date_auto_fallback)
-├── nodriver_fami_area_auto_select           # platforms/famiticket.py ✅ (區域選擇+AND邏輯+條件回退)
+├── nodriver_fami_date_auto_select           # platforms/famiticket.py ✅ (日期選擇+條件遞補 date_auto_fallback)
+├── nodriver_fami_area_auto_select           # platforms/famiticket.py ✅ (區域選擇+AND邏輯+條件遞補)
 ├── nodriver_fami_date_to_area               # platforms/famiticket.py ✅ (日期/區域協調器)
 ├── nodriver_fami_ticket_select              # platforms/famiticket.py ✅ (票種選擇頁面)
 └── nodriver_fami_home_auto_select           # platforms/famiticket.py ✅ (首頁入口分派)
@@ -928,7 +928,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 - `nodriver_fami_login()` - 帳號密碼登入（HTTP-Only Cookie）
 - `nodriver_fami_activity()` - 活動頁面處理
 - `nodriver_fami_verify()` - 驗證問題/實名認證
-- `nodriver_fami_date_auto_select()` - 日期選擇+條件回退
+- `nodriver_fami_date_auto_select()` - 日期選擇+條件遞補
 - `nodriver_fami_area_auto_select()` - 區域選擇+AND邏輯
 - `nodriver_fami_date_to_area()` - 日期/區域協調器
 - `nodriver_fami_ticket_select()` - 票種選擇頁面

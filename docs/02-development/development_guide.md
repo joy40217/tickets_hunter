@@ -95,7 +95,7 @@
 
 #### 階段 4：日期選擇
 - `{platform}_date_auto_select()` - 自動選擇日期
-- 偵測版面型別 → 關鍵字比對 → mode 回退選擇
+- 偵測版面型別 → 關鍵字比對 → 自動遞補（依 mode）
 - 支援多關鍵字、排除過濾、售完狀態處理
 
 #### 階段 5：區域/座位選擇
@@ -558,7 +558,7 @@ def platform_function(driver, config_dict):
   - [ ] 偵測日期版面型別（按鈕/下拉/日曆）
   - [ ] 取得所有日期選項 `get_all_date_options()`
   - [ ] 關鍵字比對 `match_date_by_keyword()`（讀取 `date_keyword`）
-  - [ ] 回退策略：根據 `mode` 自動選擇（from top/bottom/center/random）
+  - [ ] 自動遞補：開啟「日期自動遞補」時根據 `mode` 自動選擇（from top/bottom/center/random）
   - [ ] 點擊日期元素 `click_date_element()`
   - [ ] 驗證選擇成功 `verify_date_selected()`
 
@@ -569,7 +569,7 @@ def platform_function(driver, config_dict):
   - [ ] 取得所有區域選項 `get_all_area_options()`
   - [ ] 套用排除關鍵字 `apply_exclude_keywords()`（讀取 `keyword_exclude`）
   - [ ] 關鍵字比對 `match_area_by_keyword()`（讀取 `area_keyword`）
-  - [ ] 回退策略：根據 `mode` 自動選擇
+  - [ ] 自動遞補：開啟「區域自動遞補」時根據 `mode` 自動選擇
   - [ ] 點擊區域元素 `click_area_element()`
   - [ ] 座點陣圖處理（若適用）`handle_seat_map()`
 

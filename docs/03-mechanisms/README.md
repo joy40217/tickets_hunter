@@ -84,7 +84,7 @@ docs/03-mechanisms/
 
 **核心技術**：
 - 依序比對，第一個相符就停止（Early Return）：關鍵字的順序就是優先順序
-- Conditional Fallback（條件回退機制）
+- Conditional Fallback（條件遞補機制）
 - Shadow DOM Penetration（iBon - DOMSnapshot）
 
 **主要範例平台**：TixCraft
@@ -107,7 +107,7 @@ docs/03-mechanisms/
 
 **核心技術**：
 - 依序比對，第一個相符就停止（Early Return）
-- Conditional Fallback（智慧回退）
+- Conditional Fallback（條件遞補）
 - keyword_exclude（排除關鍵字過濾）
 - Ticket Availability Check（票數檢查）
 
@@ -306,9 +306,9 @@ docs/03-mechanisms/
 
 ---
 
-### 2. Conditional Fallback（條件回退）
+### 2. Conditional Fallback（條件遞補）
 
-**核心理念**：關鍵字失敗時,根據使用者設定決定是否回退到 auto_select_mode。
+**核心理念**：關鍵字失敗時,依「日期／區域自動遞補」設定決定是否遞補，改用 auto_select_mode 選擇。
 
 **設定開關**：
 - `date_auto_fallback`（日期選擇）
@@ -316,11 +316,11 @@ docs/03-mechanisms/
 
 **模式**：
 - **嚴格模式**（false, 預設）：不自動選擇，照「自動刷新頁面間隔(秒)」重新整理後再比對（間隔 0 時不重新整理）
-- **自動模式**（true）：回退到 auto_select_mode 選擇
+- **自動模式**（true）：遞補，改用 auto_select_mode 選擇
 
 **應用階段**：Stage 4（日期選擇）、Stage 5（區域選擇）
 
-**詳細說明**：各機制文件的「條件回退機制」章節
+**詳細說明**：[Stage 4 日期選擇](04-date-selection.md)、[Stage 5 區域選擇](05-area-selection.md)
 
 ---
 

@@ -61,7 +61,7 @@
 - **日期關鍵字怎麼設？** → [關鍵字機制 - 日期關鍵字](keyword-mechanism.md#日期關鍵字機制)
 - **區域關鍵字怎麼設？** → [關鍵字機制 - 區域關鍵字](keyword-mechanism.md#區域關鍵字機制)
 - **AND 邏輯是什麼？** → [關鍵字機制 - AND 還是 OR](keyword-mechanism.md#q2-多組關鍵字是-and-還是-or)
-- **回退機制怎麼運作？** → [關鍵字機制 - 自動回退策略](keyword-mechanism.md#自動回退策略)
+- **自動遞補怎麼運作？** → [關鍵字機制 - 自動遞補策略](keyword-mechanism.md#自動遞補策略)
 
 ### 設定相關
 

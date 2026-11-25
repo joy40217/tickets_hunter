@@ -320,7 +320,7 @@ netsh interface ipv4 show excludedportrange protocol=tcp
 
 如果想深入理解搶票邏輯，請參閱：
 
-- **[關鍵字機制詳解](keyword-mechanism.md)** - 深入理解關鍵字比對、AND/OR 邏輯、自動回退策略
+- **[關鍵字機制詳解](keyword-mechanism.md)** - 深入理解關鍵字比對、AND/OR 邏輯、自動遞補策略
 - **[詳細設定說明](settings-guide.md)** - settings.json 完整欄位參考（進階使用者）
 
 ---

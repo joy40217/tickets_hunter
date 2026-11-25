@@ -459,9 +459,9 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 - 所有關鍵字都比對時：`All AND keywords matched`
 - 部分關鍵字不比對時：`AND logic failed` → 應該回退到下一組關鍵字
 
-#### 回退機制驗證
+#### 自動遞補驗證
 
-**測試目標**：驗證關鍵字失敗時是否正確回退到自動選擇模式
+**測試目標**：驗證關鍵字失敗時，是否依「日期／區域自動遞補」設定改用自動選擇模式
 
 **檢查步驟**：
 1. 如果關鍵字比對失敗（`Total dates matched: 0`）
@@ -499,7 +499,7 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 [DATE KEYWORD] Total dates matched: 1
 ```
 
-#### 情境 3：測試回退機制
+#### 情境 3：測試自動遞補
 
 **設定**：`date_keyword: "不存在的日期"`, `date_auto_select_mode: "from top to bottom"`
 
@@ -516,7 +516,7 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 [DATE SELECT] No date selected: none of the 5 available dates matched "12/25" and date_auto_fallback is off; reloading in 5s
 ```
 
-**注意**：只有 `date_auto_fallback` 開啟時，`matched_blocks` 為空才會回退到選擇所有可用日期
+**注意**：只有 `date_auto_fallback` 開啟時，`matched_blocks` 為空才會遞補，改從所有可用日期中選擇
 
 #### 情境 4：測試區域座位數驗證
 
@@ -539,7 +539,7 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 □ 日期相符數量符合預期（`Total dates matched`）
 □ 區域相符數量符合預期（`Total areas matched`）
 □ AND 邏輯正確執行（所有關鍵字都相符）
-□ 回退機制正確觸發（關鍵字失敗時使用 auto_select_mode）
+□ 自動遞補正確觸發（關鍵字失敗時使用 auto_select_mode）
 □ 點擊成功（`Successfully clicked`）
 □ 換頁（`URL changed` 或下一階段的記錄出現）
 □ 座位數驗證正確（如適用）
@@ -704,7 +704,7 @@ goto loop
 4. **分析測試結果**：
    - 檢查比對數量是否符合預期
    - 確認選擇策略正確執行
-   - 驗證 AND 邏輯與回退機制
+   - 驗證 AND 邏輯與自動遞補
    - 參考「測試邏輯驗證指南」中的成功標準
 
 5. **必要時前台執行**（檢視完整行為）：
