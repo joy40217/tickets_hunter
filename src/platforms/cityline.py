@@ -808,7 +808,8 @@ async def nodriver_cityline_close_second_tab(tab, url):
                 tmp_url, is_quit_bot = await nodriver_current_url(tmp_tab)
                 if len(tmp_url) > 0:
                     if tmp_url[:5] == "https":
-                        await new_tab.activate()
+                        # Activate the tab that stays, not the one about to close.
+                        await tmp_tab.activate()
                         await tab.close()
                         await asyncio.sleep(0.3)
                         new_tab = tmp_tab
