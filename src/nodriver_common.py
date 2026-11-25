@@ -408,39 +408,15 @@ async def nodriver_check_checkbox(tab, selector, max_retries=2):
     """
     Check a checkbox element with retry mechanism.
     Returns: True if successfully checked, False otherwise
+
+    Delegates to nodriver_check_checkbox_enhanced: the old body only forced
+    .checked when click() threw, but a click cancelled by the page never throws,
+    so it reported failure and retried forever instead.
     """
     for attempt in range(max_retries):
-        try:
-            # Use pure JavaScript to avoid Element serialization issues
-            is_checked = await tab.evaluate(f'''
-                (function() {{
-                    const checkbox = document.querySelector('{selector}');
-                    if (!checkbox) return false;
-
-                    // If already checked, return true
-                    if (checkbox.checked) return true;
-
-                    // Try to click
-                    try {{
-                        checkbox.click();
-                        return checkbox.checked;
-                    }} catch(e) {{
-                        // Fallback: directly set checked property
-                        checkbox.checked = true;
-                        return checkbox.checked;
-                    }}
-                }})();
-            ''')
-
-            if is_checked:
-                return True
-
-            await tab.sleep(0.1)
-
-        except Exception as exc:
-            if attempt == max_retries - 1:
-                print(f"[CHECKBOX] Failed to check {selector}: {exc}")
-
+        if await nodriver_check_checkbox_enhanced(tab, selector):
+            return True
+        await asyncio.sleep(0.1)
     return False
 
 async def nodriver_get_text_by_selector(tab, my_css_selector, attribute='innerHTML'):

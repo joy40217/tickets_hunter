@@ -1,7 +1,7 @@
 # 機制 09：同意條款 (Stage 9)
 
 **文件說明**：說明搶票系統的條款同意機制、自動勾選策略與各平台差異
-**最後更新**：2026-11-14
+**最後更新**：2026-11-25
 
 ---
 
@@ -21,24 +21,24 @@
 
 ### `nodriver_check_checkbox()`（`src/nodriver_common.py`）
 
-通用版本，透過 JavaScript 操作 checkbox：
+通用版本，每一次嘗試都交給下面的 `nodriver_check_checkbox_enhanced()` 處理：
 
 1. **尋找目標 checkbox** — 使用 `document.querySelector(selector)`，**只取第一個符合的元素**
 2. **檢查勾選狀態** — 若 `checkbox.checked` 為 true，直接回傳成功
-3. **嘗試點擊** — 呼叫 `checkbox.click()` 後回傳 `checked` 的實際狀態；`click()` 丟出例外時才直接設定 `checkbox.checked = true`
+3. **嘗試點擊** — 呼叫 `checkbox.click()` 後重新讀取 `checked`；點擊被頁面攔下、沒有變成已勾選時，直接設定 `checked = true` 並觸發 `change` 事件
 4. **重試** — 沒有勾選成功時稍等再試，預設最多 2 次
 
 注意事項：
 
 - **這個函式不會勾選「所有」符合的 checkbox，也沒有過濾「記住密碼」之類的欄位。** 傳入的選擇器要夠精確，確保第一個符合的就是條款 checkbox；不要傳 `input[type="checkbox"]` 這種通用選擇器。
 - 頁面上有多個需要勾選的 checkbox 時，選擇器加上 `:not(:checked)` 並重複呼叫，每次會處理下一個還沒勾選的。
-- 選擇器是直接放進腳本字串的單引號內，選擇器本身不能含有單引號。
+- 選擇器以 `json.dumps` 轉成腳本的字串常值，含引號也能正確傳入。
 
 ### `nodriver_check_checkbox_enhanced()`（`src/nodriver_common.py`）
 
 增強版本，專為 TixCraft 設計，使用精確的 CSS 選擇器（如 `#TicketForm_agree`）定位單一 checkbox，配合 DebugLogger 輸出操作結果。
 
-與通用版本的差別：`click()` 在 checkbox 上不會丟出例外，所以它在點擊後**重新讀取 `checked`**；沒有變成已勾選時，才直接設定 `checked = true` 並觸發 `change` 事件。記錄會寫出是哪一種方式成功（原本已勾選、點擊、強制設定）或失敗原因。
+`click()` 在 checkbox 上不會丟出例外，所以它在點擊後**重新讀取 `checked`**；沒有變成已勾選時，才直接設定 `checked = true` 並觸發 `change` 事件。記錄會寫出是哪一種方式成功（原本已勾選、點擊、強制設定）或失敗原因。通用版本只是在外面加上重試。
 
 ### `nodriver_force_check_checkbox()`（`src/nodriver_common.py`）
 
@@ -149,7 +149,7 @@ for i in range(3):
 1. 先嘗試 `checkbox.click()` — 模擬真實使用者行為
 2. 沒有生效時直接設定 `checkbox.checked = true` — 繞過可能的點擊攔截
 
-`click()` 在 checkbox 上不會丟出例外，所以「有沒有生效」要靠重新讀取 `checked` 判斷，不能靠 `try/except`。`nodriver_check_checkbox_enhanced()` 與遠大的函式是這樣做的；通用的 `nodriver_check_checkbox()` 只在 `click()` 丟出例外時才強制設定，點擊被頁面攔下時會回報失敗並重試。
+`click()` 在 checkbox 上不會丟出例外，所以「有沒有生效」要靠重新讀取 `checked` 判斷，不能靠 `try/except`。`nodriver_check_checkbox_enhanced()`（通用的 `nodriver_check_checkbox()` 也經由它）與遠大的函式是這樣做的。
 
 ---
 
