@@ -17,6 +17,8 @@ from zendriver.core.keys import SpecialKeys
 import util
 from nodriver_common import (
     wait_before_reload,
+    check_and_handle_pause,
+    check_and_handle_quit,
     nodriver_check_modal_dialog_popup,
     play_sound_while_ordering,
     send_discord_notification,
@@ -1354,6 +1356,10 @@ async def nodriver_hkticketing_type02_login(tab, config_dict):
     check_interval = 2
 
     while (time.time() - start_time) < timeout:
+        # Stage 2: the wait can last 180 s; give the pause and stop buttons effect.
+        if await check_and_handle_pause(config_dict) or await check_and_handle_quit(config_dict):
+            debug.log("[HKTICKETING TYPE02] Paused or stopped, leaving the login wait")
+            return False
         try:
             # Check URL change (no longer on login page)
             current_url = await tab.evaluate('window.location.href')
@@ -1367,7 +1373,8 @@ async def nodriver_hkticketing_type02_login(tab, config_dict):
                 print(f"[HKTICKETING TYPE02] Waiting for login... ({elapsed}s / {timeout}s)")
 
         except Exception:
-            pass  # Silently ignore connection errors during wait
+            # Connection errors are expected while the page navigates.
+            debug.exception("[HKTICKETING TYPE02] Login wait check failed:")
 
         await asyncio.sleep(check_interval)
 
