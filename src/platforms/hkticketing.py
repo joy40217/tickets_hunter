@@ -8,10 +8,8 @@
 import asyncio
 import json
 import random
-import re
 import time
 
-from zendriver import cdp
 from zendriver.core.keys import SpecialKeys
 
 import util

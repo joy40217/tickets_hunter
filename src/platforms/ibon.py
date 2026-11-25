@@ -9,7 +9,6 @@ import asyncio
 import json
 import os
 import random
-import re
 import time
 import traceback
 import webbrowser
@@ -30,12 +29,9 @@ from nodriver_common import (
     send_discord_notification,
     send_telegram_notification,
     write_question_to_file,
-    CONST_FROM_TOP_TO_BOTTOM,
     CONST_MAXBOT_ANSWER_ONLINE_FILE,
     CONST_MAXBOT_INT28_FILE,
     CONST_NATIVE_INPUT_SETTER_JS,
-    CONST_OCR_CAPTCH_IMAGE_SOURCE_CANVAS,
-    CONST_OCR_CAPTCH_IMAGE_SOURCE_NON_BROWSER,
 )
 
 # Backward-compatible alias (function moved to nodriver_common)
@@ -296,8 +292,6 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     """
     from zendriver import cdp
     from zendriver.cdp import runtime
-    import random
-    import json
 
     debug = util.create_debug_logger(config_dict)
     auto_select_mode = config_dict["date_auto_select"]["mode"]
@@ -624,8 +618,6 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
     參考：NoDriver API Guide 範例 1
     """
     from zendriver import cdp
-    from zendriver.cdp import input_ as cdp_input
-    import random
 
     debug = util.create_debug_logger(config_dict)
     auto_select_mode = config_dict["date_auto_select"]["mode"]

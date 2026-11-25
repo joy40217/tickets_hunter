@@ -4,11 +4,8 @@ import asyncio
 import base64
 import json
 import os
-import platform
 import re
 import shutil
-import subprocess
-import sys
 import threading
 import time
 import webbrowser
@@ -20,23 +17,6 @@ from tornado.web import StaticFileHandler
 
 import requests
 import util
-
-from typing import (
-    Dict,
-    Any,
-    Union,
-    Optional,
-    Awaitable,
-    Tuple,
-    List,
-    Callable,
-    Iterable,
-    Generator,
-    Type,
-    TypeVar,
-    cast,
-    overload,
-)
 
 try:
     import ddddocr

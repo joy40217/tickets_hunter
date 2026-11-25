@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
 #encoding=utf-8
 import argparse
-import base64
 import json
 import logging
 import asyncio
 import os
-import pathlib
-import platform
 import random
 import ssl
-import subprocess
 import sys
-import threading
 import time
 import warnings
-import webbrowser
 from datetime import datetime
 
 # 強制使用 UTF-8 編碼輸出（解決 Windows CP950 編碼問題）

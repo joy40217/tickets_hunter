@@ -12,13 +12,7 @@ import os
 import random
 import re
 import time
-import traceback
 import webbrowser
-
-try:
-    import ddddocr
-except Exception:
-    pass
 
 from zendriver import cdp
 
@@ -1982,8 +1976,6 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         debug.log("[AREA SELECT] Main switch is disabled, skipping area selection")
         return False
 
-    import json
-
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
     auto_select_mode = config_dict["area_auto_select"]["mode"]
     area_auto_fallback = config_dict.get('area_auto_fallback', False)  # T021: Safe access for new field
@@ -2374,7 +2366,6 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
     form_select_count = len(form_select_list)
 
     # Get area keyword configuration
-    import json
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
     area_auto_fallback = config_dict.get('area_auto_fallback', False)
     auto_select_mode = config_dict["area_auto_select"]["mode"]
