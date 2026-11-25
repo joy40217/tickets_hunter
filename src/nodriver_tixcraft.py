@@ -959,8 +959,6 @@ async def main(args):
             last_url = url
 
         if is_maxbot_paused:
-            if 'kktix.c' in url:
-                await nodriver_kktix_paused_main(tab, url, config_dict)
             # sleep more when paused.
             await asyncio.sleep(0.1)
             continue

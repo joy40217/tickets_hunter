@@ -40,7 +40,6 @@ from nodriver_common import (
 __all__ = [
     "is_kktix_login_page",
     "nodriver_kktix_signin",
-    "nodriver_kktix_paused_main",
     "nodriver_kktix_travel_price_list",
     "nodriver_kktix_assign_ticket_number",
     "nodriver_kktix_reg_captcha",
@@ -613,19 +612,6 @@ async def nodriver_kktix_redirect_to_signin_if_guest(tab, url, config_dict):
             debug.exception("[KKTIX] Redirect to sign_in failed:")
 
     return True
-
-async def nodriver_kktix_paused_main(tab, url, config_dict):
-    debug = util.create_debug_logger(config_dict)
-
-    is_url_contain_sign_in = False
-    if is_kktix_login_page(url):
-        redirect_needed = await nodriver_kktix_signin(tab, url, config_dict)
-        is_url_contain_sign_in = True
-
-        return redirect_needed
-
-    return False
-
 
 async def nodriver_kktix_travel_price_list(tab, config_dict, kktix_area_auto_select_mode, kktix_area_keyword):
     # 函數開始時檢查暫停

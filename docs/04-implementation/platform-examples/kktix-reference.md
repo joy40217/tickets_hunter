@@ -52,7 +52,6 @@
 | Stage 2 | `nodriver_kktix_redirect_to_signin_if_guest()` | 購票頁是未登入狀態時轉往登入頁 |
 | Stage 3 | `nodriver_kktix_check_queue_page()` | 偵測排隊頁，只記錄、不重新整理 |
 | Stage 3 | `nodriver_kktix_check_ticket_page_status()` | 票種是否全部售完或全部未開賣 |
-| Stage 3 | `nodriver_kktix_paused_main()` | 暫停期間由主迴圈呼叫 |
 | Stage 4 | `nodriver_kktix_date_auto_select()` | 多場次活動頁的場次選擇 |
 | Stage 4 | `nodriver_kktix_events_press_next_button()` | 活動頁的「立即購票」按鈕 |
 | Stage 5 | `nodriver_kktix_travel_price_list()` | 擷取票種列並比對關鍵字 |
@@ -275,7 +274,6 @@ KKTIX 的登入表單內嵌 Turnstile，沒有權杖就送出只會浪費一次�
 1. **判斷頁面是否渲染完成**：`nodriver_kktix_main()` 檢查頁面內容長度、是否含購票區塊，以及是否還留有未渲染的範本標記（`CONST_KKTIX_UNRENDERED_TEMPLATE_MARKER`）
 2. **排隊頁**：尚未渲染完成時呼叫 `nodriver_kktix_check_queue_page()`，是排隊頁就只記錄一行狀態（有節流）
 3. **未登入**：渲染完成後 `nodriver_kktix_redirect_to_signin_if_guest()` 檢查導覽列的登入狀態，是未登入而且有填帳號時轉往登入頁，並帶上目前網址
-4. **暫停**：主迴圈在暫停期間改呼叫 `nodriver_kktix_paused_main()`
 
 ### 注意事項
 
@@ -283,7 +281,7 @@ KKTIX 的登入表單內嵌 Turnstile，沒有權杖就送出只會浪費一次�
 - **排隊頁沿用購票頁的網址。** 不能只靠網址判斷是不是已經進到購票頁。
 - **渲染完成的判斷曾經綁在同意條款的文字上。** KKTIX 在 2026-10 移除了同意條款的核取方塊，原本的判斷因此失效；現在改看範本裡任何一個尚未轉換的翻譯運算式。同意條款也改成「頁面上有才勾」。
 - **未登入時票種列沒有輸入框**，關鍵字怎麼比對都選不到，所以要先回去登入。轉往登入頁的頻率依「自動刷新頁面間隔(秒)」節流。
-- **暫停期間實際上不做事。** `nodriver_kktix_paused_main()` 只在登入頁呼叫 `nodriver_kktix_signin()`，而 `nodriver_kktix_signin()` 一開始就檢查暫停並直接返回；其他頁面（含排隊頁）它完全不處理。
+- **暫停期間不做任何事。** 和其他平台一樣，主迴圈暫停時不呼叫 KKTIX 的任何函式。原本暫停時會呼叫的 `nodriver_kktix_paused_main()` 因為登入函式一開始就檢查暫停並返回，實際上從來沒有作用，已經移除。
 
 ---
 

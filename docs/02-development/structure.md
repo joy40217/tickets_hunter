@@ -1,7 +1,7 @@
 # 函式結構分析與平台索引
 
 **文件說明**：提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
-**最後更新**：2026-11-17
+**最後更新**：2026-11-25
 
 ---
 
@@ -136,7 +136,6 @@
 ```
 KKTIX 主流程
 ├── nodriver_kktix_main                  # platforms/kktix.py
-├── nodriver_kktix_paused_main           # platforms/kktix.py
 ├── nodriver_kktix_signin                # platforms/kktix.py
 ├── nodriver_kktix_date_auto_select      # platforms/kktix.py
 ├── nodriver_kktix_reg_new_main          # platforms/kktix.py
@@ -748,7 +747,6 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 ### 函式清單 → `platforms/kktix.py`
 - `async nodriver_kktix_main()` - 主控制器 ✅
 - `async nodriver_kktix_signin()` - 登入 ✅
-- `async nodriver_kktix_paused_main()` - 暫停主流程 ✅
 - `async nodriver_kktix_travel_price_list()` - 走訪票價清單 ✅
 - `async nodriver_kktix_assign_ticket_number()` - 設定票券數量 ✅
 - `async nodriver_kktix_reg_captcha()` - 註冊驗證碼處理(含自動答題功能) ✅
