@@ -203,7 +203,7 @@ Cityline 主流程
 ```
 iBon 主流程
 ├── nodriver_ibon_login                      # ✅ (Cookie 登入)
-├── nodriver_ibon_date_auto_select           # ✅ (v1.3+ 性能優化)
+├── nodriver_ibon_date_auto_select           # ✅ (v1.3+ 效能優化)
 │   ├── nodriver_ibon_date_auto_select_pierce # (Shadow DOM 穿透)
 │   └── nodriver_ibon_date_auto_select_domsnapshot # (DOMSnapshot 快照)
 ├── nodriver_ibon_event_area_auto_select     # ✅ (Angular SPA Event 頁面)
@@ -211,7 +211,7 @@ iBon 主流程
 ├── nodriver_ibon_ticket_number_auto_select  # ✅ (票數自動設定)
 ├── nodriver_ibon_keyin_captcha_code         # ✅ (驗證碼輸入)
 ├── nodriver_ibon_refresh_captcha            # ✅ (刷新驗證碼)
-├── nodriver_ibon_auto_ocr                   # ✅ (OCR 自動識別)
+├── nodriver_ibon_auto_ocr                   # ✅ (OCR 自動辨識)
 ├── nodriver_ibon_captcha                    # ✅ (驗證碼主控制)
 ├── nodriver_ibon_purchase_button_press      # ✅ (購票按鈕)
 ├── nodriver_ibon_check_sold_out             # ✅ (售罄檢查)
@@ -559,7 +559,7 @@ check_and_handle_pause(config_dict)      # ✅
 └── 統一暫停檢查入口
     ├── 檢查 MAXBOT_INT28_IDLE.txt
     ├── 根據 verbose 顯示訊息
-    └── 返回暫停狀態 (True/False)
+    └── 回傳暫停狀態 (True/False)
 ```
 
 **功能說明**：
@@ -574,22 +574,22 @@ check_and_handle_pause(config_dict)      # ✅
 sleep_with_pause_check(tab, seconds, config_dict)              # ✅
 ├── 取代 tab.sleep()
 ├── 等待期間檢查暫停狀態
-└── 返回 True (暫停中) / False (正常)
+└── 回傳 True (暫停中) / False (正常)
 
 asyncio_sleep_with_pause_check(seconds, config_dict)           # ✅
 ├── 取代 asyncio.sleep()
 ├── 不需要 tab 物件的純延遲
-└── 返回 True (暫停中) / False (正常)
+└── 回傳 True (暫停中) / False (正常)
 
 evaluate_with_pause_check(tab, javascript_code, config_dict)   # ✅
 ├── JavaScript 執行前檢查暫停
-├── 暫停時返回 None
-└── 正常時返回 JavaScript 執行結果
+├── 暫停時回傳 None
+└── 正常時回傳 JavaScript 執行結果
 
 with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 ├── 包裝長時間任務
 ├── 支援中途暫停（每 50ms 檢查一次）
-└── 暫停時取消任務並返回 None
+└── 暫停時取消任務並回傳 None
 ```
 
 #### 使用規範
@@ -734,7 +734,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 - `async nodriver_tixcraft_toast()` - 顯示提示訊息 ✅
 - `async nodriver_tixcraft_keyin_captcha_code()` - 手動輸入驗證碼 ✅
 - `async nodriver_tixcraft_reload_captcha()` - 重新載入驗證碼 ✅
-- `async nodriver_tixcraft_get_ocr_answer()` - OCR 識別 ✅
+- `async nodriver_tixcraft_get_ocr_answer()` - OCR 辨識 ✅
 - `async nodriver_tixcraft_auto_ocr()` - 自動 OCR ✅
 - `async nodriver_tixcraft_ticket_main_agree()` - 勾選同意條款 ✅
 - `async nodriver_tixcraft_assign_ticket_number()` - 設定票券數量 ✅
@@ -825,7 +825,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 - `async nodriver_ibon_ticket_number_auto_select()` - 票數自動設定 ✅
 - `async nodriver_ibon_keyin_captcha_code()` - 驗證碼輸入 ✅
 - `async nodriver_ibon_refresh_captcha()` - 刷新驗證碼 ✅
-- `async nodriver_ibon_auto_ocr()` - OCR 自動識別 ✅
+- `async nodriver_ibon_auto_ocr()` - OCR 自動辨識 ✅
 - `async nodriver_ibon_captcha()` - 驗證碼主控制 ✅
 - `async nodriver_ibon_purchase_button_press()` - 購票按鈕 ✅
 - `async nodriver_ibon_check_sold_out()` - 售罄檢查 ✅
@@ -979,7 +979,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 **Phase 3（次要）**：
 3. ⏸️ **TicketPlus OCR** - 暫時忽略（目前活動無圖形驗證碼需求）
 
-### 2. 可共用函式識別
+### 2. 找出可共用函式
 以下函式具有共用潛力，可考慮抽象化：
 - **OCR 相關**：`*_auto_ocr()`, `*_get_ocr_answer()`, `*_keyin_captcha_code()`
 - **登入相關**：`*_login()`, `*_account_sign_in()`
@@ -1002,7 +1002,7 @@ with_pause_check(task_func, config_dict, *args, **kwargs)      # ✅
 1. **定位功能**：根據平台名稱找到對應函式（ZenDriver 版本優先）
 2. **定位程式碼**：依檔案歸屬開啟對應模組檔案
 
-4. **缺失識別**：快速識別未實作功能位置
+4. **找出缺漏**：快速找出未實作功能的位置
 5. **開發優先度**：優先開發和維護 ZenDriver 版本功能
 
 此文件可作為開發和除錯時的快速參考工具。

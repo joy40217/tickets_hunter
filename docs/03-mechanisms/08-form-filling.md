@@ -106,7 +106,7 @@ FamiTicket 的驗證問題出現在獨立頁面（非彈出視窗）：
 - 填入答案後模擬 Enter 鍵提交，或直接 `form.submit()`
 - 驗證成功判斷：等待 0.5 秒後檢查 `#verifyPrefAnswer` 是否仍存在
   - 仍存在 = 答案錯誤，加入 `fail_list`
-  - 消失 = 驗證通過，頁面已跳轉
+  - 消失 = 驗證通過，頁面已換頁
 
 ### TicketPlus — 登入表單自動填寫（`nodriver_ticketplus_account_auto_fill`）
 

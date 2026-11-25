@@ -134,7 +134,7 @@ CDP 官方文件使用 camelCase，ZenDriver 使用 snake_case：
 
 ### 4. 錯誤處理
 
-CDP 命令可能丟出異常，建議使用 try-except：
+CDP 命令可能丟出例外，建議使用 try-except：
 
 ```python
 try:
@@ -153,7 +153,7 @@ except Exception as e:
 
 #### 核心命令：`capture_snapshot`
 
-**官方定義：** 返回文件快照，包含完整的 DOM 樹（包括 iframe、template 內容、imported documents），以平坦化陣列形式呈現，並附帶佈局和樣式資訊。
+**官方定義：** 回傳文件快照，包含完整的 DOM 樹（包括 iframe、template 內容、imported documents），以平坦化陣列形式呈現，並附帶佈局和樣式資訊。
 
 **關鍵特性：** "Shadow DOM in the returned DOM tree is flattened."（Shadow DOM 會被平坦化）
 
@@ -202,7 +202,7 @@ async def find_buttons_in_shadow_dom(tab):
     """在 Shadow DOM 中搜尋所有按鈕"""
     from zendriver import cdp
 
-    # 捕獲 DOM 快照
+    # 擷取 DOM 快照
     documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
         computed_styles=[],
         include_dom_rects=True
@@ -284,7 +284,7 @@ document = await tab.send(cdp.dom.get_document(
 ```python
 # 執行搜尋（穿透 Shadow DOM）
 search_id, result_count = await tab.send(cdp.dom.perform_search(
-    query='button.btn-buy',              # CSS selector、XPath 或純文本
+    query='button.btn-buy',              # CSS selector、XPath 或純文字
     include_user_agent_shadow_dom=True   # 穿透 Shadow DOM
 ))
 
@@ -373,7 +373,7 @@ node_id = result[0]
 
 **用途：** 將 `backend_node_id`（從 DOMSnapshot 取得）轉換為 `node_id`（用於後續操作）。
 
-**重要性：** DOMSnapshot 返回 `backend_node_id`，但其他 DOM 命令需要 `node_id`。
+**重要性：** DOMSnapshot 回傳 `backend_node_id`，但其他 DOM 命令需要 `node_id`。
 
 ##### 3. `scroll_into_view_if_needed` - 滾動至元素
 
@@ -802,7 +802,7 @@ await tab.send(cdp.network.clear_browser_cookies())
 
 ```python
 async def set_tixcraft_cookie(driver, tixcraft_sid):
-    """設定 TixCraft SID Cookie 實現自動登入"""
+    """設定 TixCraft SID Cookie 做到自動登入"""
     from zendriver import cdp
 
     try:
@@ -1062,7 +1062,7 @@ async def capture_captcha_area(tab, x, y, width, height):
 ```python
 result = await tab.send(cdp.runtime.evaluate(
     expression='document.title',  # JavaScript 表達式
-    return_by_value=True           # True = 返回值, False = 返回物件引用
+    return_by_value=True           # True = 回傳值, False = 回傳物件參考
 ))
 
 value = result.result.value
@@ -1071,7 +1071,7 @@ value = result.result.value
 **ZenDriver 高階 API（推薦）：**
 
 ```python
-# 執行 JavaScript 並取得返回值
+# 執行 JavaScript 並取得回傳值
 result = await tab.evaluate('document.title')
 print(result)  # 直接得到值
 ```
@@ -1087,7 +1087,7 @@ from zendriver import cdp
 resolved = await tab.send(cdp.dom.resolve_node(node_id=node_id))
 remote_object_id = resolved.object.object_id
 
-# 在該物件上呼叫函數
+# 在該物件上呼叫函式
 result = await tab.send(cdp.runtime.call_function_on(
     function_declaration='function() { this.click(); return true; }',
     object_id=remote_object_id,
@@ -1210,7 +1210,7 @@ async def find_ibon_purchase_buttons(tab):
     from zendriver import cdp
 
     try:
-        # 步驟 1：捕獲平坦化的 DOM 結構
+        # 步驟 1：擷取平坦化的 DOM 結構
         documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
             computed_styles=[],
             include_dom_rects=True
@@ -1270,7 +1270,7 @@ async def find_ibon_purchase_buttons(tab):
 ```python
 # JavaScript 無法穿透 closed Shadow DOM
 result = await tab.evaluate('''
-    document.querySelectorAll('button');  // 返回空陣列，因為按鈕在 closed Shadow DOM 內
+    document.querySelectorAll('button');  // 回傳空陣列，因為按鈕在 closed Shadow DOM 內
 ''')
 ```
 
@@ -1319,7 +1319,7 @@ async def click_ibon_purchase_button(tab, backend_node_id):
         # 步驟 6：執行點擊（使用 ZenDriver 高階 API）
         await tab.mouse_click(x, y)
 
-        # 等待頁面跳轉
+        # 等待頁面換頁
         await tab.sleep(1.0)
 
         print(f"[IBON] Button clicked successfully")
@@ -1419,7 +1419,7 @@ await tab.send(cdp.input_.dispatch_key_event(
 ```python
 async def auto_login_tixcraft(driver, tixcraft_sid):
     """
-    設定 TixCraft SID Cookie 實現自動登入
+    設定 TixCraft SID Cookie 做到自動登入
     步驟：取得現有 Cookie → 更新或新增 → 批次設定
     """
     from zendriver import cdp
@@ -1512,7 +1512,7 @@ async def handle_captcha_error_dialog(tab):
         return True
 
     except Exception as e:
-        # 如果沒有彈窗，會拋出異常（正常情況）
+        # 如果沒有彈窗，會拋出例外（正常情況）
         print(f"[DIALOG] No dialog to handle or error: {e}")
         return False
 ```

@@ -26,7 +26,7 @@
 2. **JavaScript 作為輔助**：僅在簡單 DOM 操作或 CDP 方法過於複雜（>50 行）時使用
 3. **Shadow DOM 處理**：必須使用 CDP DOMSnapshot 和 DOM API（JavaScript 無法穿透 closed Shadow DOM）
 4. **內建重試機制**：在適當層級實作等待和重試邏輯
-5. **詳細錯誤處理**：妥善處理 CDP 方法的異常
+5. **詳細錯誤處理**：妥善處理 CDP 方法的例外
 
 ## NoDriver vs JavaScript 使用決策
 
@@ -198,7 +198,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
         await tab.sleep(check_interval)
 
-    # 階段 2：取得文檔根節點（depth=0 避免 CBOR 錯誤）
+    # 階段 2：取得文件根節點（depth=0 避免 CBOR 錯誤）
     doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
     root_node_id = doc_result.node_id
 
@@ -326,7 +326,7 @@ async def nodriver_ibon_date_auto_select(tab, config_dict):
     """
     from nodriver import cdp
 
-    # 步驟 1：捕獲平坦化的 DOM 結構
+    # 步驟 1：擷取平坦化的 DOM 結構
     documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
         computed_styles=[],
         include_dom_rects=True
@@ -378,7 +378,7 @@ async def nodriver_ibon_date_auto_select(tab, config_dict):
 ```python
 # JavaScript 無法穿透 closed Shadow DOM
 result = await tab.evaluate('''
-    document.querySelectorAll('button');  // 返回空陣列，因為按鈕在 closed Shadow DOM 內
+    document.querySelectorAll('button');  // 回傳空陣列，因為按鈕在 closed Shadow DOM 內
 ''')
 ```
 
@@ -705,7 +705,7 @@ async def advanced_shadow_dom_traversal(tab, target_selector="button"):
     """使用 CDP DOM 原生方法穿透 Shadow DOM"""
     from nodriver import cdp
 
-    # 使用 pierce=True 取得包含 Shadow DOM 的完整文檔樹
+    # 使用 pierce=True 取得包含 Shadow DOM 的完整文件樹
     document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 
     async def find_elements_in_node(node, path=""):
@@ -804,7 +804,7 @@ async def capture_shadow_dom_snapshot(tab):
     """使用 DOMSnapshot 取得平坦化結構"""
     from nodriver import cdp
 
-    # 捕獲完整頁面快照，自動平坦化 Shadow DOM
+    # 擷取完整頁面快照，自動平坦化 Shadow DOM
     documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
         include_dom_rects=True,
         include_paint_order=True
@@ -997,7 +997,7 @@ if elements_check and elements_check.get('hasQuestion'):
 **人類化策略**
 1. 隨機延遲(0.3-1.0 秒)模擬思考時間
 2. 逐字輸入模擬打字行為
-3. 觸發 DOM 事件(focus、input、change、blur)確保前端識別
+3. 觸發 DOM 事件(focus、input、change、blur)確保前端程式察覺數值變更
 4. 按鈕點擊前額外延遲(0.5-1.2 秒)
 
 **失敗重試機制**
@@ -1093,7 +1093,7 @@ async def check_elements_existence(tab, selectors):
 - [ ] **元素定位**：使用 CDP DOM get_box_model
 - [ ] **截圖**：使用 CDP Page capture_screenshot
 - [ ] **簡單查詢**：可使用 JavaScript evaluate
-- [ ] **實作重試機制**：包含 CDP 異常處理
+- [ ] **實作重試機制**：包含 CDP 例外處理
 - [ ] **條件等待**：避免固定 sleep
 - [ ] **詳細 debug 資訊**：方便問題追蹤
 

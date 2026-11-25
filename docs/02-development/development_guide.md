@@ -320,10 +320,10 @@
 
 ### 必要元素
 ```python
-# 每個函數都必須使用 DebugLogger 管理除錯輸出
+# 每個函式都必須使用 DebugLogger 管理除錯輸出
 debug = util.create_debug_logger(config_dict)
 
-# 標準異常處理
+# 標準例外處理
 try:
     # 主要邏輯
 except Exception as exc:
@@ -387,7 +387,7 @@ for retry_count in range(max_retry):
 
 **`evaluate_with_pause_check(tab, javascript_code, config_dict)`**
 - JavaScript 執行前檢查暫停
-- 暫停時返回 None
+- 暫停時回傳 None
 
 **`with_pause_check(task_func, config_dict, *args, **kwargs)`**
 - 包裝長時間任務
@@ -406,7 +406,7 @@ for retry_count in range(max_retry):
 - [ ] 所有 `tab.sleep()` 改用 `sleep_with_pause_check()`
 - [ ] 所有 `asyncio.sleep()` 改用 `asyncio_sleep_with_pause_check()`
 - [ ] 長時間迴圈內加入暫停檢查
-- [ ] 暫停後返回適當的失敗值（通常是 `False`）
+- [ ] 暫停後回傳適當的失敗值（通常是 `False`）
 - [ ] 不要直接檢查 `CONST_MAXBOT_INT28_FILE`
 - [ ] 確保與 Chrome Driver 版本的功能區隔
 
@@ -415,12 +415,12 @@ for retry_count in range(max_retry):
 ```python
 async def nodriver_platform_function(tab, config_dict):
     """
-    標準 ZenDriver 函數範本
+    標準 ZenDriver 函式範本
     展示正確的暫停檢查位置
     """
     debug = util.create_debug_logger(config_dict)
 
-    # 1. 函數開始時檢查
+    # 1. 函式開始時檢查
     if await check_and_handle_pause(config_dict):
         return False
 
@@ -784,7 +784,7 @@ def match_date_by_keyword(dates: list, keyword: str) -> element:
 - 功能描述（一句話說明）
 - 參數說明（型別、意義、範例）
 - 回傳值說明（型別、意義、特殊情況）
-- 異常說明（可能丟出的異常）
+- 例外說明（可能丟出的例外）
 
 ---
 
@@ -862,8 +862,8 @@ def click_element_safe(driver, element, config_dict):
 - [ ] 使用 try-except 包裹可能出錯的操作
 - [ ] 提供有意義的錯誤訊息（若 verbose=true）
 - [ ] 實作回退方案（多種嘗試方法）
-- [ ] 返回明確的成功/失敗狀態（bool 或 None）
-- [ ] 不要吞掉異常（至少記錄）
+- [ ] 回傳明確的成功/失敗狀態（bool 或 None）
+- [ ] 不要吞掉例外（至少記錄）
 
 ---
 
@@ -875,7 +875,7 @@ def click_element_safe(driver, element, config_dict):
 ```python
 def tixcraft_date_auto_select(driver, url, config_dict):
     """一個超過 200 行的巨大函式，混合了所有邏輯"""
-    # ... 100+ 行代碼混雜在一起 ...
+    # ... 100+ 行程式碼混雜在一起 ...
 ```
 
 **拆分後（良好）**：

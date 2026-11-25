@@ -7,7 +7,7 @@
 
 ## 概述
 
-ddddocr 是一個通用的 OCR 識別庫，專門用於識別驗證碼。本指南提供在 MaxBot 專案中使用 ddddocr 的完整參考。
+ddddocr 是一個通用的 OCR 辨識庫，專門用於辨識驗證碼。本指南提供在 MaxBot 專案中使用 ddddocr 的完整參考。
 
 **GitHub**: https://github.com/sml2h3/ddddocr
 
@@ -38,16 +38,16 @@ ocr = ddddocr.DdddOcr(beta=True)
 ocr = ddddocr.DdddOcr(show_ad=False)
 ```
 
-**重要**: 應該在程式啟動時初始化一次 OCR 物件並重複使用，避免每次識別都重新載入模型。
+**重要**: 應該在程式啟動時初始化一次 OCR 物件並重複使用，避免每次辨識都重新載入模型。
 
-### 2. 驗證碼識別
+### 2. 驗證碼辨識
 
 ```python
 # 讀取圖片（bytes 格式）
 with open('captcha.jpg', 'rb') as f:
     image_bytes = f.read()
 
-# 執行識別
+# 執行辨識
 result = ocr.classification(image_bytes)
 print(result)  # 輸出: "AB12"
 ```
@@ -58,7 +58,7 @@ print(result)  # 輸出: "AB12"
 
 ### 預定義範圍
 
-使用 `set_ranges()` 方法可以限定識別的字元範圍，提高準確度：
+使用 `set_ranges()` 方法可以限定辨識的字元範圍，提高準確度：
 
 ```python
 # 0: 純數字 (0-9)
@@ -89,8 +89,8 @@ ocr.set_ranges(7)
 ### 自訂字元集
 
 ```python
-# 自定義允許的字元
-ocr.set_ranges("0123456789ABCDEF")  # 只識別十六進位字元
+# 自訂允許的字元
+ocr.set_ranges("0123456789ABCDEF")  # 只辨識十六進位字元
 ```
 
 ### **重要：set_ranges 正確用法**
@@ -126,7 +126,7 @@ if isinstance(result, dict) and 'probability' in result and 'charsets' in result
 ocr = ddddocr.DdddOcr(show_ad=False, beta=True)
 ocr.set_ranges(0)  # 限定為純數字
 
-# 使用 probability 模式識別
+# 使用 probability 模式辨識
 result = ocr.classification(image_bytes, probability=True)
 
 # 提取過濾後的結果
@@ -148,7 +148,7 @@ if isinstance(result, dict) and 'probability' in result and 'charsets' in result
 result = ocr.classification(
     img,                    # bytes: 圖片二進位資料（必填）
     png_fix=False,          # bool: 修復透明黑色 PNG 圖片
-    probability=False       # bool: 返回機率資訊
+    probability=False       # bool: 回傳機率資訊
 )
 ```
 
@@ -163,10 +163,10 @@ result = ocr.classification(image_bytes, png_fix=True)
 
 ### probability 參數
 
-取得識別的機率資訊（用於分析識別信心度）：
+取得辨識的機率資訊（用於分析辨識信心度）：
 
 ```python
-# 返回完整機率分布
+# 回傳完整機率分布
 prob_result = ocr.classification(image_bytes, probability=True)
 
 # 可根據機率選擇信心度最高的結果
@@ -179,7 +179,7 @@ prob_result = ocr.classification(image_bytes, probability=True)
 
 ### 1. Beta 模型
 
-Beta 模型提供替代的識別引擎，可能對某些驗證碼有更好的識別率：
+Beta 模型提供替代的辨識引擎，可能對某些驗證碼有更好的辨識率：
 
 ```python
 # 使用 beta 模型
@@ -267,7 +267,7 @@ else:
 ### 1. 全域初始化
 
 ```python
-# 不推薦：每次識別都初始化
+# 不推薦：每次辨識都初始化
 def bad_ocr(image):
     ocr = ddddocr.DdddOcr()  # 每次都載入模型，效能差
     return ocr.classification(image)
@@ -282,9 +282,9 @@ def good_ocr(image):
 ### 2. 字元範圍限定
 
 限定字元範圍可以：
-- 提高識別準確度
+- 提高辨識準確度
 - 減少誤判（例如 O 和 0 的混淆）
-- 加快識別速度
+- 加快辨識速度
 
 ```python
 # ibon/tixcraft 驗證碼通常是純數字

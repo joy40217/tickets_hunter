@@ -33,7 +33,7 @@ Tickets Hunter 是一個多平台搶票自動化系統，支援台灣及海外�
 ### 平台函式命名規範
 ```
 nodriver_[平台名]_main()     - NoDriver 版本主控制器
-nodriver_[平台名]_[功能]()   - NoDriver 版本功能函數
+nodriver_[平台名]_[功能]()   - NoDriver 版本功能函式
 ```
 
 **範例**：
@@ -137,7 +137,7 @@ tickets_hunter/
 │   ├── nodriver_tixcraft.py      # 主程式（路由 + 主迴圈）⭐
 │   ├── nodriver_common.py        # 共用瀏覽器基礎設施
 │   ├── settings.py               # 設定 CRUD + Web Server
-│   ├── util.py                   # 共用工具函數
+│   ├── util.py                   # 共用工具函式
 │   ├── platforms/                # 各平台邏輯模組
 │   │   ├── tixcraft.py           # TixCraft / Teamear / Indievox
 │   │   ├── kktix.py              # KKTIX
@@ -225,7 +225,7 @@ tickets_hunter/
 ```
 ticket_automation_standard.md  ← 定義標準架構（12 階段功能模組）
     ↓
-structure.md  ← 平台實作分析（函數索引 + 各階段的實作狀態）
+structure.md  ← 平台實作分析（函式索引 + 各階段的實作狀態）
     ↓
 development_guide.md  ← 開發規範指南（檢查清單 + 拆分原則）
 ```

@@ -33,7 +33,7 @@ for i in range(len(rows)):
 
 #### 解法2：延遲操作（可行）
 ```python
-# 返回完整元素，需要時再點擊子元素
+# 回傳完整元素，需要時再點擊子元素
 rows = await tab.query_selector_all('tr')
 for row in rows:
     button = await row.query_selector('button')  # 延遲查詢子元素

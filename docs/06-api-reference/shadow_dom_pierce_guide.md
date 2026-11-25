@@ -114,7 +114,7 @@ Line 70: [IBON DATE] Button clicked successfully ✓
 
 ```python
 cdp.dom.perform_search(
-    query: str,  # CSS selector、XPath 或純文本
+    query: str,  # CSS selector、XPath 或純文字
     include_user_agent_shadow_dom: Optional[bool] = None
 )
 ```
@@ -223,7 +223,7 @@ for attempt in range(max_attempts):
 #### 階段 2：取得文件根節點
 
 ```python
-# 取得文檔根節點（使用 depth=0 避免 CBOR 錯誤）
+# 取得文件根節點（使用 depth=0 避免 CBOR 錯誤）
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 root_node_id = doc_result.node_id
 ```
@@ -312,7 +312,7 @@ for node_id in button_node_ids:
                 if is_tr_container:
                     # 找到容器，提取 HTML 作為日期上下文
                     outer_html = await tab.send(cdp.dom.get_outer_html(node_id=current_node_id))
-                    # 使用 HTML 文本作為上下文，支援任意日期格式比對
+                    # 使用 HTML 文字作為上下文，支援任意日期格式比對
                     # 例如：使用者輸入 "11/30" 可比對到 "2025/11/30"、"2025.11.30"、"2025-11-30"
                     date_context = outer_html[:200]  # 取前 200 字元
                     break
@@ -430,7 +430,7 @@ Failed to convert response to JSON: CBOR: stack limit exceeded at position 23731
 
 **解決方案**：
 ```python
-# ❌ 錯誤：遞歸取得整個樹
+# ❌ 錯誤：遞迴取得整個樹
 doc_result = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 
 # ✅ 正確：只取得根節點
@@ -439,7 +439,7 @@ doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 
 ### 2. 節點屬性解析（Defensive Programming）
 
-CDP 的 `describe_node()` 返回結構可能不一致：
+CDP 的 `describe_node()` 回傳結構可能不一致：
 
 ```python
 # Defensive checks
@@ -595,7 +595,7 @@ async def nodriver_ibon_date_auto_select(tab, config_dict):
 1. `perform_search()` 找到 0 個按鈕 → `return False`
 2. 所有按鈕都被 disabled → `return False`
 3. 關鍵字比對後沒有符合的按鈕 → `return False`
-4. 丟出異常（CDP 呼叫失敗、點擊失敗等） → `Exception`
+4. 丟出例外（CDP 呼叫失敗、點擊失敗等） → `Exception`
 
 ### 2. 智慧等待實作模式
 
@@ -652,11 +652,11 @@ async def intelligent_wait_for_element(tab, selector, max_wait=5, check_interval
 ```python
 # 分層錯誤處理
 try:
-    # 外層：捕獲整個 Pierce Method 的錯誤
+    # 外層：捕捉整個 Pierce Method 的錯誤
     search_id, count = await tab.send(cdp.dom.perform_search(...))
 
     if count == 0:
-        # 清理後返回 False，觸發回退
+        # 清理後回傳 False，觸發回退
         await tab.send(cdp.dom.discard_search_results(search_id=search_id))
         return False
 
@@ -685,7 +685,7 @@ except Exception as e:
 ### 4. 程式碼組織建議
 
 ```python
-# 推薦結構：分離三個函數
+# 推薦結構：分離三個函式
 async def platform_feature_auto_select(tab, config_dict):
     """主入口：Primary → Fallback"""
     try:
@@ -737,7 +737,7 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 以下情況 Pierce Method 會失敗並觸發回退：
 
 1. **找不到元素**：
-   - `perform_search()` 返回 `result_count = 0`
+   - `perform_search()` 回傳 `result_count = 0`
    - 可能原因：Angular 未完成渲染、元素尚未插入 DOM
 
 2. **所有元素都不可用**：
@@ -745,7 +745,7 @@ search_id, count = await tab.send(cdp.dom.perform_search(
    - 關鍵字比對後沒有符合的結果
 
 3. **CDP 呼叫失敗**：
-   - `perform_search()` 丟出異常
+   - `perform_search()` 丟出例外
    - `describe_node()` 失敗（節點已從 DOM 移除）
    - `get_box_model()` 失敗（元素不可見）
 
@@ -769,7 +769,7 @@ Failed to convert response to JSON: CBOR: stack limit exceeded at position 23731
 **解決方案**：
 
 ```python
-# ❌ 錯誤：遞歸取得整個樹（depth=-1）
+# ❌ 錯誤：遞迴取得整個樹（depth=-1）
 doc_result = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 # 會導致 CBOR 錯誤，因為 DOM 樹太大（6000+ 節點）
 
@@ -791,7 +791,7 @@ JavaScript 的 DOM API 受限於 Shadow DOM 封裝機制。
 **問題示例**：
 ```javascript
 // ❌ 無法穿透 closed Shadow DOM
-document.querySelectorAll('button.btn-buy')  // 返回 []
+document.querySelectorAll('button.btn-buy')  // 回傳 []
 
 // Shadow DOM 結構
 <app-root>

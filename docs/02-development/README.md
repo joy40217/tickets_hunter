@@ -79,7 +79,7 @@
 ```
 開始 → development_guide.md (新手入門)
   ↓
-查看現有實作 → structure.md (函數索引)
+查看現有實作 → structure.md (函式索引)
   ↓
 選擇參考平台 → coding_templates.md (範本庫)
   ↓
@@ -91,7 +91,7 @@
 ### 修復 Bug
 
 ```
-定位函數 → structure.md (函數搜索)
+定位函式 → structure.md (函式搜索)
   ↓
 理解邏輯 → logic_flowcharts.md (判斷流程圖)
   ↓
@@ -198,10 +198,10 @@
 
 ### 後續開發
 ```
-1. 查看 structure.md 找到相關函數
+1. 查看 structure.md 找到相關函式
 2. 參考 coding_templates.md 中的範本
 3. 按照 development_guide.md 檢查清單驗證
-4. 遇到疑問查閱相應文檔
+4. 遇到疑問查閱相關文件
 ```
 
 ---

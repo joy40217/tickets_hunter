@@ -584,10 +584,10 @@ del /s /q *.pyc
 
 **修改程式碼**：
 ```python
-# ❌ 全域導入（啟動時載入）
+# ❌ 全域匯入（啟動時載入）
 import zendriver as uc
 
-# ✅ 延遲導入（使用時才載入）
+# ✅ 延遲匯入（使用時才載入）
 def main():
     import zendriver as uc
     # ...

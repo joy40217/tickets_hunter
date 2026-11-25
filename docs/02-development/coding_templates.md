@@ -37,7 +37,7 @@
 - **同意條款** → 條款勾選範本
 - **實名認證** → 身份驗證範本
 - **登入處理** → 自動登入範本
-- **OCR 驗證碼** → 驗證碼識別範本
+- **OCR 驗證碼** → 驗證碼辨識範本
 - **錯誤處理** → 重試機制範本
 - **Cloudflare 處理** → CF 驗證範本
 
@@ -59,7 +59,7 @@
 ```python
 async def nodriver_platform_function_name(tab, config_dict, ...):
     """
-    ZenDriver 版本函數範本
+    ZenDriver 版本函式範本
     採用非同步架構，效能更好
     """
     debug = util.create_debug_logger(config_dict)
@@ -253,7 +253,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
         for date_row in date_list:
             date_text = ""
             try:
-                # 非同步取得文本
+                # 非同步取得文字
                 date_text = await date_row.get_property("innerText")
                 if not date_text:
                     date_text = await date_row.get_property("textContent")
@@ -547,7 +547,7 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
 ```python
 async def nodriver_{platform}_function_with_retry(tab, config_dict, max_retry=3):
     """
-    帶重試機制的函數範本
+    帶重試機制的函式範本
     """
     debug = util.create_debug_logger(config_dict)
 
@@ -600,10 +600,10 @@ async def nodriver_{platform}_function_with_retry(tab, config_dict, max_retry=3)
 **範本**：
 ```python
 async def nodriver_platform_function(tab, config_dict):
-    """平台功能函數範本"""
+    """平台功能函式範本"""
     debug = util.create_debug_logger(config_dict)
 
-    # 函數開始時檢查暫停
+    # 函式開始時檢查暫停
     if await check_and_handle_pause(config_dict):
         return False
 
@@ -717,7 +717,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
     date_keyword = config_dict["date_auto_select"]["date_keyword"].strip()
 
-    # 1. 函數開始時檢查
+    # 1. 函式開始時檢查
     if await check_and_handle_pause(config_dict):
         return False
 
@@ -767,7 +767,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
         try:
             date_text = await date_row.get_property("innerText")
             if date_text:
-                # 處理日期文本...
+                # 處理日期文字...
                 matched_blocks.append(date_row)
         except Exception:
             debug.exception("[PLATFORM] get date text failed:")
@@ -835,7 +835,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 - [ ] 所有 `tab.sleep()` 改用 `sleep_with_pause_check()`
 - [ ] 所有 `asyncio.sleep()` 改用 `asyncio_sleep_with_pause_check()`
 - [ ] 長時間迴圈內加入暫停檢查
-- [ ] 暫停後返回適當的失敗值（通常是 `False`）
+- [ ] 暫停後回傳適當的失敗值（通常是 `False`）
 - [ ] 不要直接檢查 `CONST_MAXBOT_INT28_FILE`
 
 ---
@@ -866,7 +866,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 - **關鍵字比對**: JSON 陣列格式支援 AND/OR 邏輯
 - **售罄偵測**: 過濾 "選購一空"、"已售完"、"Sold out" 等狀態
 - **即將開賣**: 偵測 "開賣倒數" 並自動重載頁面
-- **多語言支援**: 繁中、英文、日文介面適配
+- **多語言支援**: 繁中、英文、日文介面支援
 - **選擇模式**: from top to bottom, center, random
 
 #### 3. 座位區域選擇模組 (Area Selection)
@@ -893,7 +893,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 #### 5. 驗證碼處理模組 (CAPTCHA/OCR)
 ```python
-# 功能: 自動識別並填入驗證碼
+# 功能: 自動辨識並填入驗證碼
 {platform}_auto_ocr(driver, ocr, config_dict, Captcha_Browser)
 {platform}_get_ocr_answer(driver, ocr, image_source, Captcha_Browser)
 ```
@@ -910,7 +910,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 {platform}_login(driver, config_dict)
 ```
 **認證流程**:
-- **多平台適配**: 不同表單選擇器
+- **多平台支援**: 不同表單選擇器
 - **密碼解密**: 支援加密密碼儲存
 - **登入狀態檢查**: Cookie 驗證
 - **Cloudflare 處理**: 針對 ZenDriver 版本
@@ -950,7 +950,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 ### 進階功能模組 (6/6)
 - [x] **智慧重試**: 自動重新整理與重試機制
-- [x] **多語言支援**: 繁中/英文/日文介面適配
+- [x] **多語言支援**: 繁中/英文/日文介面支援
 - [x] **效能最佳化**: DOM 尋找快取與最小化等待
 - [x] **音效提醒**: 搶票成功與失敗音效
 - [x] **除錯模式**: 完整的 debug 輸出系統
@@ -967,7 +967,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 #### 編碼規範檢查
 - [x] **命名一致性**: `platform_function_name` 格式
 - [x] **Debug 標準**: `debug = util.create_debug_logger(config_dict)`
-- [x] **異常處理**: 所有 DOM 操作包覆 try-catch
+- [x] **例外處理**: 所有 DOM 操作包覆 try-catch
 - [x] **狀態追蹤**: 模組層級 `_state` dict 管理
 - [x] **註解完整**: 函式用途、參數說明、回傳值說明
 
@@ -1039,7 +1039,7 @@ async def nodriver_{platform}_login(tab, config_dict):
 **注意事項**:
 - 需安裝 `opencv-python` 套件
 - 目前僅支援英文介面驗證
-- 建議在登入、頁面跳轉後呼叫
+- 建議在登入、換頁後呼叫
 
 ---
 
@@ -1125,7 +1125,7 @@ if "fail_list" not in _state:
 
 #### 2. **模組化設計模式**
 ```python
-# 每個功能獨立函數，可單獨測試與維護
+# 每個功能獨立函式，可單獨測試與維護
 {platform}_date_auto_select()    # 日期選擇模組
 {platform}_area_auto_select()    # 區域選擇模組
 {platform}_assign_ticket_number() # 票數分配模組
@@ -1178,7 +1178,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 
 - [ ] **程式碼品質**
   - [ ] 無 TODO 標記
-  - [ ] 完整異常處理
+  - [ ] 完整例外處理
   - [ ] 統一 debug 輸出格式
   - [ ] 完整函式註解
 
@@ -1199,7 +1199,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 #### **開發過程中**
 - [ ] 遵循標準函式命名
 - [ ] 實作標準 debug 輸出
-- [ ] 每個函式加入異常處理
+- [ ] 每個函式加入例外處理
 - [ ] 定期執行實戰測試
 
 #### **完成開發後**

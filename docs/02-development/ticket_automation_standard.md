@@ -139,7 +139,7 @@ config_dict["accounts"]["funone_session_cookie"]       # Cookie（FunOne 專用�
 │   ├── 判斷使用 Cookie 注入（優先）
 │   └── 判斷使用帳號密碼登入
 ├── inject_cookies(driver, sid: str, qware: str) -> bool
-│   └── 注入 Cookie 實現快速登入
+│   └── 注入 Cookie 做到快速登入
 ├── fill_credentials(driver, account: str, password: str) -> bool
 │   ├── input_username(driver, account: str)
 │   └── input_password(driver, password: str)
@@ -323,7 +323,7 @@ config_dict["advanced"]["disable_adjacent_seat"]    # 是否禁用相鄰座位
 │   ├── parse_area_name(element) -> str
 │   ├── parse_area_price(element) -> int
 │   ├── parse_area_status(element) -> dict
-│   │   └── 返回 {"status": "available"/"sold_out", "remaining": int}
+│   │   └── 回傳 {"status": "available"/"sold_out", "remaining": int}
 │   └── filter_sold_out_areas(areas: list) -> list
 ├── apply_exclude_keywords(areas: list, exclude_keywords: str) -> list
 │   └── filter_by_exclude_list(areas: list, keywords: list) -> list
@@ -1041,7 +1041,7 @@ def match_date_by_keyword(dates: list, config_dict: dict) -> element:
         config_dict (dict): 設定字典
 
     Returns:
-        element: 比對到的日期元素，若未比對到則返回 None
+        element: 比對到的日期元素，若未比對到則回傳 None
     """
     keyword = config_dict["date_auto_select"]["date_keyword"]
     for date in dates:

@@ -83,11 +83,11 @@ Secure: True, HttpOnly: True
 
 `nodriver_kktix_signin()` 處理 KKTIX 登入：
 
-1. 從 URL 解析 `back_to` 參數取得登入後的跳轉目標
+1. 從 URL 解析 `back_to` 參數取得登入後的導向目標
 2. 填寫 `#user_login`（帳號）與 `#user_password`（密碼）
 3. 點擊送出按鈕（選擇器降級鏈，見下）
 4. 智慧輪詢：每 0.3 秒檢查 URL 是否離開 `/users/sign_in`，最多等待 10 秒
-5. 登入完成後，若停留在首頁/使用者頁面，自動跳轉至 `back_to` 目標
+5. 登入完成後，若停留在首頁/使用者頁面，自動導向 `back_to` 目標
 
 **觸發時機**：主迴圈以 `is_kktix_login_page()` 判定登入頁時，以及 `nodriver_goto_homepage()` 中自動將首頁改為 `CONST_KKTIX_SIGN_IN_URL`。
 
@@ -123,7 +123,7 @@ string 的裸登入 URL（session 過期時 KKTIX 會導向這種）。過去五
 
 送出後若頁面停在 `/users/sign_in` 不動，log 會是
 `[KKTIX LOGIN] Login timeout after 10s; 0/33 URL checks failed`
-（`0/33` 表示 websocket 正常，純粹是頁面沒跳轉）。
+（`0/33` 表示 websocket 正常，純粹是頁面沒換頁）。
 
 #### 送出按鈕的選擇器降級鏈
 
@@ -155,7 +155,7 @@ viewport 內。按鈕在摺線以下時 rect 仍會回傳值，對那個座標�
 | `Login failed: <平台訊息>` | 平台回報登入失敗，立即退出不等滿逾時 |
 | `Holding off after a login failure: <訊息>` | 冷卻中，本輪直接返回 |
 | `URL check failed (attempt N/33): ...` | 輪詢第一次失敗（只印一次，避免洗版）|
-| `Login timeout after 10s; X/33 URL checks failed, last error: ...` | 逾時彙總。`X=0` 代表連線正常、純粹沒跳轉；`X` 接近 33 代表 websocket 有問題 |
+| `Login timeout after 10s; X/33 URL checks failed, last error: ...` | 逾時彙總。`X=0` 代表連線正常、純粹沒換頁；`X` 接近 33 代表 websocket 有問題 |
 
 #### 兩道不送出的閘門
 
@@ -241,7 +241,7 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 1. 填寫 `#email`（帳號）與 `#pass`（密碼）
 2. 模擬 Enter 鍵送出（使用 CDP `input_.dispatch_key_event`）
-3. 等待 2 秒供 OAuth 跳轉完成
+3. 等待 2 秒供 OAuth 重新導向完成
 
 **觸發時機**：主迴圈偵測到 URL 為 `https://www.facebook.com/login.php?` 時。
 

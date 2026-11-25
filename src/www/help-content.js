@@ -309,7 +309,7 @@ const HELP_CONTENT = {
       <p>當系統時間符合此欄位設定時，程式自動暫停搶票動作。</p>
       <p><strong>格式：</strong><code>HH:MM:SS</code>（時:分:秒），多個時間用分號分隔</p>
       <p><strong>範例：</strong><code>12:00:00;18:00:00</code>（每天中午和傍晚暫停）</p>
-      <p class="text-muted small mb-0">搭配「繼續關鍵字」使用，可實現自動排程搶票。詳細說明請展開下方「時間控制功能說明」。</p>`,
+      <p class="text-muted small mb-0">搭配「繼續關鍵字」使用，可做到自動排程搶票。詳細說明請展開下方「時間控制功能說明」。</p>`,
     link: null
   },
 
@@ -320,7 +320,7 @@ const HELP_CONTENT = {
       <p>當系統時間符合此欄位設定時，程式自動恢復搶票動作。</p>
       <p><strong>格式：</strong><code>HH:MM:SS</code>（時:分:秒），多個時間用分號分隔</p>
       <p><strong>範例：</strong><code>10:00:00;14:00:00</code>（每天 10 點和下午 2 點開始搶票）</p>
-      <p class="text-muted small mb-0">搭配「暫停關鍵字」使用，可實現自動排程搶票。詳細說明請展開下方「時間控制功能說明」。</p>`,
+      <p class="text-muted small mb-0">搭配「暫停關鍵字」使用，可做到自動排程搶票。詳細說明請展開下方「時間控制功能說明」。</p>`,
     link: null
   },
 

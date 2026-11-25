@@ -30,7 +30,7 @@ docs/
 ├── 02-development/                                    <- 開發指南
 │   ├── code-boundaries.md                             <- 程式碼邊界（模組職責、依賴 DAG、命名）
 │   ├── ticket_automation_standard.md                  <- 標準功能定義 (12 階段)
-│   ├── structure.md                                   <- 程式架構與函數索引
+│   ├── structure.md                                   <- 程式架構與函式索引
 │   ├── development_guide.md                           <- 開發規範與檢查清單
 │   ├── coding_templates.md                            <- 程式寫法範本
 │   ├── logic_flowcharts.md                            <- 邏輯判斷範本
@@ -70,7 +70,7 @@ docs/
 │   ├── zendriver_api_guide.md                         <- Zendriver API 指南（主要參考）
 │   ├── cdp_protocol_reference.md                      <- CDP 完整參考
 │   ├── shadow_dom_pierce_guide.md                     <- Shadow DOM 穿透指南
-│   ├── ddddocr_api_guide.md                           <- 驗證碼識別 API
+│   ├── ddddocr_api_guide.md                           <- 驗證碼辨識 API
 │   ├── nodriver_api_guide.md                          <- NoDriver API 指南（已棄用）
 │   ├── nodriver_selector_analysis.md                  <- NoDriver Selector 分析（已棄用）
 │   └── chrome-nodriver-compatibility-research.md      <- Chrome 相容性研究（歷史參考）

@@ -44,7 +44,7 @@ iframe 的 box model。也不要拿容器 class 當「有沒有挑戰」的判�
 ### `verify_cf()` 無效
 
 zendriver 繼承自 nodriver 的 `verify_cf()` 使用 OpenCV 範本比對截圖來找 checkbox。
-在實際 Cloudflare 頁面上**完全無效**（返回 None，checkbox 不會被點擊）。
+在實際 Cloudflare 頁面上**完全無效**（回傳 None，checkbox 不會被點擊）。
 
 ---
 

@@ -23,7 +23,7 @@
 |------|------|------|
 | 時間格式 | `[HH:MM:SS]` | 搶票情境秒級足夠，簡潔 |
 | 替換範圍 | 僅受 `show_debug_message` 保護的 ~1300 處 | 無保護的 print 保持原樣 |
-| 硬編碼處理 | 5 種模式全部統一：util.py 10 函式 + nodriver 11 參數 + 13 區域硬編碼 | 消除不一致 |
+| 寫死值的處理 | 5 種模式全部統一：util.py 10 函式 + nodriver 11 參數 + 13 處函式內寫死 | 消除不一致 |
 | 多行處理 | 每次 `debug.log()` 都加時間戳 | API 簡潔、每行可獨立追蹤 |
 | 架構方案 | 方案 C：DebugLogger 類放 util.py | 不新增檔案、簡潔 API |
 | **[v3.0] 設定分離** | `verbose` 和 `show_timestamp` 為兩個獨立開關 | 時間戳可用於所有輸出，不限 debug |
@@ -48,7 +48,7 @@
 | 條件組合（or/and 指派） | 3 |
 | **模式 2**：util.py True/False 配對（開發者切換） | 10 函式 |
 | **模式 3**：函式參數預設值（`show_debug_message=True/False`） | 11 函式 |
-| **模式 4**：nodriver 區域硬編碼 | 13 處 |
+| **模式 4**：nodriver 函式內寫死 | 13 處 |
 | 使用 `show_debug` 變數名（非 `show_debug_message`） | 2 函式 |
 | print 多位置參數如 `print("key:", value)` | 82 |
 
@@ -58,16 +58,16 @@
 # 模式 1：從 config 讀取（標準，最常見）
 show_debug_message = util.get_debug_mode(config_dict)
 
-# 模式 2：硬編碼 True/False 配對（util.py 開發者切換）
+# 模式 2：寫死的 True/False 配對（util.py 開發者切換）
 show_debug_message = True    # debug.
 show_debug_message = False   # online
 
-# 模式 3：函數參數預設值 + config 覆蓋（nodriver fami 系列）
+# 模式 3：函式參數預設值 + config 覆蓋（nodriver fami 系列）
 async def nodriver_fami_login(tab, config_dict, show_debug_message=True):
     if config_dict["advanced"].get("verbose", False):
         show_debug_message = True
 
-# 模式 4：函數內區域硬編碼（nodriver 各平台）
+# 模式 4：函式內寫死（nodriver 各平台）
 show_debug_message = False               # 靜默模式
 show_debug_message = True                # 永遠開啟（開發中）
 show_debug_message = False               # 從 config 讀取
@@ -88,7 +88,7 @@ show_debug_message = config_dict["advanced"].get("verbose", False) or force_show
 if show_debug_message and is_in_queue and force_show_debug:
 ```
 
-### 2.3 硬編碼完整清單
+### 2.3 寫死值完整清單
 
 #### 模式 2：util.py True/False 配對（10 處）
 
@@ -134,11 +134,11 @@ if show_debug_message and is_in_queue and force_show_debug:
 - #3：有 config_dict 但未用於覆蓋 → 移除參數，改用 config
 - #4-#11（fami 系列）：已有 config_dict 且會覆蓋 → 移除 `show_debug_message` 參數
 
-#### 模式 4：nodriver 區域硬編碼（12 處）
+#### 模式 4：nodriver 函式內寫死（12 處）
 
 函式內部直接寫死 `show_debug_message = True/False`。
 
-| # | 函式名 | 硬編碼值 | 設計意圖 | 轉換方式 |
+| # | 函式名 | 寫死的值 | 設計意圖 | 轉換方式 |
 |---|--------|----------|----------|----------|
 | 1 | `handle_cloudflare_challenge` | `False` | auto 模式靜默 | 見模式 5-A |
 | 2 | `nodriver_tixcraft_get_ocr_answer` | `False` | OCR 靜默（效能考量） | `enabled=False` |
@@ -355,10 +355,10 @@ debug = util.create_debug_logger(
 )
 ```
 
-### 4.7 模式 2：util.py 硬編碼 True/False 配對（10 處）
+### 4.7 模式 2：util.py 寫死的 True/False 配對（10 處）
 
 ```python
-# 替換前（10 個函數，全部相同模式）
+# 替換前（10 個函式，全部相同模式）
 def guess_answer_list_from_multi_options(tmp_text):
     show_debug_message = True    # debug.
     show_debug_message = False   # online
@@ -391,7 +391,7 @@ def get_matched_blocks_by_keyword_item_set(config_dict, auto_select_mode, ...):
 **4.8a Fami 系列（8 處）— 移除 show_debug_message 參數**
 
 ```python
-# 替換前（8 個 fami 函數，全部相同模式）
+# 替換前（8 個 fami 函式，全部相同模式）
 async def nodriver_fami_login(tab, config_dict, show_debug_message=True):
     if config_dict["advanced"].get("verbose", False):
         show_debug_message = True
@@ -432,12 +432,12 @@ def check_kktix_got_ticket(url, config_dict):
     debug = util.create_debug_logger(config_dict)
 ```
 
-### 4.9 模式 4：nodriver 區域硬編碼（13 處）
+### 4.9 模式 4：nodriver 函式內寫死（13 處）
 
 **4.9a 已有 config 讀取邏輯（9 處 hkticketing）— 直接替換**
 
 ```python
-# 替換前（hkticketing 系列，9 個函數相同模式）
+# 替換前（hkticketing 系列，9 個函式相同模式）
 async def nodriver_hkticketing_date_buy_button_press(tab, config_dict=None):
     show_debug_message = False
     if config_dict:

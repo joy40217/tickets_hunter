@@ -245,10 +245,10 @@ powershell -Command "Start-Process python -ArgumentList '-u','src/nodriver_tixcr
 
 **立即終止所有測試**：
 ```bash
-# 終止所有 Python 程序
+# 終止所有 Python 行程
 taskkill //F //IM python.exe
 
-# 終止所有 Chrome 程序
+# 終止所有 Chrome 行程
 taskkill //F //IM chrome.exe
 
 # 一次終止兩者
@@ -257,10 +257,10 @@ taskkill //F //IM python.exe //IM chrome.exe
 
 **檢查程式是否還在執行**：
 ```bash
-# 檢查 Python 程序
+# 檢查 Python 行程
 tasklist | findstr python
 
-# 檢查 Chrome 程序
+# 檢查 Chrome 行程
 tasklist | findstr chrome
 ```
 
@@ -322,7 +322,7 @@ type .temp\test_output.txt | findstr /C:"Total areas matched" /C:"Selected targe
 [AREA KEYWORD] Selected target index: 0
 ```
 
-#### 3. 頁面跳轉驗證
+#### 3. 換頁驗證
 
 ```bash
 # 檢查點擊與導航
@@ -541,7 +541,7 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 □ AND 邏輯正確執行（所有關鍵字都相符）
 □ 回退機制正確觸發（關鍵字失敗時使用 auto_select_mode）
 □ 點擊成功（`Successfully clicked`）
-□ 頁面跳轉（`URL changed` 或下一階段的記錄出現）
+□ 換頁（`URL changed` 或下一階段的記錄出現）
 □ 座位數驗證正確（如適用）
 ```
 
@@ -765,7 +765,7 @@ taskkill //F //IM chrome.exe
 
 # 方法 2：根據 PID 終止（更精確）
 tasklist | findstr python
-taskkill //F //PID <程序ID>
+taskkill //F //PID <行程ID>
 
 # 方法 3：使用 PowerShell
 powershell Stop-Process -Name python -Force

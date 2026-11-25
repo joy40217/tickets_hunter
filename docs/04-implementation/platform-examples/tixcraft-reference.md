@@ -214,7 +214,7 @@ Ticketmaster 專用函式：`nodriver_ticketmaster_date_auto_select()`、`nodriv
 
 `nodriver_tixcraft_ticket_main()`：
 
-1. **送出保護**：剛送出表單的短時間內直接返回，等頁面跳轉
+1. **送出保護**：剛送出表單的短時間內直接返回，等頁面換頁
 2. **同意條款**：`nodriver_tixcraft_ticket_main_agree()`
 3. **選票種**：`nodriver_tixcraft_assign_ticket_number()` 以「區域關鍵字」比對票種名稱，回傳要用的下拉選單
 4. **設定張數**：`nodriver_ticket_number_select_fill()`
@@ -246,7 +246,7 @@ Ticketmaster 專用函式：`nodriver_ticketmaster_date_auto_select()`、`nodriv
 - **`query_selector` 找不到元素回傳空值，不會拋例外。** `nodriver_tixcraft_auto_ocr()` 曾以例外判斷輸入框是否存在，沒有驗證碼的活動因此耗盡整個重試額度。
 - **「自動送出」關閉時迴圈只跑一次**：填入答案、選取輸入框內容，並以 `nodriver_tixcraft_toast()` 提示使用者按 Enter。
 - **雜湊值在第一次載入時還拿不到**，換過一次圖之後才有；拿不到時跳過預先驗證。原理見 [Yii2 Captcha Hash](../../03-mechanisms/16-yii2-captcha-hash.md)。
-- **送出後要有保護時間。** 沒有的話，頁面跳轉前主迴圈會再次操作驗證碼輸入框。驗證碼錯誤的對話方塊出現時會提早解除保護，讓重試立刻開始。
+- **送出後要有保護時間。** 沒有的話，頁面換頁前主迴圈會再次操作驗證碼輸入框。驗證碼錯誤的對話方塊出現時會提早解除保護，讓重試立刻開始。
 
 ---
 
