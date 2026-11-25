@@ -251,13 +251,13 @@ async def _get_kktix_submit_target(tab, debug):
     try:
         info = await tab.evaluate(CONST_KKTIX_SUBMIT_BUTTON_JS)
     except Exception:
-        debug.exception("[KKTIX SIGNIN] Submit button lookup failed:")
+        debug.exception("[KKTIX LOGIN] Submit button lookup failed:")
         return None
 
     if not isinstance(info, dict) or not info.get('found'):
         return None
     if not info.get('inViewport'):
-        debug.log("[KKTIX SIGNIN] Submit button is outside the viewport; using a scripted click")
+        debug.log("[KKTIX LOGIN] Submit button is outside the viewport; using a scripted click")
         return None
     return (info['x'], info['y'])
 
@@ -267,7 +267,7 @@ async def _get_kktix_login_error(tab):
     try:
         message = await tab.evaluate(CONST_KKTIX_LOGIN_ERROR_JS)
     except Exception:
-        util.create_process_debug_logger().exception("[KKTIX SIGNIN] reading the login error message failed:")
+        util.create_process_debug_logger().exception("[KKTIX LOGIN] reading the login error message failed:")
         return ''
     return message.strip() if isinstance(message, str) else ''
 
@@ -293,17 +293,17 @@ async def _ensure_kktix_turnstile_token(tab, config_dict, debug):
     delay = random.uniform(*CONST_KKTIX_CF_CLICK_DELAY_RANGE)
     token = await wait_for_turnstile_token(tab, timeout=delay, show_debug=debug.enabled)
     if token:
-        debug.log(f"[KKTIX SIGNIN] Turnstile already solved (len={len(token)})")
+        debug.log(f"[KKTIX LOGIN] Turnstile already solved (len={len(token)})")
         return True
 
-    debug.log(f"[KKTIX SIGNIN] Turnstile needs a click (no token after {delay:.1f}s)")
+    debug.log(f"[KKTIX LOGIN] Turnstile needs a click (no token after {delay:.1f}s)")
     await solve_turnstile_checkbox(tab, show_debug=debug.enabled)
     token = await wait_for_turnstile_token(tab, show_debug=debug.enabled)
     if token:
-        debug.log(f"[KKTIX SIGNIN] Turnstile token acquired (len={len(token)})")
+        debug.log(f"[KKTIX LOGIN] Turnstile token acquired (len={len(token)})")
         return True
 
-    debug.log("[KKTIX SIGNIN] No Turnstile token; not submitting this round")
+    debug.log("[KKTIX LOGIN] No Turnstile token; not submitting this round")
     return False
 
 
@@ -346,13 +346,13 @@ async def _pass_kktix_post_submit_challenge(tab, config_dict, debug):
 
     state, current_url = await _poll_kktix_signin_outcome(tab, config_dict, click_after)
     if state != "challenge":
-        debug.log(f"[KKTIX SIGNIN] Challenge settled without a click: {state}")
+        debug.log(f"[KKTIX LOGIN] Challenge settled without a click: {state}")
         return state, current_url
 
     if not await solve_turnstile_checkbox(tab, show_debug=debug.enabled):
-        debug.log("[KKTIX SIGNIN] Challenge checkbox not found; nothing to click")
+        debug.log("[KKTIX LOGIN] Challenge checkbox not found; nothing to click")
         return "challenge", current_url
-    debug.log(f"[KKTIX SIGNIN] Clicked the challenge {time.time() - seen_at:.1f}s after it was seen")
+    debug.log(f"[KKTIX LOGIN] Clicked the challenge {time.time() - seen_at:.1f}s after it was seen")
     return await _poll_kktix_signin_outcome(tab, config_dict, CONST_KKTIX_CF_AFTER_CLICK_WAIT)
 
 
@@ -371,13 +371,13 @@ async def nodriver_kktix_signin(tab, url, config_dict):
         message, failed_at, cooldown = last_error
         if time.time() - failed_at < cooldown:
             if not _state.get("signin_hold_logged"):
-                debug.log(f"[KKTIX SIGNIN] Holding off for {cooldown}s after a login failure: {message}")
+                debug.log(f"[KKTIX LOGIN] Holding off for {cooldown}s after a login failure: {message}")
                 _state["signin_hold_logged"] = True
             return False
         _state.pop("signin_error", None)
         _state.pop("signin_hold_logged", None)
 
-    debug.log("[KKTIX SIGNIN] nodriver_kktix_signin:", url)
+    debug.log("[KKTIX LOGIN] nodriver_kktix_signin:", url)
 
     # 解析 back_to 參數取得真正的目標頁面
     # Remember it: a trip through a Cloudflare interstitial can strip the query
@@ -391,7 +391,7 @@ async def nodriver_kktix_signin(tab, url, config_dict):
             target_url = params['back_to'][0]
             _state["signin_target_url"] = target_url
     except Exception:
-        debug.exception("[KKTIX SIGNIN] Failed to parse back_to parameter:")
+        debug.exception("[KKTIX LOGIN] Failed to parse back_to parameter:")
 
     # Queue page may replace the login form entirely; wait it out
     if await nodriver_kktix_check_queue_page(tab, config_dict):
@@ -413,10 +413,10 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                 # The main loop no longer looks at Cloudflare on this page, so
                 # an interstitial covering the form is ours to clear.
                 if await detect_cloudflare_challenge(tab, show_debug=debug.enabled):
-                    debug.log("[KKTIX SIGNIN] A Cloudflare challenge is covering the login form")
+                    debug.log("[KKTIX LOGIN] A Cloudflare challenge is covering the login form")
                     await handle_cloudflare_challenge(tab, config_dict, max_retry=1)
                     return False
-                debug.log("[KKTIX SIGNIN] #user_login not found; page may be a queue room "
+                debug.log("[KKTIX LOGIN] #user_login not found; page may be a queue room "
                           "or already signed in")
                 return False
             # Clear first: send_keys appends, and the main loop re-enters here on
@@ -428,7 +428,7 @@ async def nodriver_kktix_signin(tab, url, config_dict):
 
             password = await tab.query_selector("#user_password")
             if password is None:
-                debug.log("[KKTIX SIGNIN] #user_password not found; login form is incomplete")
+                debug.log("[KKTIX LOGIN] #user_password not found; login form is incomplete")
                 return False
             await password.clear_input()
             await password.send_keys(kktix_password)
@@ -451,13 +451,13 @@ async def nodriver_kktix_signin(tab, url, config_dict):
             if submit_target:
                 target_x, target_y = submit_target
                 await cdp_click_at(tab, target_x, target_y)
-                debug.log(f"[KKTIX SIGNIN] Submit clicked via CDP at ({target_x:.0f}, {target_y:.0f})")
+                debug.log(f"[KKTIX LOGIN] Submit clicked via CDP at ({target_x:.0f}, {target_y:.0f})")
             else:
                 if not await tab.evaluate(CONST_KKTIX_SUBMIT_FALLBACK_CLICK_JS):
-                    debug.log("[KKTIX SIGNIN] No clickable submit button found; "
+                    debug.log("[KKTIX LOGIN] No clickable submit button found; "
                               "locale may differ or form not rendered")
                     return False
-                debug.log("[KKTIX SIGNIN] Submit clicked via script")
+                debug.log("[KKTIX LOGIN] Submit clicked via script")
 
             # Smart polling: wait for login completion (URL change from sign_in page)
             #
@@ -490,7 +490,7 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                     # Detect if left sign_in page (login completed)
                     if not is_kktix_login_page(current_url):
                         login_completed = True
-                        debug.log(f"[KKTIX SIGNIN] Login completed after {attempt * check_interval:.1f}s, redirected to: {current_url}")
+                        debug.log(f"[KKTIX LOGIN] Login completed after {attempt * check_interval:.1f}s, redirected to: {current_url}")
                         break
 
                     # Bad credentials show up within a second; there is nothing
@@ -498,7 +498,7 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                     if attempt >= 3:
                         login_error = await _get_kktix_login_error(tab)
                         if login_error:
-                            debug.log(f"[KKTIX SIGNIN] Login failed: {login_error}")
+                            debug.log(f"[KKTIX LOGIN] Login failed: {login_error}")
                             print(f"[KKTIX] 登入失敗：{login_error}")
                             _state["signin_error"] = (login_error, time.time(),
                                                       CONST_KKTIX_SIGNIN_ERROR_COOLDOWN)
@@ -513,18 +513,18 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                     # already up, and never saw one that came later.
                     if attempt >= 3 and await tab.query_selector("#user_login") is None \
                             and await detect_cloudflare_challenge(tab, show_debug=debug.enabled):
-                        debug.log("[KKTIX SIGNIN] Cloudflare challenge replaced the form after submit")
+                        debug.log("[KKTIX LOGIN] Cloudflare challenge replaced the form after submit")
                         outcome, outcome_url = await _pass_kktix_post_submit_challenge(
                             tab, config_dict, debug)
                         if outcome == "signed_in":
                             login_completed = True
-                            debug.log(f"[KKTIX SIGNIN] Login completed through the challenge, "
+                            debug.log(f"[KKTIX LOGIN] Login completed through the challenge, "
                                       f"redirected to: {outcome_url}")
                             break
                         if outcome == "paused":
                             return False
                         message = "Cloudflare 攔截登入，請在瀏覽器手動完成驗證後自行按登入"
-                        debug.log(f"[KKTIX SIGNIN] Challenge ended as '{outcome}'; "
+                        debug.log(f"[KKTIX LOGIN] Challenge ended as '{outcome}'; "
                                   f"handing off to the user")
                         print(f"[KKTIX] {message}")
                         _state["signin_error"] = (message, time.time(),
@@ -536,14 +536,14 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                     url_error_count += 1
                     last_url_exc = str(exc)
                     if url_error_count == 1:
-                        debug.log(f"[KKTIX SIGNIN] URL check failed "
+                        debug.log(f"[KKTIX LOGIN] URL check failed "
                                   f"(attempt {attempt + 1}/{max_attempts}): {exc}")
 
                 if attempt < max_attempts - 1:
                     await asyncio.sleep(check_interval)
 
             if not login_completed:
-                debug.log(f"[KKTIX SIGNIN] Login timeout after {max_wait}s; "
+                debug.log(f"[KKTIX LOGIN] Login timeout after {max_wait}s; "
                           f"{url_error_count}/{max_attempts} URL checks failed, "
                           f"last error: {last_url_exc}")
 
@@ -554,20 +554,20 @@ async def nodriver_kktix_signin(tab, url, config_dict):
                     if is_kktix_login_page(current_url):
                         # Still on sign_in page (login failed or queue intercepted);
                         # jumping to back_to here would enter the event as a guest
-                        debug.log("[KKTIX SIGNIN] Still on sign_in page, will retry on next loop")
+                        debug.log("[KKTIX LOGIN] Still on sign_in page, will retry on next loop")
                     elif (current_url.endswith('/') or '/users/' in current_url) and target_url != current_url:
                         # If on homepage or user page, manually redirect to back_to URL
-                        debug.log(f"[KKTIX SIGNIN] Currently on homepage/user page, redirecting to: {target_url}")
+                        debug.log(f"[KKTIX LOGIN] Currently on homepage/user page, redirecting to: {target_url}")
                         await tab.get(target_url)
                         await asyncio.sleep(random.uniform(1.2, 2.3))
                         has_redirected = True
                     else:
-                        debug.log(f"[KKTIX SIGNIN] Already on target page: {current_url}")
+                        debug.log(f"[KKTIX LOGIN] Already on target page: {current_url}")
             except Exception:
-                debug.exception("[KKTIX SIGNIN] Redirect failed:")
+                debug.exception("[KKTIX LOGIN] Redirect failed:")
 
         except Exception:
-            debug.exception("[KKTIX SIGNIN]:")
+            debug.exception("[KKTIX LOGIN]:")
             pass
 
     return has_redirected
@@ -2266,7 +2266,7 @@ async def nodriver_kktix_reg_new_main(tab, config_dict, fail_list, played_sound_
     # 增加執行計數器，防止無限迴圈
     if _state:
         _state["reg_execution_count"] = _state.get("reg_execution_count", 0) + 1
-        debug.log(f"[KKTIX REG] Execution count: {_state['reg_execution_count']}")
+        debug.log(f"[KKTIX CAPTCHA] Execution count: {_state['reg_execution_count']}")
 
     # T010: Check main switch (defensive programming)
     if not config_dict["area_auto_select"]["enable"]:
@@ -2661,11 +2661,11 @@ async def nodriver_kktix_main(tab, url, config_dict):
                 if _state is not None:
                     last_logged_value = _state.get("last_ticket_already_selected_log_value", None)
                     if last_logged_value != is_form_ready:
-                        debug.log(f"[KKTIX CHECK] form ready: {is_form_ready} "
+                        debug.log(f"[KKTIX FORM STATE] form ready: {is_form_ready} "
                                   f"(qualification={form_state['qualification']['status']})")
                         _state["last_ticket_already_selected_log_value"] = is_form_ready
                 else:
-                    debug.log(f"[KKTIX CHECK] form ready: {is_form_ready}")
+                    debug.log(f"[KKTIX FORM STATE] form ready: {is_form_ready}")
 
                 # The real guard: did we just submit this very page? Bounded by
                 # both time and URL, so it always expires - unlike the old

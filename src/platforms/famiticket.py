@@ -737,14 +737,14 @@ async def nodriver_famiticket_main(tab, url, config_dict):
 
     debug = util.create_debug_logger(config_dict)
 
-    debug.log(f"[FAMITICKET MAIN] Processing URL: {url[:80]}...")
+    debug.log(f"[FAMI] Processing URL: {url[:80]}...")
 
     result = False
 
     try:
         if '/Payment/' in url:
             if not _state.get("payment_logged", False):
-                print("[FAMITICKET MAIN] Payment page detected - waiting for user to complete payment")
+                print("[FAMI] Payment page detected - waiting for user to complete payment")
                 _state["payment_logged"] = True
             return True
 
@@ -770,17 +770,17 @@ async def nodriver_famiticket_main(tab, url, config_dict):
         elif url.endswith('/Home/') or url.endswith('/Home'):
             homepage = config_dict.get("homepage", "")
             if homepage and '/Home/Activity/Info/' in homepage:
-                debug.log(f"[FAMITICKET MAIN] Redirecting to activity: {homepage[:60]}...")
+                debug.log(f"[FAMI] Redirecting to activity: {homepage[:60]}...")
                 await tab.get(homepage)
                 result = True
             else:
-                debug.log("[FAMITICKET MAIN] On homepage, no redirect needed")
+                debug.log("[FAMI] On homepage, no redirect needed")
 
         else:
-            debug.log("[FAMITICKET MAIN] Unknown URL pattern, clearing fail_list")
+            debug.log("[FAMI] Unknown URL pattern, clearing fail_list")
             _state["fail_list"] = []
 
     except Exception:
-        debug.exception("[FAMITICKET MAIN] Error:")
+        debug.exception("[FAMI] Error:")
 
     return result

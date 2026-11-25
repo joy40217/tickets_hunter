@@ -710,10 +710,10 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
             for t in targets:
                 url_str = str(t.url) if t.url else ""
                 if "challenges.cloudflare" in url_str:
-                    debug.log("[CF DETECT] Cloudflare target found via CDP")
+                    debug.log("[CLOUDFLARE] Cloudflare target found via CDP")
                     return True
         except Exception:
-            debug.exception("[CF DETECT] CDP target lookup failed, trying the next layer:")
+            debug.exception("[CLOUDFLARE] CDP target lookup failed, trying the next layer:")
 
         # Layer 2: JS DOM detection (fast, catches some cases)
         try:
@@ -722,10 +722,10 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
                 ' || document.querySelector(\'.cf-turnstile\'))'
             )
             if cf_dom:
-                debug.log("[CF DETECT] Cloudflare DOM element found")
+                debug.log("[CLOUDFLARE] Cloudflare DOM element found")
                 return True
         except Exception:
-            debug.exception("[CF DETECT] DOM lookup failed, trying the next layer:")
+            debug.exception("[CLOUDFLARE] DOM lookup failed, trying the next layer:")
 
         # Layer 3: HTML keyword detection (full-page interstitial fallback)
         html_content = await tab.get_content()
@@ -746,11 +746,11 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
 
         detected = any(indicator in html_lower for indicator in cloudflare_indicators)
         if detected:
-            debug.log("[CF DETECT] Cloudflare keywords found in HTML")
+            debug.log("[CLOUDFLARE] Cloudflare keywords found in HTML")
         return detected
 
     except Exception as exc:
-        debug.log(f"[CF DETECT] Cloudflare detection error: {exc}")
+        debug.log(f"[CLOUDFLARE] Cloudflare detection error: {exc}")
         return False
 
 def _find_cf_iframe_in_dom(node, depth=0):

@@ -255,7 +255,7 @@
 **解法**：
 1. 確認 ddddocr 已正確安裝
 2. 檢查驗證碼圖片是否正常載入
-3. 啟用 `verbose` 檢視 OCR 結果（記錄標籤 `[KHAM OCR]`）
+3. 啟用 `verbose` 檢視 OCR 結果（記錄標籤 `[KHAM CAPTCHA]`）
 
 ### 座點陣圖無法選擇
 

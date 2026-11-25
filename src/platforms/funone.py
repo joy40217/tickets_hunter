@@ -1236,12 +1236,12 @@ async def nodriver_funone_captcha_handler(tab, config_dict):
             while retry_count < max_retries:
                 retry_count += 1
                 _state["ocr_retry_count"] = retry_count
-                debug.log(f"[FUNONE OCR] Retry {retry_count}/{max_retries} - reloading captcha")
+                debug.log(f"[FUNONE CAPTCHA] Retry {retry_count}/{max_retries} - reloading captcha")
 
                 # Click reload button to get new captcha image
                 reload_ok = await nodriver_funone_reload_captcha(tab)
                 if not reload_ok:
-                    debug.log("[FUNONE OCR] Could not reload captcha")
+                    debug.log("[FUNONE CAPTCHA] Could not reload captcha")
                     break
 
                 # Wait for new image to load
@@ -1261,7 +1261,7 @@ async def nodriver_funone_captcha_handler(tab, config_dict):
                 new_info = util.parse_nodriver_result(new_info)
 
                 if not new_info or not isinstance(new_info, dict) or not new_info.get('base64Data'):
-                    debug.log("[FUNONE OCR] Could not get new captcha image")
+                    debug.log("[FUNONE CAPTCHA] Could not get new captcha image")
                     continue
 
                 # Retry OCR with new image
@@ -1272,7 +1272,7 @@ async def nodriver_funone_captcha_handler(tab, config_dict):
 
             # All retries exhausted
             if retry_count >= max_retries:
-                debug.log(f"[FUNONE OCR] Failed after {max_retries} retries, please enter manually")
+                debug.log(f"[FUNONE CAPTCHA] Failed after {max_retries} retries, please enter manually")
                 _state["ocr_exhausted"] = True
 
         # Only print waiting message once
@@ -1340,7 +1340,7 @@ async def nodriver_funone_ocr_captcha(tab, config_dict, base64_data):
         # Decode base64 to image bytes (use module-level import)
         img_bytes = base64.b64decode(base64_content)
 
-        debug.log(f"[FUNONE OCR] Image size: {len(img_bytes)} bytes")
+        debug.log(f"[FUNONE CAPTCHA] Image size: {len(img_bytes)} bytes")
 
         # Use cached OCR instance or create new one
         # IMPORTANT: beta=False required for set_ranges to work
@@ -1358,11 +1358,11 @@ async def nodriver_funone_ocr_captcha(tab, config_dict, base64_data):
             import re
             ocr_answer = re.sub(r'[^A-Za-z0-9]', '', ocr_answer).upper()
 
-            debug.log(f"[FUNONE OCR] Result: {ocr_answer} (length: {len(ocr_answer)})")
+            debug.log(f"[FUNONE CAPTCHA] Result: {ocr_answer} (length: {len(ocr_answer)})")
 
             # FunOne captcha is typically 5 characters
             if len(ocr_answer) < 4 or len(ocr_answer) > 6:
-                debug.log(f"[FUNONE OCR] Invalid length: {len(ocr_answer)}, expected 4-6 chars")
+                debug.log(f"[FUNONE CAPTCHA] Invalid length: {len(ocr_answer)}, expected 4-6 chars")
                 return False
 
             # Fill the captcha input
@@ -1385,11 +1385,11 @@ async def nodriver_funone_ocr_captcha(tab, config_dict, base64_data):
             fill_result = util.parse_nodriver_result(fill_result)
 
             if fill_result and isinstance(fill_result, dict) and fill_result.get('success'):
-                debug.log(f"[FUNONE OCR] Captcha filled: {ocr_answer}")
+                debug.log(f"[FUNONE CAPTCHA] Captcha filled: {ocr_answer}")
                 return True
 
     except Exception as exc:
-        debug.log(f"[FUNONE OCR] Error: {exc}")
+        debug.log(f"[FUNONE CAPTCHA] Error: {exc}")
 
     return False
 

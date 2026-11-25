@@ -1275,11 +1275,11 @@ async def nodriver_kham_refresh_captcha(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
     try:
         method = await tab.evaluate(CONST_KHAM_CAPTCHA_REFRESH_JS)
-        debug.log(f"[KHAM OCR] Captcha refreshed via {method}")
+        debug.log(f"[KHAM CAPTCHA] Captcha refreshed via {method}")
         await tab.sleep(0.3)
         return method
     except Exception as exc:
-        debug.log(f"[KHAM OCR] Captcha refresh failed: {exc}")
+        debug.log(f"[KHAM CAPTCHA] Captcha refresh failed: {exc}")
         return None
 
 
@@ -1315,11 +1315,11 @@ async def nodriver_kham_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
         ocr_elapsed_time = ocr_done_time - ocr_start_time
         debug.log(f"[KHAM CAPTCHA] OCR elapsed time: {ocr_elapsed_time:.3f}s")
     else:
-        debug.log("[KHAM OCR] OCR engine is None")
+        debug.log("[KHAM CAPTCHA] OCR engine is None")
 
     if ocr_answer:
         ocr_answer = ocr_answer.strip()
-        debug.log(f"[KHAM OCR] OCR answer: {ocr_answer}")
+        debug.log(f"[KHAM CAPTCHA] OCR answer: {ocr_answer}")
 
         if len(ocr_answer) == 4:
             # Valid 4-character answer
@@ -1337,7 +1337,7 @@ async def nodriver_kham_auto_ocr(tab, config_dict, ocr, away_from_keyboard_enabl
                 if previous_answer != ocr_answer:
                     previous_answer = ocr_answer
     else:
-        debug.log(f"[KHAM OCR] OCR answer is None, previous_answer: {previous_answer}")
+        debug.log(f"[KHAM CAPTCHA] OCR answer is None, previous_answer: {previous_answer}")
         if previous_answer is None:
             await nodriver_kham_keyin_captcha_code(tab, "")
         else:
@@ -2843,7 +2843,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
 
                                 if is_visible:
                                     need_login = True
-                                    debug.log("[KHAM LOGIN REQUIRED] Login fields detected - triggering idle mechanism")
+                                    debug.log("[KHAM LOGIN] Login fields detected - triggering idle mechanism")
                     except Exception:
                         debug.exception("[KHAM] Login detection error:")
 
@@ -2851,7 +2851,7 @@ async def nodriver_kham_main(tab, url, config_dict, ocr):
                 # Idle triggering belongs to the settings/Web UI layer; with
                 # auto-login configured, nodriver_kham_login handles this case.
                 if need_login:
-                    debug.log("[KHAM LOGIN REQUIRED] Skip submit - waiting for login (auto-login or manual)")
+                    debug.log("[KHAM LOGIN] Skip submit - waiting for login (auto-login or manual)")
                 else:
                     # Normal submit flow
                     try:

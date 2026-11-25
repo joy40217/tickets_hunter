@@ -313,7 +313,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     try:
         await tab.send(cdp.dom.get_document(depth=0, pierce=False))
     except:
-        debug.exception("[IBON DATE PIERCE] refreshing the DOM tree failed:")
+        debug.exception("[IBON DATE] refreshing the DOM tree failed:")
 
     # Auto-detect: fast polling until buttons found or timeout
     import time
@@ -339,16 +339,16 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             if result_count > 0:
                 button_found = True
                 elapsed = time.time() - start_time
-                debug.log(f"[IBON DATE PIERCE] Found {result_count} button(s) after {elapsed:.2f}s")
+                debug.log(f"[IBON DATE] Found {result_count} button(s) after {elapsed:.2f}s")
                 break
         except:
-            debug.exception("[IBON DATE PIERCE] searching for the buy buttons failed:")
+            debug.exception("[IBON DATE] searching for the buy buttons failed:")
 
         await tab.sleep(check_interval)
 
     if not button_found:
         elapsed = time.time() - start_time
-        debug.log(f"[IBON DATE PIERCE] No buttons found after {elapsed:.1f}s, proceeding with search anyway...")
+        debug.log(f"[IBON DATE] No buttons found after {elapsed:.1f}s, proceeding with search anyway...")
 
     # Step 4: Get document with pierce=True to enable Shadow DOM traversal
     # Use shallow depth to avoid CBOR stack overflow on complex pages
@@ -356,7 +356,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
         doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
         root_node_id = doc_result.node_id
     except Exception:
-        debug.exception("[IBON DATE PIERCE] Failed to get document:")
+        debug.exception("[IBON DATE] Failed to get document:")
         return False
 
     # Step 5: Use perform_search with pierce capability
@@ -371,7 +371,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
 
         if result_count == 0:
-            debug.log("[IBON DATE PIERCE] No purchase buttons found")
+            debug.log("[IBON DATE] No purchase buttons found")
             # Cleanup search
             try:
                 await tab.send(cdp.dom.discard_search_results(search_id=search_id))
@@ -393,7 +393,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             pass
 
     except Exception:
-        debug.exception("[IBON DATE PIERCE] perform_search failed:")
+        debug.exception("[IBON DATE] perform_search failed:")
         return False
 
     # Step 5: Extract button data and date context
@@ -430,7 +430,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                 else:
                     current_node_id = button_node.parent_id  # Start from parent, not button itself
             except Exception:
-                debug.exception("[IBON DATE PIERCE] reading the parent of a buy button failed:")
+                debug.exception("[IBON DATE] reading the parent of a buy button failed:")
                 current_node_id = None
 
             if current_node_id:
@@ -467,7 +467,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                                 date_context = util.remove_html_tags(outer_html)
                                 break
                             except Exception:
-                                debug.exception("[IBON DATE PIERCE] reading the HTML of a date block failed:")
+                                debug.exception("[IBON DATE] reading the HTML of a date block failed:")
 
                         # Move up to parent
                         if hasattr(parent_node, 'parent_id') and parent_node.parent_id:
@@ -476,7 +476,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                             break
 
                     except Exception:
-                        debug.exception("[IBON DATE PIERCE] walking up from a buy button failed:")
+                        debug.exception("[IBON DATE] walking up from a buy button failed:")
                         break
 
             purchase_buttons.append({
@@ -487,11 +487,11 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             })
 
         except Exception:
-            debug.exception("[IBON DATE PIERCE] Failed to process button:")
+            debug.exception("[IBON DATE] Failed to process button:")
             continue
 
     if len(purchase_buttons) == 0:
-        debug.log("[IBON DATE PIERCE] No valid buttons extracted")
+        debug.log("[IBON DATE] No valid buttons extracted")
         return False
 
     # Step 6: Filter disabled buttons + keyword_exclude (Stage 4: date selection)
@@ -510,7 +510,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                      f"{disabled_count} disabled, {excluded_count} excluded by keyword_exclude")
 
     if len(enabled_buttons) == 0:
-        debug.log(f"[IBON DATE PIERCE SELECT] No date selected: {button_counts}")
+        debug.log(f"[IBON DATE SELECT] No date selected: {button_counts}")
         return False
 
     # Step 7: Apply keyword matching with early return pattern (T004-T007)
@@ -533,7 +533,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
                     # T006: Keyword matched log - IMMEDIATELY select and stop
                     matched_buttons = [button]
                     target_found = True
-                    debug.log(f"[IBON DATE PIERCE SELECT] Selected date: {date_context[:50]} (keyword #{keyword_index + 1} '{keyword_item}' matched)")
+                    debug.log(f"[IBON DATE SELECT] Selected date: {date_context[:50]} (keyword #{keyword_index + 1} '{keyword_item}' matched)")
                     break
 
             if target_found:
@@ -549,7 +549,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             matched_buttons = enabled_buttons
         else:
             # T019: Fallback disabled - strict mode (no selection, will reload)
-            debug.log(f"[IBON DATE PIERCE SELECT] No date selected: none of the {len(enabled_buttons)} usable dates matched "
+            debug.log(f"[IBON DATE SELECT] No date selected: none of the {len(enabled_buttons)} usable dates matched "
                       f"{date_keyword} and date_auto_fallback is off")
             return False  # Return False to trigger reload logic in caller
 
@@ -560,7 +560,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
     # A keyword match was already reported with its date.
     if debug.enabled and target_button and not target_found:
         selection_type = (f"no date matched {date_keyword}, date_auto_fallback=true" if date_keyword else "no date keyword")
-        debug.log(f"[IBON DATE PIERCE SELECT] Selected date: {target_button.get('date_context', 'N/A')[:50]} "
+        debug.log(f"[IBON DATE SELECT] Selected date: {target_button.get('date_context', 'N/A')[:50]} "
                   f"({selection_type}, date_select_order='{auto_select_mode}'; {button_counts})")
 
     # Step 10: Click button using CDP
@@ -586,13 +586,13 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
             return_by_value=True
         ))
 
-        debug.log("[IBON DATE PIERCE] Clicked the buy button")
+        debug.log("[IBON DATE] Clicked the buy button")
 
         await tab.sleep(_ibon_cap_wait_by_reload_interval(config_dict, 0.5, minimum_wait=0.1))
         return True
 
     except Exception:
-        debug.exception("[IBON DATE PIERCE] Click failed:")
+        debug.exception("[IBON DATE] Click failed:")
         return False
 
 async def nodriver_ibon_date_auto_select(tab, config_dict):
@@ -1343,14 +1343,14 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
         backend_node_id = target_area.get('backend_node_id')
 
         if not backend_node_id:
-            debug.log("[IBON NEW EVENT CDP CLICK] No backend_node_id available for TR")
+            debug.log("[IBON NEW EVENT] No backend_node_id available for TR")
             return is_need_refresh, is_price_assign_by_bot
 
         # Request document first
         try:
             document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
         except Exception:
-            debug.exception("[IBON NEW EVENT CDP CLICK] Document request failed:")
+            debug.exception("[IBON NEW EVENT] Document request failed:")
             return is_need_refresh, is_price_assign_by_bot
 
         # Convert backend_node_id to node_id
@@ -1359,7 +1359,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             node_ids = result if isinstance(result, list) else (result.node_ids if hasattr(result, 'node_ids') else [])
 
             if not node_ids or len(node_ids) == 0:
-                debug.log("[IBON NEW EVENT CDP CLICK] Failed to convert backend_node_id to node_id")
+                debug.log("[IBON NEW EVENT] Failed to convert backend_node_id to node_id")
                 return is_need_refresh, is_price_assign_by_bot
 
             node_id = node_ids[0]
@@ -1369,13 +1369,13 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             try:
                 await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=node_id))
             except Exception:
-                debug.exception("[IBON NEW EVENT CDP CLICK] Scroll warning:")
+                debug.exception("[IBON NEW EVENT] Scroll warning:")
 
             # Focus element
             try:
                 await tab.send(cdp.dom.focus(node_id=node_id))
             except Exception:
-                debug.exception("[IBON NEW EVENT CDP CLICK] Focus warning:")
+                debug.exception("[IBON NEW EVENT] Focus warning:")
 
             # Get box model
             box_model = await tab.send(cdp.dom.get_box_model(node_id=node_id))
@@ -1399,7 +1399,7 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
 
         except Exception as resolve_exc:
             if debug.enabled:
-                debug.log(f"[IBON NEW EVENT CDP CLICK] Resolve/click failed: {resolve_exc}")
+                debug.log(f"[IBON NEW EVENT] Resolve/click failed: {resolve_exc}")
                 import traceback
                 traceback.print_exc()
 
@@ -1744,7 +1744,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="",
                                     layout_rect = {'x': x, 'y': y, 'width': width, 'height': height}
                             else:
                                 if area_index < 3:
-                                    debug.log(f"[IBON DOMSNAPSHOT] TR #{area_index} (node {tr_idx}): NOT in layout.node_index")
+                                    debug.log(f"[IBON AREA] TR #{area_index} (node {tr_idx}): NOT in layout.node_index")
 
                     # Get backend_node_id for this TR
                     tr_backend_node_id = None
@@ -1913,13 +1913,13 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="",
         backend_node_id = target_area.get('backend_node_id')
 
         if not backend_node_id:
-            debug.log("[IBON CDP CLICK] No backend_node_id available for TR")
+            debug.log("[IBON AREA] No backend_node_id available for TR")
         else:
             # Request document first (required for pushNodesByBackendIdsToFrontend)
             try:
                 document = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
             except Exception:
-                debug.exception("[IBON CDP CLICK] Document request failed:")
+                debug.exception("[IBON AREA] Document request failed:")
                 return is_need_refresh, is_price_assign_by_bot
 
             # Convert backend_node_id to node_id using pushNodesByBackendIdsToFrontend
@@ -1928,7 +1928,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="",
                 node_ids = result if isinstance(result, list) else (result.node_ids if hasattr(result, 'node_ids') else [])
 
                 if not node_ids or len(node_ids) == 0:
-                    debug.log("[IBON CDP CLICK] Failed to convert backend_node_id to node_id")
+                    debug.log("[IBON AREA] Failed to convert backend_node_id to node_id")
                     return is_need_refresh, is_price_assign_by_bot
 
                 node_id = node_ids[0]
@@ -1959,17 +1959,17 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="",
 
                 is_price_assign_by_bot = True
 
-                debug.log(f"[IBON CLICK] Clicked area: {target_area['areaName']} (id: {target_area['id']})")
+                debug.log(f"[IBON AREA] Clicked area: {target_area['areaName']} (id: {target_area['id']})")
 
             except Exception as resolve_exc:
                 if debug.enabled:
-                    debug.log(f"[IBON CDP CLICK] Resolve/click failed: {resolve_exc}")
+                    debug.log(f"[IBON AREA] Resolve/click failed: {resolve_exc}")
                     import traceback
                     traceback.print_exc()
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[IBON CLICK] Exception during click: {exc}")
+            debug.log(f"[IBON AREA] Exception during click: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -2036,9 +2036,9 @@ async def nodriver_ibon_ticket_number_auto_select(tab, config_dict):
         # object, so the Promise never runs and await_promise has nothing to await.
         if isinstance(wait_result, dict):
             if wait_result.get('ready'):
-                debug.log(f"[IBON TICKET DOM] SELECT element ready: {wait_result.get('selector_used')}")
+                debug.log(f"[IBON TICKET] SELECT element ready: {wait_result.get('selector_used')}")
             else:
-                debug.log(f"[IBON TICKET DOM] {wait_result.get('error')}")
+                debug.log(f"[IBON TICKET] {wait_result.get('error')}")
 
         # Step 2: Extract all ticket types with their names and availability
         ticket_types_result = await tab.evaluate(f'''
@@ -3074,7 +3074,7 @@ async def nodriver_ibon_check_sold_out_on_ticket_page(tab, config_dict):
                     debug.log(f"[IBON] Tickets available ({select_count} selects, valid={has_valid})")
 
     except Exception:
-        debug.exception("[IBON SOLD OUT CHECK] Error:")
+        debug.exception("[IBON SOLD OUT] Error:")
 
     return is_sold_out
 
@@ -3329,7 +3329,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
 
     # Re-entry guard: avoid re-submitting before navigation completes
     if _state.get("vaildate_submitted_url") == current_url:
-        debug.log("[IBON VAILDATE] Already submitted for this URL, skipping")
+        debug.log("[IBON CARD] Already submitted for this URL, skipping")
         return False
 
     prefix = config_dict.get("contact", {}).get("credit_card_prefix", "").strip()
@@ -3339,7 +3339,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
             prefix = guess.split(",")[0].strip().strip('"')
 
     if not prefix:
-        debug.log("[IBON VAILDATE] No credit_card_prefix configured, waiting for manual input")
+        debug.log("[IBON CARD] No credit_card_prefix configured, waiting for manual input")
         return False
 
     INPUT_CSS = "#content input[type='text']"
@@ -3353,7 +3353,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
             }})()
         ''')
         if not has_input:
-            debug.log("[IBON VAILDATE] Input field not found yet")
+            debug.log("[IBON CARD] Input field not found yet")
             return False
 
         # Skip if already filled (page may have re-rendered)
@@ -3364,7 +3364,7 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
             }})()
         ''')
         if current_val and str(current_val).strip():
-            debug.log("[IBON VAILDATE] Input already has value, skipping")
+            debug.log("[IBON CARD] Input already has value, skipping")
             return False
 
         # Use the shared native setter so ngModel picks up the change
@@ -3378,10 +3378,10 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
         ''')
 
         if not fill_ok:
-            debug.log("[IBON VAILDATE] Failed to fill input")
+            debug.log("[IBON CARD] Failed to fill input")
             return False
 
-        debug.log(f"[IBON VAILDATE] Filled prefix (length: {len(prefix)})")
+        debug.log(f"[IBON CARD] Filled prefix (length: {len(prefix)})")
 
         # Click via JS so Angular (click) handler fires (button is <a>, not <button>)
         clicked = await tab.evaluate(f'''
@@ -3395,15 +3395,15 @@ async def nodriver_ibon_card_vaildate(tab, config_dict):
 
         if clicked:
             _state["vaildate_submitted_url"] = current_url
-            debug.log("[IBON VAILDATE] Submitted, waiting for navigation")
+            debug.log("[IBON CARD] Submitted, waiting for navigation")
             await asyncio.sleep(1.5)
             return True
 
-        debug.log("[IBON VAILDATE] Submit button not found")
+        debug.log("[IBON CARD] Submit button not found")
         return False
 
     except Exception:
-        debug.exception("[IBON VAILDATE] Error:")
+        debug.exception("[IBON CARD] Error:")
         return False
 
 async def nodriver_ibon_verification_question(tab, fail_list, config_dict):

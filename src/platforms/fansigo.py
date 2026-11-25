@@ -276,7 +276,7 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
             if submits >= CONST_FANSIGO_MAX_COGNITO_SUBMITS:
                 if not _state.get("cognito_warned"):
                     _state["cognito_warned"] = True
-                    debug.warn(f"[FANSIGO SIGNIN] login was submitted {submits} times without success; "
+                    debug.warn(f"[FANSIGO LOGIN] login was submitted {submits} times without success; "
                                "please log in by hand")
                 return False
             if time.time() - _state.get("cognito_last_submit", 0) < CONST_FANSIGO_LOGIN_RETRY_GAP_SECONDS:

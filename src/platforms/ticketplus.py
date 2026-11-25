@@ -340,7 +340,7 @@ async def nodriver_ticketplus_detect_layout_style(tab, config_dict=None):
 
 async def nodriver_ticketplus_account_sign_in(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
-    debug.log("[TICKETPLUS SIGNIN] nodriver_ticketplus_account_sign_in")
+    debug.log("[TICKETPLUS LOGIN] nodriver_ticketplus_account_sign_in")
     is_filled_form = False
     is_submited = False
 
@@ -354,9 +354,9 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
         el_country = await tab.query_selector(my_css_selector)
         if el_country:
             country_code = await el_country.apply('function (element) { return element.value; } ')
-            debug.log(f"[TICKETPLUS SIGNIN] country_code: {country_code}")
+            debug.log(f"[TICKETPLUS LOGIN] country_code: {country_code}")
     except Exception:
-        debug.exception("[TICKETPLUS SIGNIN] country code error:")
+        debug.exception("[TICKETPLUS LOGIN] country code error:")
 
     is_account_assigned = False
     try:
@@ -367,18 +367,18 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
             await el_account.apply('function (element) {element.value = ""; } ')
             await el_account.send_keys(ticketplus_account);
             is_account_assigned = True
-            debug.log("[TICKETPLUS SIGNIN] Account entered")
+            debug.log("[TICKETPLUS LOGIN] Account entered")
         else:
-            debug.log("[TICKETPLUS SIGNIN] Account field not found")
+            debug.log("[TICKETPLUS LOGIN] Account field not found")
     except Exception:
-        debug.exception("[TICKETPLUS SIGNIN] account input error:")
+        debug.exception("[TICKETPLUS LOGIN] account input error:")
 
     if is_account_assigned:
         try:
             my_css_selector = 'input[type="password"]'
             el_password = await tab.query_selector(my_css_selector)
             if el_password:
-                debug.log("[TICKETPLUS SIGNIN] Entering password...")
+                debug.log("[TICKETPLUS LOGIN] Entering password...")
                 await el_password.click()
                 await el_password.apply('function (element) {element.value = ""; } ')
                 await el_password.send_keys(ticketplus_password);
@@ -387,14 +387,14 @@ async def nodriver_ticketplus_account_sign_in(tab, config_dict):
 
                 if country_code=="+886":
                     # only this case to auto sumbmit.
-                    debug.log("[TICKETPLUS SIGNIN] press enter")
+                    debug.log("[TICKETPLUS LOGIN] press enter")
                     await tab.send(cdp.input_.dispatch_key_event("keyDown", code="Enter", key="Enter", text="\r", windows_virtual_key_code=13))
                     await tab.send(cdp.input_.dispatch_key_event("keyUp", code="Enter", key="Enter", text="\r", windows_virtual_key_code=13))
                     await asyncio.sleep(random.uniform(0.8, 1.2))
                     # PS: ticketplus country field may not located at your target country.
                     is_submited = True
         except Exception:
-            debug.exception("[TICKETPLUS SIGNIN] password input error:")
+            debug.exception("[TICKETPLUS LOGIN] password input error:")
             pass
 
     return is_filled_form, is_submited
@@ -410,7 +410,7 @@ async def nodriver_ticketplus_is_signin(tab):
                     is_user_signin = True
         cookies = None
     except Exception:
-        util.create_process_debug_logger().exception("[TICKETPLUS SIGNIN] reading the browser cookies failed:")
+        util.create_process_debug_logger().exception("[TICKETPLUS LOGIN] reading the browser cookies failed:")
 
     return is_user_signin
 

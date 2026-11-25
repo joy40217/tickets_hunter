@@ -2668,14 +2668,14 @@ async def verify_cf_with_templates(tab, templates: list = None, show_debug: bool
     # Step 1: Try built-in template first (English version)
     try:
         if show_debug:
-            print("[CF] Trying built-in template...")
+            print("[CLOUDFLARE] Trying built-in template...")
         await tab.verify_cf(flash=show_debug)
         if show_debug:
-            print("[CF] Success with built-in template")
+            print("[CLOUDFLARE] Success with built-in template")
         return True
     except Exception as exc:
         if show_debug:
-            print(f"[CF] Built-in template failed: {exc}")
+            print(f"[CLOUDFLARE] Built-in template failed: {exc}")
 
     # Step 2: Try custom templates
     if templates is None:
@@ -2683,28 +2683,28 @@ async def verify_cf_with_templates(tab, templates: list = None, show_debug: bool
 
     if not templates:
         if show_debug:
-            print("[CF] No custom templates found")
+            print("[CLOUDFLARE] No custom templates found")
         return False
 
     for template_path in templates:
         try:
             template_name = os.path.basename(template_path)
             if show_debug:
-                print(f"[CF] Trying template: {template_name}")
+                print(f"[CLOUDFLARE] Trying template: {template_name}")
 
             await tab.verify_cf(template_image=template_path, flash=show_debug)
 
             if show_debug:
-                print(f"[CF] Success with template: {template_name}")
+                print(f"[CLOUDFLARE] Success with template: {template_name}")
             return True
 
         except Exception as exc:
             if show_debug:
-                print(f"[CF] Template {template_name} failed: {exc}")
+                print(f"[CLOUDFLARE] Template {template_name} failed: {exc}")
             continue
 
     if show_debug:
-        print("[CF] All templates failed")
+        print("[CLOUDFLARE] All templates failed")
     return False
 
 

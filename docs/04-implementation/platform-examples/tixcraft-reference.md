@@ -433,7 +433,7 @@ Ticketmaster 專用函式：`nodriver_ticketmaster_date_auto_select()`、`nodriv
 **症狀**：票數頁的圖形驗證碼反覆送出失敗
 **原因**：OCR 辨識出來的答案不正確（重試流程在 `nodriver_tixcraft_ticket_main_ocr()`）
 **解法**：
-1. 啟用「輸出除錯訊息」檢視辨識結果（標籤 `[TIXCRAFT OCR]`）
+1. 啟用「輸出除錯訊息」檢視辨識結果（標籤 `[TIXCRAFT CAPTCHA]`）
 2. 「OCR圖片取得方式」改用另一個選項試試
 3. 連續失敗達到上限後程式會改為手動輸入，請直接在頁面上輸入
 

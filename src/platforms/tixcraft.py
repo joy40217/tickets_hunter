@@ -328,16 +328,16 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
             import json
             zone_info = json.loads(zone_string)
             if debug.enabled:
-                debug.log(f"[TICKETMASTER ZONE] Parsed zone_info via string extraction ({len(zone_info)} zones)")
+                debug.log(f"[TICKETMASTER AREA] Parsed zone_info via string extraction ({len(zone_info)} zones)")
                 if len(zone_info) > 0:
                     sample_id = list(zone_info.keys())[0]
                     sample = zone_info[sample_id]
                     if isinstance(sample, dict) and "groupName" in sample:
-                        debug.log(f"[TICKETMASTER ZONE] Sample zone '{sample_id}' groupName: {sample['groupName']}")
+                        debug.log(f"[TICKETMASTER AREA] Sample zone '{sample_id}' groupName: {sample['groupName']}")
             return zone_info
 
     except Exception:
-        debug.exception("[TICKETMASTER ZONE] String extraction failed:")
+        debug.exception("[TICKETMASTER AREA] String extraction failed:")
 
     # Try method 2: Direct JavaScript evaluation (fallback)
     try:
@@ -380,7 +380,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
 
             if debug.enabled:
                 zone_type = "dict" if isinstance(zone_info, dict) else "list"
-                debug.log(f"[TICKETMASTER ZONE] Successfully parsed zone_info ({len(zone_info)} zones, type: {zone_type})")
+                debug.log(f"[TICKETMASTER AREA] Successfully parsed zone_info ({len(zone_info)} zones, type: {zone_type})")
 
                 # Print detailed structure for debugging
                 if len(zone_info) > 0:
@@ -391,59 +391,59 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                             sample_id = "index_0"
 
                             # Diagnostic for List format
-                            debug.log(f"[TICKETMASTER ZONE] List first item type: {type(sample)}")
+                            debug.log(f"[TICKETMASTER AREA] List first item type: {type(sample)}")
 
                             if isinstance(sample, dict):
                                 sample_keys = list(sample.keys())[:10]  # First 10 keys
-                                debug.log(f"[TICKETMASTER ZONE] List item keys (first 10): {sample_keys}")
+                                debug.log(f"[TICKETMASTER AREA] List item keys (first 10): {sample_keys}")
 
                                 # Check for zone_id fields
                                 zone_id_field = None
                                 for field in ["sectionCode", "id", "zoneId", "areaNo"]:
                                     if field in sample:
                                         zone_id_field = field
-                                        debug.log(f"[TICKETMASTER ZONE] Found zone_id field: '{field}' = '{sample.get(field)}'")
+                                        debug.log(f"[TICKETMASTER AREA] Found zone_id field: '{field}' = '{sample.get(field)}'")
                                         break
 
                                 if not zone_id_field:
-                                    debug.log("[TICKETMASTER ZONE] WARNING: No zone_id field found (sectionCode, id, zoneId, areaNo)")
+                                    debug.log("[TICKETMASTER AREA] WARNING: No zone_id field found (sectionCode, id, zoneId, areaNo)")
 
                             elif isinstance(sample, (list, tuple)):
-                                debug.log(f"[TICKETMASTER ZONE] List item is tuple/list with {len(sample)} elements")
+                                debug.log(f"[TICKETMASTER AREA] List item is tuple/list with {len(sample)} elements")
                                 if len(sample) > 0:
-                                    debug.log(f"[TICKETMASTER ZONE] First element type: {type(sample[0])}")
+                                    debug.log(f"[TICKETMASTER AREA] First element type: {type(sample[0])}")
                                     if isinstance(sample[0], str):
-                                        debug.log(f"[TICKETMASTER ZONE] First element (zone_id): {sample[0]}")
+                                        debug.log(f"[TICKETMASTER AREA] First element (zone_id): {sample[0]}")
                                 if len(sample) > 1:
-                                    debug.log(f"[TICKETMASTER ZONE] Second element type: {type(sample[1])}")
+                                    debug.log(f"[TICKETMASTER AREA] Second element type: {type(sample[1])}")
                                     zone_data = sample[1]
                                     if isinstance(zone_data, dict):
                                         # Check if conversion successful
                                         if "groupName" in zone_data:
-                                            debug.log(f"[TICKETMASTER ZONE] [OK] groupName found: {zone_data.get('groupName')}")
+                                            debug.log(f"[TICKETMASTER AREA] [OK] groupName found: {zone_data.get('groupName')}")
                                         elif "type" in zone_data and "value" in zone_data:
                                             # Diagnostics only: get_ticketmaster_target_area converts
                                             # every such item itself. This block used to convert and
                                             # write back the first item, so verbose changed the data.
-                                            debug.log("[TICKETMASTER ZONE] First zone still in RemoteObject format, it is converted when areas are matched")
+                                            debug.log("[TICKETMASTER AREA] First zone still in RemoteObject format, it is converted when areas are matched")
                                         else:
-                                            debug.log(f"[TICKETMASTER ZONE] zone_data keys: {list(zone_data.keys())[:10]}")
+                                            debug.log(f"[TICKETMASTER AREA] zone_data keys: {list(zone_data.keys())[:10]}")
                             else:
-                                debug.log("[TICKETMASTER ZONE] WARNING: Unknown list item format")
+                                debug.log("[TICKETMASTER AREA] WARNING: Unknown list item format")
                         else:
                             # Dict format
                             sample_id = list(zone_info.keys())[0]
                             sample = zone_info[sample_id]
-                            debug.log(f"[TICKETMASTER ZONE] Sample zone_id: {sample_id}")
+                            debug.log(f"[TICKETMASTER AREA] Sample zone_id: {sample_id}")
 
                         sample_keys = list(sample.keys()) if isinstance(sample, dict) else []
                         if sample_keys:
-                            debug.log(f"[TICKETMASTER ZONE] Sample structure keys: {sample_keys[:10]}")  # First 10 keys
+                            debug.log(f"[TICKETMASTER AREA] Sample structure keys: {sample_keys[:10]}")  # First 10 keys
                     except Exception:
-                        debug.exception("[TICKETMASTER ZONE] Diagnostic logging failed:")
+                        debug.exception("[TICKETMASTER AREA] Diagnostic logging failed:")
 
     except Exception:
-        debug.exception("[TICKETMASTER ZONE] JavaScript evaluation failed:")
+        debug.exception("[TICKETMASTER AREA] JavaScript evaluation failed:")
 
     return zone_info
 
@@ -536,7 +536,7 @@ def get_ticketmaster_target_area(config_dict, area_keyword_item, zone_info):
             if "price" in zone_data and len(zone_data["price"]) > 0:
                 row_text += " " + zone_data["price"][0].get("ticketPrice", "")
         except:
-            debug.exception("[TICKETMASTER ZONE] reading a zone entry failed:")
+            debug.exception("[TICKETMASTER AREA] reading a zone entry failed:")
 
         if debug.enabled:
             # Show human-readable zone info instead of just zone_id
@@ -2628,7 +2628,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
 
     # Skip this iteration while a captcha submit is in flight (awaiting navigation).
     if _state.get("captcha_submit_until", 0) > time.time():
-        debug.log("[TIXCRAFT OCR] Submit in progress, waiting for navigation")
+        debug.log("[TIXCRAFT CAPTCHA] Submit in progress, waiting for navigation")
         return True
 
     if ticket_state_key in _state and _state[ticket_state_key]:
@@ -2919,7 +2919,7 @@ async def nodriver_tixcraft_reload_captcha(tab, domain_name, config_dict=None):
         return bool(result)
     except Exception as exc:
         debug = util.create_debug_logger(config_dict)
-        debug.log(f"[TIXCRAFT OCR] reload_captcha failed: {exc}")
+        debug.log(f"[TIXCRAFT CAPTCHA] reload_captcha failed: {exc}")
     return False
 
 async def nodriver_tixcraft_get_ocr_answer(tab, ocr, ocr_captcha_image_source, Captcha_Browser, domain_name):
@@ -2971,18 +2971,18 @@ async def nodriver_tixcraft_get_ocr_answer(tab, ocr, ocr_captcha_image_source, C
 
                 if img_base64 is None:
                     if not Captcha_Browser is None:
-                        debug.log("[TIXCRAFT OCR] Failed to get image from canvas, using fallback: NonBrowser")
+                        debug.log("[TIXCRAFT CAPTCHA] Failed to get image from canvas, using fallback: NonBrowser")
                         img_base64 = base64.b64decode(Captcha_Browser.request_captcha())
 
             except Exception as exc:
-                debug.log("[TIXCRAFT OCR] Canvas error:", str(exc))
+                debug.log("[TIXCRAFT CAPTCHA] Canvas error:", str(exc))
 
         # OCR 識別
         if not img_base64 is None:
             try:
                 ocr_answer = ocr.classification(img_base64)
             except Exception as exc:
-                debug.log("[TIXCRAFT OCR] Classification error:", str(exc))
+                debug.log("[TIXCRAFT CAPTCHA] Classification error:", str(exc))
 
     return ocr_answer
 
@@ -3006,18 +3006,18 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
         except Exception:
             pass
     else:
-        debug.log("[TIXCRAFT OCR] ddddocr component unavailable, you may be running on ARM")
+        debug.log("[TIXCRAFT CAPTCHA] ddddocr component unavailable, you may be running on ARM")
 
     if is_input_box_exist:
-        debug.log("[TIXCRAFT OCR] away_from_keyboard_enable:", away_from_keyboard_enable)
-        debug.log("[TIXCRAFT OCR] previous_answer:", previous_answer)
-        debug.log("[TIXCRAFT OCR] ocr_captcha_image_source:", ocr_captcha_image_source)
+        debug.log("[TIXCRAFT CAPTCHA] away_from_keyboard_enable:", away_from_keyboard_enable)
+        debug.log("[TIXCRAFT CAPTCHA] previous_answer:", previous_answer)
+        debug.log("[TIXCRAFT CAPTCHA] ocr_captcha_image_source:", ocr_captcha_image_source)
 
         ocr_start_time = time.time()
         ocr_answer = await nodriver_tixcraft_get_ocr_answer(tab, ocr, ocr_captcha_image_source, Captcha_Browser, domain_name)
         ocr_done_time = time.time()
         ocr_elapsed_time = ocr_done_time - ocr_start_time
-        debug.log("[TIXCRAFT OCR] Processing time:", "{:.3f}".format(ocr_elapsed_time))
+        debug.log("[TIXCRAFT CAPTCHA] Processing time:", "{:.3f}".format(ocr_elapsed_time))
 
         if ocr_answer is None:
             if away_from_keyboard_enable:
@@ -3029,7 +3029,7 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                 await nodriver_tixcraft_keyin_captcha_code(tab, config_dict=config_dict)
         else:
             ocr_answer = ocr_answer.strip()
-            debug.log("[TIXCRAFT OCR] Result:", ocr_answer)
+            debug.log("[TIXCRAFT CAPTCHA] Result:", ocr_answer)
             if len(ocr_answer) == 4:
                 # Yii2 hash pre-validation (hash available after first reload, 0 on first load)
                 if away_from_keyboard_enable:
@@ -3039,14 +3039,14 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                             candidates = util.yii_captcha_edit1(ocr_answer, hash1)
                             if candidates:
                                 ocr_answer = candidates[0]
-                                debug.log(f"[TIXCRAFT OCR] Hash edit1 corrected to: {ocr_answer}")
+                                debug.log(f"[TIXCRAFT CAPTCHA] Hash edit1 corrected to: {ocr_answer}")
                             else:
-                                debug.log("[TIXCRAFT OCR] Hash mismatch, no edit1 solution, reloading")
+                                debug.log("[TIXCRAFT CAPTCHA] Hash mismatch, no edit1 solution, reloading")
                                 is_need_redo_ocr = True
                                 await nodriver_tixcraft_reload_captcha(tab, domain_name)
                                 ocr_answer = None
                         else:
-                            debug.log(f"[TIXCRAFT OCR] Hash verified ok: {ocr_answer}")
+                            debug.log(f"[TIXCRAFT CAPTCHA] Hash verified ok: {ocr_answer}")
                 if ocr_answer is not None:
                     who_care_var, is_form_submitted = await nodriver_tixcraft_keyin_captcha_code(tab, answer=ocr_answer, auto_submit=away_from_keyboard_enable, config_dict=config_dict)
             else:
@@ -3056,14 +3056,14 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                     is_need_redo_ocr = True
                     if previous_answer != ocr_answer:
                         previous_answer = ocr_answer
-                        debug.log("[TIXCRAFT OCR] Reloading captcha")
+                        debug.log("[TIXCRAFT CAPTCHA] Reloading captcha")
 
                         await nodriver_tixcraft_reload_captcha(tab, domain_name)
 
                         if ocr_captcha_image_source == CONST_OCR_CAPTCH_IMAGE_SOURCE_CANVAS:
                             await asyncio.sleep(0.3)
     else:
-        debug.log("[TIXCRAFT OCR] Input box not found, exiting OCR...")
+        debug.log("[TIXCRAFT CAPTCHA] Input box not found, exiting OCR...")
 
     return is_need_redo_ocr, previous_answer, is_form_submitted
 
@@ -3210,7 +3210,7 @@ async def nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Brows
             )
 
             if is_form_submitted:
-                debug.log("[TIXCRAFT OCR] Form submitted")
+                debug.log("[TIXCRAFT CAPTCHA] Form submitted")
                 break
 
             if not away_from_keyboard_enable:
@@ -3223,22 +3223,22 @@ async def nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Brows
             if is_need_redo_ocr:
                 fail_count += 1
                 total_fail_count += 1
-                debug.log(f"[TIXCRAFT OCR] Fail count: {fail_count}, Total fails: {total_fail_count}")
+                debug.log(f"[TIXCRAFT CAPTCHA] Fail count: {fail_count}, Total fails: {total_fail_count}")
 
                 # Check if total failures reached 5, switch to manual input mode
                 if total_fail_count >= 5:
-                    print("[TIXCRAFT OCR] OCR failed 5 times. Please enter captcha manually.")
+                    print("[TIXCRAFT CAPTCHA] OCR failed 5 times. Please enter captcha manually.")
                     away_from_keyboard_enable = False
                     await nodriver_tixcraft_keyin_captcha_code(tab, config_dict=config_dict)
                     break
 
                 if fail_count >= 3:
-                    debug.log("[TIXCRAFT OCR] 3 consecutive failures reached")
+                    debug.log("[TIXCRAFT CAPTCHA] 3 consecutive failures reached")
 
                     # Try to dismiss any existing alert before continuing
                     try:
                         await tab.send(cdp.page.handle_java_script_dialog(accept=True))
-                        debug.log("[TIXCRAFT OCR] Dismissed existing alert")
+                        debug.log("[TIXCRAFT CAPTCHA] Dismissed existing alert")
                     except:
                         pass
 
@@ -3251,7 +3251,7 @@ async def nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Brows
             if new_url != current_url:
                 break
 
-            debug.log(f"[TIXCRAFT OCR] Retry {redo_ocr + 1}/5")
+            debug.log(f"[TIXCRAFT CAPTCHA] Retry {redo_ocr + 1}/5")
 
         # Mark OCR completed for this URL only when form was actually submitted
         if is_form_submitted:

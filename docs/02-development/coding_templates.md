@@ -83,7 +83,7 @@ async def nodriver_platform_function_name(tab, config_dict, ...):
 **DebugLogger 最佳實踐**：
 - ✅ 函式開頭建立 `debug = util.create_debug_logger(config_dict)`
 - ✅ 使用 `debug.log()` 取代 `if show_debug_message: print()`
-- ✅ 訊息開頭加平台標籤（例如 `[TIXCRAFT]`、`[KKTIX SIGNIN]`），範本裡以 `[PLATFORM]` 代表
+- ✅ 訊息開頭加平台標籤（例如 `[TIXCRAFT]`、`[KKTIX LOGIN]`），範本裡以 `[PLATFORM]` 代表
 - ✅ 詳細記錄非同步操作狀態
 - ✅ 攔到例外時用 `debug.exception("[TAG] 做什麼失敗:")`，不要用 `debug.log()` 印例外：程式本身的錯誤在除錯訊息關閉時也要看得到
 - ✅ 使用 f-string 格式化輸出

@@ -165,8 +165,8 @@ if show_debug_message and is_in_queue and force_show_debug:
 |------|----------|------|
 | `[KKTIX]` / `[KKTIX AREA]` | 22+ | KKTIX 平台流程 |
 | `[TICKETMASTER]` | 32+ | TicketMaster 平台 |
-| `[CLOUDFLARE]` / `[CF]` | 11+ | Cloudflare 驗證 |
-| `[TIXCRAFT OCR]` | 10+ | 拓元 OCR 驗證碼 |
+| `[CLOUDFLARE]` | 11+ | Cloudflare 驗證 |
+| `[TIXCRAFT CAPTCHA]` | 10+ | 拓元 OCR 驗證碼 |
 | `[FAMI]` | 20+ | 全家票券 |
 | `[DATE SELECT]` | 8+ | 日期選擇 |
 | `[AREA SELECT]` | 2+ | 區域選擇 |
@@ -914,10 +914,14 @@ except Exception:
 - **共用模組用功能名稱當標籤**，例如 `[CLOUDFLARE]`、`[TURNSTILE]`、`[SETTINGS]`、`[ANSWER]`。
 - `print()` 給使用者看的訊息、縮排的清單列（例如逐列印出的場次）不加標籤。網頁腳本裡的 `console.log` 不在此限，它只出現在瀏覽器的主控台。
 
-2026-11-17 依上述規則整理：改名 372 處、補上標籤 171 處。還沒處理的：
+- **同一個階段只用一種寫法。** 登入寫 `LOGIN`（不用 `SIGNIN`），驗證碼寫 `CAPTCHA`（不用 `OCR`；`IBON CAPTCHA OCR` 這類階段內的細分保留），Cloudflare 寫 `CLOUDFLARE`（不用 `CF`），區域寫 `AREA`（不用 `ZONE`）。
+- **不用實作手法當標籤**，例如 `PIERCE`、`CDP CLICK`、`DOMSNAPSHOT`、`DOM`，改用它所屬的階段。
+- **`[平台 DATE]` 與 `[平台 DATE SELECT]` 不算重複。** 後者是選定或沒選到日期的結果，沿用跨平台的 `DATE SELECT` 字樣，方便用同一個詞搜尋；前者是日期頁的其他過程。`KEYWORD`、`FALLBACK` 與區域的三個標籤同理。
 
-- 同一個階段的多種寫法沒有合併，例如 `KKTIX DATE` 與 `KKTIX DATE SELECT`、`LOGIN` 與 `SIGNIN`、`OCR` 與 `CAPTCHA`、`CF` 與 `CLOUDFLARE`。
+整理記錄：2026-11-17 依上述規則改名 372 處、補上標籤 171 處；2026-11-25 合併同一階段的不同寫法，改名 167 處。還沒處理的：
+
 - 補上的標籤由函式名稱推得，只分到平台與主要階段，沒有逐則檢視訊息內容。
+- 有 28 處訊息在標籤前另外寫了 `[ERROR]`，其中幾處用的是只在 verbose 顯示的 `debug.log()`。這個字樣會讓整行顯示成紅色，改掉前要先決定這些訊息該用哪個等級。
 
 ---
 

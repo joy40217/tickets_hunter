@@ -95,13 +95,13 @@ search_id, result_count = await tab.send(cdp.dom.perform_search(
 
 ```
 # 第一次執行（優化前）
-Line 29: [IBON DATE PIERCE] No buttons found after 6.6s
-Line 32: [IBON DATE PIERCE] No purchase buttons found
+Line 29: [IBON DATE] No buttons found after 6.6s
+Line 32: [IBON DATE] No purchase buttons found
 Line 33: [IBON DATE] pierce method failed, trying DOMSnapshot fallback...
 
 # 第二次執行（優化後 - 智慧等待）
-Line 59: [IBON DATE PIERCE] Found 1 button(s) after 1.2s ✓
-Line 70: [IBON DATE PIERCE] Button clicked successfully ✓
+Line 59: [IBON DATE] Found 1 button(s) after 1.2s ✓
+Line 70: [IBON DATE] Button clicked successfully ✓
 ```
 
 ---
@@ -413,7 +413,7 @@ try:
     return True
 
 except Exception as e:
-    print(f"[IBON DATE PIERCE] Click failed: {e}")
+    print(f"[IBON DATE] Click failed: {e}")
     return False  # 觸發回退到 DOMSnapshot
 ```
 
@@ -531,12 +531,12 @@ if hasattr(button_node, 'parent_id') and button_node.parent_id:
 
 **最佳化前（第一次執行，Line 24-53）**：
 ```
-[IBON DATE PIERCE] Waiting for Angular to initialize...
-[IBON DATE PIERCE] Scrolled to bottom
-[IBON DATE PIERCE] No buttons found after 6.6s, proceeding with search anyway...
-[IBON DATE PIERCE] Got document root: NodeId(56)
-[IBON DATE PIERCE] Found 0 button(s) via search
-[IBON DATE PIERCE] No purchase buttons found
+[IBON DATE] Waiting for Angular to initialize...
+[IBON DATE] Scrolled to bottom
+[IBON DATE] No buttons found after 6.6s, proceeding with search anyway...
+[IBON DATE] Got document root: NodeId(56)
+[IBON DATE] Found 0 button(s) via search
+[IBON DATE] No purchase buttons found
 [IBON DATE] pierce method failed, trying DOMSnapshot fallback...  ← 失敗，回退
 [IBON DATE] Waiting 1.42 seconds for Angular to load...
 [IBON DATE] Waiting for date content to render...
@@ -548,16 +548,16 @@ if hasattr(button_node, 'parent_id') and button_node.parent_id:
 
 **最佳化後（第二次執行，Line 54-70）**：
 ```
-[IBON DATE PIERCE] Waiting for Angular to initialize...
-[IBON DATE PIERCE] Scrolled to bottom
-[IBON DATE PIERCE] Found 1 button(s) after 1.2s  ← 智慧等待成功！
-[IBON DATE PIERCE] Got document root: NodeId(57)
-[IBON DATE PIERCE] Found 1 button(s) via search
-[IBON DATE PIERCE] Button class: btn btn-pink btn-buy ng-tns-c58-1 ng-star-inserted
+[IBON DATE] Waiting for Angular to initialize...
+[IBON DATE] Scrolled to bottom
+[IBON DATE] Found 1 button(s) after 1.2s  ← 智慧等待成功！
+[IBON DATE] Got document root: NodeId(57)
+[IBON DATE] Found 1 button(s) via search
+[IBON DATE] Button class: btn btn-pink btn-buy ng-tns-c58-1 ng-star-inserted
 [IBON DATE PIERCE DEBUG] Level 1, parent class: ...
-[IBON DATE PIERCE] Button: disabled=False, date='...'
-[IBON DATE PIERCE] Selected: date='...'
-[IBON DATE PIERCE] Button clicked successfully  ← 一次成功！
+[IBON DATE] Button: disabled=False, date='...'
+[IBON DATE] Selected: date='...'
+[IBON DATE] Button clicked successfully  ← 一次成功！
 ```
 
 **關鍵差異**：

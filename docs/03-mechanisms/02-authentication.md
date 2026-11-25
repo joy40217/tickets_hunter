@@ -122,7 +122,7 @@ string 的裸登入 URL（session 過期時 KKTIX 會導向這種）。過去五
 | 輪詢中途 | 仍停在登入頁且無錯誤訊息時，清一次 Cloudflare 中繼頁 |
 
 送出後若頁面停在 `/users/sign_in` 不動，log 會是
-`[KKTIX SIGNIN] Login timeout after 10s; 0/33 URL checks failed`
+`[KKTIX LOGIN] Login timeout after 10s; 0/33 URL checks failed`
 （`0/33` 表示 websocket 正常，純粹是頁面沒跳轉）。
 
 #### 送出按鈕的選擇器降級鏈
