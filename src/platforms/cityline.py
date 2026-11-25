@@ -173,7 +173,7 @@ async def nodriver_cityline_date_auto_select(tab, config_dict):
         my_css_selector = "button.date-time-position"
         area_list = await tab.query_selector_all(my_css_selector)
     except Exception:
-        debug.exception("[ERROR] [CITYLINE DATE] find date list fail:")
+        debug.exception("[CITYLINE DATE] find date list fail:")
 
     # Stage 2: Format and filter enabled dates
     formated_area_list = []
@@ -480,7 +480,7 @@ async def _cityline_collect_available_areas(tab, config_dict, debug):
     try:
         area_list = await tab.query_selector_all("div.form-check")
     except Exception:
-        debug.exception("[ERROR] [CITYLINE AREA] find area list fail:")
+        debug.exception("[CITYLINE AREA] find area list fail:")
         return available_areas
     if not area_list:
         return available_areas

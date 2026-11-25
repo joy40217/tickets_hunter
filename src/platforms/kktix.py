@@ -1537,7 +1537,7 @@ async def nodriver_kktix_check_guest_modal(tab, config_dict, force_check=False):
                     debug.log("[KKTIX GUEST MODAL] Guest modal not present")
 
     except Exception:
-        debug.exception("[ERROR] [KKTIX GUEST MODAL] Guest modal check failed:")
+        debug.exception("[KKTIX GUEST MODAL] Guest modal check failed:")
 
     return is_modal_handled
 

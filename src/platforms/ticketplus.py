@@ -1248,11 +1248,11 @@ async def nodriver_ticketplus_click_next_button_unified(tab, config_dict):
 
             found_disabled = isinstance(result, dict) and result.get('foundDisabled')
             if not found_disabled:
-                debug.log("[ERROR] [TICKETPLUS NEXT] No next button on the page; nothing to wait for")
+                debug.log("[TICKETPLUS NEXT] No next button on the page; nothing to wait for")
                 return False
 
             if waited >= CONST_TICKETPLUS_NEXT_BUTTON_WAIT:
-                debug.log(f"[ERROR] [TICKETPLUS NEXT] Next button still disabled after {waited:.1f}s")
+                debug.log(f"[TICKETPLUS NEXT] Next button still disabled after {waited:.1f}s")
                 return False
 
             if await sleep_with_pause_check(tab, CONST_TICKETPLUS_NEXT_BUTTON_POLL, config_dict):

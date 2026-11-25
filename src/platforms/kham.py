@@ -3404,7 +3404,7 @@ async def nodriver_kham_seat_type_auto_select(tab, config_dict, area_keyword_ite
                 debug.exception("[KHAM SEAT TYPE] CDP click exception:")
 
     except Exception:
-        debug.exception("[ERROR] [KHAM SEAT TYPE] KHAM seat type selection error:")
+        debug.exception("[KHAM SEAT TYPE] KHAM seat type selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -3795,7 +3795,7 @@ async def nodriver_kham_seat_auto_select(tab, config_dict):
                     debug.log(f"[SUCCESS] Selected seat: {title}")
 
     except Exception:
-        debug.exception("[ERROR] [KHAM SEAT] KHAM seat selection error:")
+        debug.exception("[KHAM SEAT] KHAM seat selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -4012,7 +4012,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                 )
                 debug.log(f"[KHAM SEAT] is_captcha_sent: {is_captcha_sent}")
         except Exception:
-            debug.exception("[ERROR] [KHAM SEAT] KHAM captcha processing error:")
+            debug.exception("[KHAM SEAT] KHAM captcha processing error:")
 
     # Step 4: Submit order with improved dialog handling and URL tracking
     is_submit_success = False
@@ -4101,7 +4101,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                         play_sound_while_ordering(config_dict)
 
         except Exception:
-            debug.exception("[ERROR] [KHAM SEAT] KHAM submit exception:")
+            debug.exception("[KHAM SEAT] KHAM submit exception:")
             # Fallback: use JavaScript to force submit
             try:
                 await tab.evaluate('addShoppingCart();')
@@ -4110,7 +4110,7 @@ async def nodriver_kham_seat_main(tab, config_dict, ocr, domain_name):
                     play_sound_while_ordering(config_dict)
                 debug.log("[KHAM SUBMIT] Submitted via fallback method")
             except Exception:
-                debug.exception("[ERROR] [KHAM SEAT] KHAM fallback submit error:")
+                debug.exception("[KHAM SEAT] KHAM fallback submit error:")
 
     debug.log(f"[KHAM SEAT MAIN] Type:{is_seat_type_assigned} "
           f"Seat:{is_seat_assigned} Submit:{is_submit_success}")
@@ -4234,9 +4234,9 @@ async def nodriver_udn_seat_auto_select(tab, config_dict):
                 reason = result.get('reason', 'unknown') if result else 'no_result'
                 debug.log(f"[UDN SEAT] Selection failed: {reason}")
 
-    except Exception as exc:
+    except Exception:
+        debug.exception("[UDN SEAT] UDN seat selection error:")
         if debug.enabled:
-            debug.log(f"[ERROR] [UDN SEAT] UDN seat selection error: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -4374,9 +4374,9 @@ async def nodriver_udn_seat_select_ticket_type(tab, config_dict):
                 reason = result.get('reason', 'unknown') if result else 'no_result'
                 debug.log(f"[UDN TICKET] Failed: {reason}")
 
-    except Exception as exc:
+    except Exception:
+        debug.exception("[UDN TICKET] UDN ticket type selection error:")
         if debug.enabled:
-            debug.log(f"[ERROR] [UDN SEAT] UDN ticket type selection error: {exc}")
             import traceback
             traceback.print_exc()
 
@@ -4716,14 +4716,14 @@ async def nodriver_ticket_seat_type_auto_select(tab, config_dict, area_keyword_i
             else:
                 debug.log("[ERA TICKET SEAT TYPE] Click failed")
 
-        except Exception as click_exc:
+        except Exception:
+            debug.exception("[ERA TICKET SEAT TYPE] Click error:")
             if debug.enabled:
-                debug.log(f"[ERROR] [ERA TICKET SEAT TYPE] CDP click error: {click_exc}")
                 import traceback
                 traceback.print_exc()
 
     except Exception:
-        debug.exception("[ERROR] [ERA TICKET SEAT TYPE] Ticket seat type selection error:")
+        debug.exception("[ERA TICKET SEAT TYPE] Ticket seat type selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -5595,7 +5595,7 @@ async def nodriver_ticket_seat_auto_select(tab, config_dict):
                           "not submitting; the next pass picks the rest")
 
     except Exception:
-        debug.exception("[ERROR] [ERA TICKET SEAT] Seat selection error:")
+        debug.exception("[ERA TICKET SEAT] Seat selection error:")
         import traceback
         if debug.enabled:
             traceback.print_exc()
@@ -5681,7 +5681,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                     tab, config_dict, ocr, model_name
                 )
         except Exception:
-            debug.exception("[ERROR] [ERA TICKET SEAT] Captcha processing error:")
+            debug.exception("[ERA TICKET SEAT] Captcha processing error:")
 
     # Step 4: Submit order
     is_submit_success = False
@@ -5758,7 +5758,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                     play_sound_while_ordering(config_dict)
 
         except Exception:
-            debug.exception("[ERROR] [ERA TICKET SEAT] Submit exception:")
+            debug.exception("[ERA TICKET SEAT] Submit exception:")
             # Fallback: use JavaScript to force submit (same as Chrome)
             try:
                 await tab.evaluate('addShoppingCart1();')
@@ -5767,7 +5767,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                     play_sound_while_ordering(config_dict)
                 debug.log("[ERA TICKET SUBMIT] Submitted via fallback method")
             except Exception:
-                debug.exception("[ERROR] [ERA TICKET SEAT] Fallback submit error:")
+                debug.exception("[ERA TICKET SEAT] Fallback submit error:")
 
     # Step 5: Check for seat taken dialog and retry if needed
     if not is_submit_success:
@@ -5787,7 +5787,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                             tab, config_dict, ocr, model_name
                         )
                 except Exception:
-                    debug.exception("[ERROR] [ERA TICKET SEAT] Retry captcha error:")
+                    debug.exception("[ERA TICKET SEAT] Retry captcha error:")
 
             # Retry submit
             if is_seat_assigned and (not config_dict["ocr_captcha"]["enable"] or is_captcha_sent):
@@ -5838,7 +5838,7 @@ async def nodriver_ticket_seat_main(tab, config_dict, ocr, domain_name):
                             play_sound_while_ordering(config_dict)
 
                 except Exception:
-                    debug.exception("[ERROR] [ERA TICKET SEAT] Retry submit error:")
+                    debug.exception("[ERA TICKET SEAT] Retry submit error:")
 
     debug.log(f"[ERA TICKET SEAT MAIN] Type:{is_seat_type_assigned} "
           f"Seat:{is_seat_assigned} Submit:{is_submit_success}")
@@ -5891,7 +5891,7 @@ async def nodriver_ticket_check_seat_taken_dialog(tab, config_dict):
             debug.log("[ERA TICKET DIALOG] Seat taken dialog detected and closed, will retry seat selection")
 
     except Exception:
-        debug.exception("[ERROR] [ERA TICKET DIALOG] Dialog check error:")
+        debug.exception("[ERA TICKET DIALOG] Dialog check error:")
 
     return is_dialog_found
 
