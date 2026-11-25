@@ -355,8 +355,13 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
             if auto_reload_coming_soon_page_enable:
                 debug.log("[FAMI DATE] Date list is empty, triggering auto-reload")
 
-                if auto_reload_page_interval > 0:
-                    await wait_before_reload(auto_reload_page_interval, config_dict)  # ends early on pause or stop
+                # Stage 3: a polling reload; 0 means auto reload is off (#396), and a
+                # wait cut short by pause or stop must not navigate either.
+                if auto_reload_page_interval <= 0:
+                    debug.log("[FAMI DATE] Auto reload is off (interval 0)")
+                    return is_date_selected
+                if await wait_before_reload(auto_reload_page_interval, config_dict):
+                    return is_date_selected
 
                 if last_activity_url:
                     await tab.get(last_activity_url)
