@@ -1807,6 +1807,13 @@ async def nodriver_funone_error_handler(tab, error, config_dict):
 
     return False
 
+def _log_sold_out_reload_off(debug):
+    if _state.get("reload_off_logged"):
+        return
+    _state["reload_off_logged"] = True
+    debug.log("[FUNONE] Sold out; auto reload is off (0), waiting for a manual refresh")
+
+
 async def nodriver_funone_main(tab, url, config_dict):
     """
     Main control function for FunOne Tickets platform
@@ -1975,6 +1982,8 @@ async def nodriver_funone_main(tab, url, config_dict):
                 # Read here, not inside the no_map branch: the sold-out path in
                 # the non-no_map branch below uses it too.
                 auto_reload_interval = config_dict["advanced"].get("auto_reload_page_interval", 2)
+                if not isinstance(auto_reload_interval, (int, float)):
+                    auto_reload_interval = 0
 
                 # Check if on purchase_choose_ticket_no_map page - apply sold-out detection
                 if '/purchase_choose_ticket_no_map/' in url:
@@ -2021,6 +2030,11 @@ async def nodriver_funone_main(tab, url, config_dict):
                         else:
                             debug.log(f"[FUNONE] Remaining {remaining} < needed {ticket_number}, refreshing...")
 
+                        # Stage 3: a polling refresh; 0 means auto reload is off (#396).
+                        if auto_reload_interval <= 0:
+                            _log_sold_out_reload_off(debug)
+                            return tab
+
                         # Click refresh button to trigger WebSocket update
                         refresh_clicked = await nodriver_funone_click_refresh_button(tab, config_dict)
 
@@ -2040,6 +2054,7 @@ async def nodriver_funone_main(tab, url, config_dict):
                     # Tickets available - reset retry counter and proceed
                     _state["refresh_retry_count"] = 0
                     _state["last_sold_out_logged"] = False
+                    _state["reload_off_logged"] = False
 
                 # Try area selection first (for zone_box pages)
                 area_selected = await nodriver_funone_area_auto_select(tab, url, config_dict)
@@ -2053,6 +2068,10 @@ async def nodriver_funone_main(tab, url, config_dict):
                     if not qty_set:
                         # Keyword ticket is sold out - keep refreshing until available
                         if _state.get("qty_fail_reason") == "sold_out":
+                            # Stage 3: a polling refresh; 0 means auto reload is off (#396).
+                            if auto_reload_interval <= 0:
+                                _log_sold_out_reload_off(debug)
+                                return tab
                             refresh_clicked = await nodriver_funone_click_refresh_button(tab, config_dict)
                             if not _state.get("qty_sold_out_refreshing"):
                                 debug.log(f"[FUNONE] Keyword ticket sold out, auto-refreshing every {auto_reload_interval}s...")
@@ -2073,6 +2092,7 @@ async def nodriver_funone_main(tab, url, config_dict):
                         return tab
 
                     _state["qty_sold_out_refreshing"] = False
+                    _state["reload_off_logged"] = False
                     await tab.sleep(0.3)
 
                     # Check agreements
