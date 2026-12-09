@@ -2031,7 +2031,8 @@ async def nodriver_funone_main(tab, url, config_dict):
                         else:
                             # Fallback: reload page if refresh button not found
                             debug.log("[FUNONE] Refresh button not found, reloading page...")
-                            await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
+                            if await wait_before_reload(auto_reload_interval, config_dict):
+                                return tab  # paused or stopped: skip the reload
                             await tab.reload()
 
                         return tab  # Next iteration will re-check status
@@ -2059,7 +2060,8 @@ async def nodriver_funone_main(tab, url, config_dict):
                             if refresh_clicked:
                                 await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                             else:
-                                await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
+                                if await wait_before_reload(auto_reload_interval, config_dict):
+                                    return tab  # paused or stopped: skip the reload
                                 # Never reload a POST result (see
                                 # _is_past_ticket_selection).
                                 live_url = await nodriver_current_url_safe(tab)
