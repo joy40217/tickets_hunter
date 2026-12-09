@@ -219,7 +219,7 @@ Ticketmaster 專用函式：`nodriver_ticketmaster_date_auto_select()`、`nodriv
 3. **選票種**：`nodriver_tixcraft_assign_ticket_number()` 以「區域關鍵字」比對票種名稱，回傳要用的下拉選單
 4. **設定張數**：`nodriver_ticket_number_select_fill()`
 5. **驗證碼**：`nodriver_tixcraft_ticket_main_ocr()`
-6. 張數設定不了：等待「自動刷新頁面間隔(秒)」後重新載入頁面（#174）
+6. 張數設定不了：等待「自動刷新頁面間隔(秒)」後重新載入頁面（#174）。這是復原用的重新整理，間隔為 0 時照樣執行，但至少先等 1 秒
 
 `nodriver_tixcraft_ticket_main_ocr()`：
 
