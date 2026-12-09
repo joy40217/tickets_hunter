@@ -20,11 +20,15 @@ __all__ = [
 # attempts are made; after that the login is left to the user.
 CONST_FACEBOOK_MAX_ATTEMPTS = 2
 CONST_FACEBOOK_RETRY_GAP_SECONDS = 10
+# A pass that could not submit (inputs not rendered yet) does not use up an
+# attempt; it is only throttled so the form is not probed on every pass.
+CONST_FACEBOOK_FILL_RETRY_SECONDS = 1
 CONST_FACEBOOK_RESET_SECONDS = 600
 
 _state = {
     "attempts": 0,
     "last_attempt_time": 0.0,
+    "last_fill_time": 0.0,
     "notice_shown": "",
 }
 
@@ -101,7 +105,11 @@ async def nodriver_facebook_main(tab, config_dict):
         return
     if _state["attempts"] > 0 and now - _state["last_attempt_time"] < CONST_FACEBOOK_RETRY_GAP_SECONDS:
         return
+    if now - _state["last_fill_time"] < CONST_FACEBOOK_FILL_RETRY_SECONDS:
+        return
 
-    _state["attempts"] += 1
-    _state["last_attempt_time"] = now
-    await nodriver_facebook_login(tab, facebook_account, facebook_password, config_dict)
+    _state["last_fill_time"] = now
+    # Only a submitted form counts as an attempt.
+    if await nodriver_facebook_login(tab, facebook_account, facebook_password, config_dict):
+        _state["attempts"] += 1
+        _state["last_attempt_time"] = time.time()
