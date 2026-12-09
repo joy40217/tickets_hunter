@@ -84,7 +84,7 @@ tickets_hunter/
 1. 雙擊執行 `settings.exe`
 2. 瀏覽器會自動開啟設定頁面（預設為 `http://127.0.0.1:16888`）
 
-**如果遇到 Windows Defender 提示**，請參閱 [Windows Defender 處理方式](#windows-defender-處理)。
+**如果遇到 Windows Defender 提示**，請參閱 [Windows Defender 處理方式](#%EF%B8%8F-windows-defender-處理)。
 
 ### 3.2 設定介面說明
 
@@ -291,7 +291,7 @@ https://ticket.ibon.com.tw/ActivityInfo/Details/25EXAMPLE
 2. 如果仍無法開啟，**修改 Port 號碼**：
    - 先手動編輯 `settings.json`，在 `advanced` 區塊加入 `"server_port": 16889`
    - 重新啟動設定介面
-   - 或參考[設定介面 Port 說明](settings-guide.md#設定介面-portserver_port-v202512-新增)
+   - 或參考[設定介面 Port 說明](settings-guide.md#設定介面-portserver_port)
 3. 檢查防火牆設定
 4. 重新執行 `settings.exe`
 
@@ -322,7 +322,7 @@ netsh interface ipv4 show excludedportrange protocol=tcp
 
 如果想深入理解搶票邏輯，請參閱：
 
-- **[關鍵字機制詳解](keyword-mechanism.md)** - 深入理解關鍵字比對、AND/OR 邏輯、自動回退策略
+- **[關鍵字機制詳解](keyword-mechanism.md)** - 深入理解關鍵字比對、AND/OR 邏輯、自動遞補策略
 - **[詳細設定說明](settings-guide.md)** - settings.json 完整欄位參考（進階使用者）
 
 ---

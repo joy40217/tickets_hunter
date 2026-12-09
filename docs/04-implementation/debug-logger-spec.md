@@ -1,7 +1,9 @@
 # Debug Logger 統一規格書
 
-**文件說明**：定義 DebugLogger 的時間戳格式、類別架構與全專案遷移規則（v3.1）
-**最後更新**：2026-06-10
+**文件說明**：定義 DebugLogger 的時間戳格式、類別架構與全專案遷移規則（v3.2）
+**最後更新**：2026-11-26
+
+> v3.2 新增輸出等級、重複訊息合併與記錄檔，見[第 13 節](#13-v32-輸出等級重複合併與記錄檔)。第 3、10 節的程式碼是 v3.1 當時的樣子，現況以第 13 節為準。
 
 ---
 
@@ -21,7 +23,7 @@
 |------|------|------|
 | 時間格式 | `[HH:MM:SS]` | 搶票情境秒級足夠，簡潔 |
 | 替換範圍 | 僅受 `show_debug_message` 保護的 ~1300 處 | 無保護的 print 保持原樣 |
-| 硬編碼處理 | 5 種模式全部統一：util.py 10 函式 + nodriver 11 參數 + 13 區域硬編碼 | 消除不一致 |
+| 寫死值的處理 | 5 種模式全部統一：util.py 10 函式 + nodriver 11 參數 + 13 處函式內寫死 | 消除不一致 |
 | 多行處理 | 每次 `debug.log()` 都加時間戳 | API 簡潔、每行可獨立追蹤 |
 | 架構方案 | 方案 C：DebugLogger 類放 util.py | 不新增檔案、簡潔 API |
 | **[v3.0] 設定分離** | `verbose` 和 `show_timestamp` 為兩個獨立開關 | 時間戳可用於所有輸出，不限 debug |
@@ -46,7 +48,7 @@
 | 條件組合（or/and 指派） | 3 |
 | **模式 2**：util.py True/False 配對（開發者切換） | 10 函式 |
 | **模式 3**：函式參數預設值（`show_debug_message=True/False`） | 11 函式 |
-| **模式 4**：nodriver 區域硬編碼 | 13 處 |
+| **模式 4**：nodriver 函式內寫死 | 13 處 |
 | 使用 `show_debug` 變數名（非 `show_debug_message`） | 2 函式 |
 | print 多位置參數如 `print("key:", value)` | 82 |
 
@@ -56,16 +58,16 @@
 # 模式 1：從 config 讀取（標準，最常見）
 show_debug_message = util.get_debug_mode(config_dict)
 
-# 模式 2：硬編碼 True/False 配對（util.py 開發者切換）
+# 模式 2：寫死的 True/False 配對（util.py 開發者切換）
 show_debug_message = True    # debug.
 show_debug_message = False   # online
 
-# 模式 3：函數參數預設值 + config 覆蓋（nodriver fami 系列）
+# 模式 3：函式參數預設值 + config 覆蓋（nodriver fami 系列）
 async def nodriver_fami_login(tab, config_dict, show_debug_message=True):
     if config_dict["advanced"].get("verbose", False):
         show_debug_message = True
 
-# 模式 4：函數內區域硬編碼（nodriver 各平台）
+# 模式 4：函式內寫死（nodriver 各平台）
 show_debug_message = False               # 靜默模式
 show_debug_message = True                # 永遠開啟（開發中）
 show_debug_message = False               # 從 config 讀取
@@ -86,7 +88,7 @@ show_debug_message = config_dict["advanced"].get("verbose", False) or force_show
 if show_debug_message and is_in_queue and force_show_debug:
 ```
 
-### 2.3 硬編碼完整清單
+### 2.3 寫死值完整清單
 
 #### 模式 2：util.py True/False 配對（10 處）
 
@@ -132,11 +134,11 @@ if show_debug_message and is_in_queue and force_show_debug:
 - #3：有 config_dict 但未用於覆蓋 → 移除參數，改用 config
 - #4-#11（fami 系列）：已有 config_dict 且會覆蓋 → 移除 `show_debug_message` 參數
 
-#### 模式 4：nodriver 區域硬編碼（12 處）
+#### 模式 4：nodriver 函式內寫死（12 處）
 
 函式內部直接寫死 `show_debug_message = True/False`。
 
-| # | 函式名 | 硬編碼值 | 設計意圖 | 轉換方式 |
+| # | 函式名 | 寫死的值 | 設計意圖 | 轉換方式 |
 |---|--------|----------|----------|----------|
 | 1 | `handle_cloudflare_challenge` | `False` | auto 模式靜默 | 見模式 5-A |
 | 2 | `nodriver_tixcraft_get_ocr_answer` | `False` | OCR 靜默（效能考量） | `enabled=False` |
@@ -163,16 +165,16 @@ if show_debug_message and is_in_queue and force_show_debug:
 |------|----------|------|
 | `[KKTIX]` / `[KKTIX AREA]` | 22+ | KKTIX 平台流程 |
 | `[TICKETMASTER]` | 32+ | TicketMaster 平台 |
-| `[CLOUDFLARE]` / `[CF]` | 11+ | Cloudflare 驗證 |
-| `[TIXCRAFT OCR]` | 10+ | 拓元 OCR 驗證碼 |
+| `[CLOUDFLARE]` | 11+ | Cloudflare 驗證 |
+| `[TIXCRAFT CAPTCHA]` | 10+ | 拓元 OCR 驗證碼 |
 | `[FAMI]` | 20+ | 全家票券 |
 | `[DATE SELECT]` | 8+ | 日期選擇 |
 | `[AREA SELECT]` | 2+ | 區域選擇 |
-| `[TICKET SELECT]` | 2+ | 票種選擇 |
+| `[TIXCRAFT TICKET SELECT]` | 2+ | 票種選擇 |
 | `[MCP DEBUG]` | 2 | MCP 除錯 |
 | `[TOUR IBON]` | 4+ | ibon 票券 |
 | `[FUNONE]` | 4+ | FunOne 平台 |
-| `[SOLD OUT]` | 1+ | 售罄偵測 |
+| `[KKTIX SOLD OUT]` | 1+ | 售罄偵測 |
 | 無標籤（純 key-value） | ~800+ | 變數值輸出 |
 
 ---
@@ -210,7 +212,6 @@ class DebugLogger:
             return
         text = " ".join(str(a) for a in args)
         print(text)
-
 
 def create_debug_logger(config_dict=None, enabled=None):
     """Create DebugLogger instance."""
@@ -354,10 +355,10 @@ debug = util.create_debug_logger(
 )
 ```
 
-### 4.7 模式 2：util.py 硬編碼 True/False 配對（10 處）
+### 4.7 模式 2：util.py 寫死的 True/False 配對（10 處）
 
 ```python
-# 替換前（10 個函數，全部相同模式）
+# 替換前（10 個函式，全部相同模式）
 def guess_answer_list_from_multi_options(tmp_text):
     show_debug_message = True    # debug.
     show_debug_message = False   # online
@@ -390,7 +391,7 @@ def get_matched_blocks_by_keyword_item_set(config_dict, auto_select_mode, ...):
 **4.8a Fami 系列（8 處）— 移除 show_debug_message 參數**
 
 ```python
-# 替換前（8 個 fami 函數，全部相同模式）
+# 替換前（8 個 fami 函式，全部相同模式）
 async def nodriver_fami_login(tab, config_dict, show_debug_message=True):
     if config_dict["advanced"].get("verbose", False):
         show_debug_message = True
@@ -431,12 +432,12 @@ def check_kktix_got_ticket(url, config_dict):
     debug = util.create_debug_logger(config_dict)
 ```
 
-### 4.9 模式 4：nodriver 區域硬編碼（13 處）
+### 4.9 模式 4：nodriver 函式內寫死（13 處）
 
 **4.9a 已有 config 讀取邏輯（9 處 hkticketing）— 直接替換**
 
 ```python
-# 替換前（hkticketing 系列，9 個函數相同模式）
+# 替換前（hkticketing 系列，9 個函式相同模式）
 async def nodriver_hkticketing_date_buy_button_press(tab, config_dict=None):
     show_debug_message = False
     if config_dict:
@@ -803,10 +804,124 @@ Debug 輸出規範：
 | 項目 | 原因 |
 |------|------|
 | Python logging 模組整合 | 過度設計，目前 print + 重新導向足夠 |
-| Log level 分層（DEBUG/INFO/WARNING） | 目前只需 on/off，保持簡單 |
-| 記錄檔案輪轉 | 依賴外部 shell 重新導向，不在程式內處理 |
+| ~~Log level 分層（DEBUG/INFO/WARNING）~~ | v3.2 已加入 `warn()` / `error()`，見第 13 節 |
+| ~~記錄檔案輪轉~~ | v3.2 已改為程式內寫檔並保留 7 天，見第 13 節 |
 | 新增 `debug_logger.py` 獨立模組 | 不新增檔案，放 util.py 即可 |
 | `mcp_debug_enabled` 整合 | 獨立體系，不納入 DebugLogger |
+
+---
+
+## 13. [v3.2] 輸出等級、重複合併與記錄檔
+
+### 13.1 為什麼改
+
+v3.1 只有開和關：`debug.log()` 在 verbose 關閉時完全不輸出，而程式裡大量的 `except Exception: pass` 不論開關都不輸出。結果是程式寫錯（例如呼叫了不存在的函式）和頁面還沒載入完，在畫面上看起來一樣，都是「沒有反應」。另外主迴圈約每 50 ms 跑一輪，同一句訊息會重複上百行；輸出也只存在於視窗，關掉就沒了。
+
+### 13.2 DebugLogger 的三個等級
+
+| 方法 | 何時顯示 | 用途 |
+|------|---------|------|
+| `debug.log(*args)` | verbose 開啟時 | 流程細節（既有呼叫不需要改） |
+| `debug.warn(*args)` | 一律 | 使用者該知道、但程式還能繼續的狀況；自動加上 `[WARNING]` |
+| `debug.error(*args)` | 一律 | 這一步做不下去；自動加上 `[ERROR]` |
+| `debug.exception(tag)` | 看例外種類 | 取代 `except Exception: pass`；在 except 區塊內會自動取得正在處理的例外，也可以明確傳入 `debug.exception(tag, exc)` |
+
+`debug.exception()` 用 `util.is_program_error(exc)` 分類：
+
+- **程式錯誤，一律顯示**：`NameError`、`ImportError`、`SyntaxError`、`NotImplementedError`，以及訊息裡沒有 `NoneType` 的 `AttributeError`、`TypeError`。
+- **一般狀況，照 verbose 開關**：其餘全部，包含逾時、連線中斷、`KeyError`、`IndexError`，以及對 `None` 取屬性（元素還沒出現時的常見情形）。
+
+訊息由 `util.describe_exception(exc)` 產生，格式為 `型別: 訊息 (檔名:行號 in 函式)`，位置取的是呼叫堆疊中最靠近出錯點、且屬於本專案的那一層。
+
+```python
+try:
+    await tab.reload()
+except Exception:
+    debug.exception("[REFRESH] page reload at target time failed:")
+```
+
+不需要改寫 `except` 那一行，所以既有的 `except:` 可以原樣保留，攔截範圍不變。`debug.exception()` 本身不會丟出例外。
+
+函式沒有收到 `config_dict` 時，用 `util.create_process_debug_logger()` 取得記錄器：它從已安裝的 `OutputRouter` 讀取目前的 verbose 設定。
+
+### 13.3 OutputRouter：所有輸出的單一出口
+
+`nodriver_tixcraft.py` 的 `main()` 以 `util.install_output_router(config_dict, show_timestamp)` 取代原本的 `_prefixed_print`。`util.OutputRouter` 接手 `builtins.print`，每一行依序做：
+
+1. **遮蔽機密**：設定檔中 `accounts.*_password`、`tixcraft_sid`、`ibonqware`、`funone_session_cookie`、`fansigo_cookie`、`advanced.discord_webhook_url`、`advanced.telegram_bot_token` 的值（6 個字元以上），以及符合 Discord Webhook、Telegram Bot 網址格式的權杖，換成 `***`。
+2. **合併重複**：完全相同的一行在 `advanced.log_dedupe_seconds` 秒內只輸出一次，被合併的次數在下次輸出時補上 `(repeated N more times)`。分隔線與空白行不合併；帶 `end=`、`file=` 等參數的 `print()` 原樣放行。
+3. **加前綴**：`[HH:MM:SS]`（`show_timestamp` 啟用時）。多開時的具名實例另加 `[實例名稱]`；預設實例（`default`）不加，因為單獨執行時每行都是同一個名稱。
+4. **上色**（只有視窗）：`[ERROR]` 整行紅色、`[WARNING]` 黃色、`[SUCCESS]` 綠色；只有網址的一行（換頁時）粗體；其他行開頭的 `[標籤]` 青色；時間與重複次數變暗。輸出被重新導向或使用 `NO_COLOR` 環境變數時不上色；Windows 主控台會先切換到 VT 模式，切換失敗（Windows 10 以前）就不上色。`advanced.log_color` 可以關閉。
+5. **寫檔**：`advanced.log_to_file` 啟用時，附加到 `<app_root>/logs/<實例>_<YYYYMMDD>.log`，每行帶完整日期時間，不含實例名稱（檔名已經有）也不含顏色碼；超過 7 天的檔案在第一次寫入時清掉；寫入失敗時警告一次後停止寫檔。
+
+這幾個設定都是每次輸出時從 `config_dict` 讀取，所以會跟著設定檔即時套用。`show_timestamp` 維持啟動時讀取一次。
+
+### 13.4 主迴圈新增的輸出
+
+| 訊息 | 等級 | 時機 |
+|------|------|------|
+| `[ROUTE] TixCraft -> nodriver_tixcraft_main` | log | 網址改變、且交給的處理函式和上一個網址不同時，列出處理函式。同一個平台內換頁不重複印 |
+| `[ROUTE] no platform handler for this URL, ...` | log | 網址改變，但沒有任何平台會處理 |
+| `[WARNING] [ROUTE] homepage is not a supported ticketing site, ...` | warn | 啟動時，設定的網址不屬於任何支援的平台 |
+| `[ERROR] [DISPATCH] platform handler failed, trying again on the next loop: ...` | error | 平台處理函式丟出例外。主迴圈攔下後下一輪照常再試，不再結束程式；完整 traceback 寫進記錄檔，同一個錯誤只寫一次 |
+| `[ERROR] uncaught exception, the program is stopping:` + traceback | 只寫檔 | 分派以外的地方有例外沒被攔下、程式即將結束（視窗上的 traceback 由 Python 自己印出） |
+
+對照表是 `CONST_ROUTE_TABLE`，內容必須與 `main()` 結尾的 `if '...' in url` 判斷一致；新增平台時兩邊一起改。
+
+### 13.5 設定
+
+```json
+"advanced": {
+  "log_to_file": true,
+  "log_dedupe_seconds": 1,
+  "log_color": true
+}
+```
+
+三者皆宣告於 `settings.py` 的 `get_default_config()`，沒有介面欄位。
+
+### 13.6 各模組的套用進度
+
+「無聲的例外」指 `except` 之後直接 `pass`、什麼都不輸出的地方。「處理時」是當初逐一檢查後改為回報的數量，「目前」是 2026-11-17 對程式重新計算的結果；之後合併進來的程式會讓兩者對不上，以「目前」為準。
+
+| 模組 | 處理時 | 目前仍無聲 | 說明 |
+|------|--------|-----------:|------|
+| `platforms/tixcraft.py` | 37 → 7 | 12 | 另補 3 則動作與原因訊息 |
+| `platforms/ibon.py` | 32 → 11 | 17 | 另補 tour.ibon 三個步驟未執行時的訊息 |
+| `platforms/ticketplus.py` | 11 → 2 | 0 | 另補登入、對話框、確認按鈕的訊息 |
+| `platforms/kktix.py` | 17 → 2 | 3 | 另補活動頁購票按鈕、訪客視窗的訊息 |
+| `platforms/kham.py` | 23 處改為回報 | 6 | 日期與區域的結果合併成一行 |
+| `platforms/hkticketing.py` | 24 處改為回報 | 4 | 日期與區域的結果合併成一行 |
+| `platforms/cityline.py` | 11 處改為回報 | 1 | 重新載入前的等待可以暫停 |
+| `platforms/funone.py` | 8 處改為回報 | 1 | 票況更新的等待可以暫停 |
+| `platforms/famiticket.py` | 沒有單獨統計 | 0 | 日期與區域的結果合併成一行 |
+| `platforms/fansigo.py` | 沒有單獨統計 | 1 | |
+| `nodriver_common.py` | 5 處改為回報 | 4 | ddddocr 匯入失敗、強制勾選、Cloudflare 偵測與點選的後備流程 |
+| `util.py` | 3 處改為回報 | 4 | 設定檔寫入失敗一律顯示；關鍵字與「使用者自定字典」格式無法解析時各警告一次 |
+
+攔到例外後的回報已全面改用 `debug.exception()`（共 285 處）：程式本身的錯誤一律顯示並附上位置，其餘照 verbose 開關。原本「只在 verbose 顯示的例外仍用 `debug.log()`」的問題已不存在。
+
+刻意保留無聲的有三類：失敗本來就是常態的地方（預期中的逾時、沒有對話框可關、關鍵字不是 JSON 格式時的後備解析）、清理用的呼叫，以及驗證碼與驗證問題相關的函式。上表「目前仍無聲」的多半屬於這三類；共用模組剩下的 8 處都已在程式內註明保留的原因。
+
+### 13.7 訊息標籤
+
+標籤寫在訊息最前面，全部大寫，格式是 `[平台]` 或 `[平台 階段]`，例如 `[KHAM LOGIN]`、`[TICKETPLUS QUEUE]`。
+
+- **平台模組的標籤一律以平台名稱開頭。** 同一個檔案處理多個平台時依函式決定：`tixcraft.py` 分 `TIXCRAFT` 與 `TICKETMASTER`，`kham.py` 分 `KHAM`、`UDN` 與 `ERA TICKET`（年代售票），`ibon.py` 分 `IBON` 與 `TOUR IBON`。
+- **不用函式名稱當標籤**，也不把等級寫進標籤（`ERROR`、`SUCCESS`、`INFO`、`DEBUG`）。等級由 `debug.warn()`、`debug.error()`、`debug.exception()` 表達。
+- **跨平台共用的六個標籤維持不加平台名稱**：`[DATE KEYWORD]`、`[DATE SELECT]`、`[DATE FALLBACK]`、`[AREA KEYWORD]`、`[AREA SELECT]`、`[AREA FALLBACK]`。使用者手冊教使用者用這些字樣找記錄。
+- **`[SUCCESS]` 是上色用的標記**，不是一般標籤，維持原樣。
+- **共用模組用功能名稱當標籤**，例如 `[CLOUDFLARE]`、`[TURNSTILE]`、`[SETTINGS]`、`[ANSWER]`。
+- `print()` 給使用者看的訊息、縮排的清單列（例如逐列印出的場次）不加標籤。網頁腳本裡的 `console.log` 不在此限，它只出現在瀏覽器的主控台。
+
+- **同一個階段只用一種寫法。** 登入寫 `LOGIN`（不用 `SIGNIN`），驗證碼寫 `CAPTCHA`（不用 `OCR`；`IBON CAPTCHA OCR` 這類階段內的細分保留），Cloudflare 寫 `CLOUDFLARE`（不用 `CF`），區域寫 `AREA`（不用 `ZONE`）。
+- **不用實作手法當標籤**，例如 `PIERCE`、`CDP CLICK`、`DOMSNAPSHOT`、`DOM`，改用它所屬的階段。
+- **不要自己在標籤前寫 `[ERROR]` 或 `[WARNING]`。** 這兩個字樣由 `debug.error()`、`debug.warn()` 自動加上，代表「一律顯示」，整行會變色。寫進 `debug.log()` 會讓只在 verbose 顯示的細節看起來像錯誤；寫進 `debug.exception()` 則沒有必要，它遇到程式本身的錯誤時會自己改用 `error()`。不經過 DebugLogger 的 `print()` 只有在確實要一律顯示的錯誤才寫 `[ERROR]`，例如 `[ERROR] [URL] Browser connection lost`。
+- **`[平台 DATE]` 與 `[平台 DATE SELECT]` 不算重複。** 後者是選定或沒選到日期的結果，沿用跨平台的 `DATE SELECT` 字樣，方便用同一個詞搜尋；前者是日期頁的其他過程。`KEYWORD`、`FALLBACK` 與區域的三個標籤同理。
+
+整理記錄：2026-11-17 依上述規則改名 372 處、補上標籤 171 處；2026-11-25 合併同一階段的不同寫法，改名 167 處；2026-11-26 拿掉 21 處自己寫的 `[ERROR]`（`debug.exception()` 16 處；`debug.log()` 5 處，其中寬宏 3 處攔到例外的改用 `debug.exception()`，遠大「下一步」按鈕等不到的 2 處維持 verbose 細節）。還沒處理的：
+
+- 補上的標籤由函式名稱推得，只分到平台與主要階段，沒有逐則檢視訊息內容。
 
 ---
 

@@ -2,7 +2,7 @@
 
 **文件說明**：介紹 Tickets Hunter 專案的整體架構、核心程式模組與檔案組織結構
 **目標受眾**：開發者。一般使用者請改看 [guide/](../../guide/README.md)
-**最後更新**：2026-11-11
+**最後更新**：2026-12-10
 
 ---
 
@@ -10,10 +10,10 @@
 
 ## 專案概述
 
-Tickets Hunter 是一個多平台搶票自動化系統，支援台灣與香港主流售票平台，採用 ZenDriver First 開發策略，提供強大的反偵測能力與自動化購票功能。
+Tickets Hunter 是一個多平台搶票自動化系統，支援台灣及海外（港澳、新加坡、澳洲）主要售票平台，採用 ZenDriver First 開發策略，提供強大的反偵測能力與自動化購票功能。
 
 ### 主要特色
-- **多平台支援**：支援 14 個售票平台
+- **多平台支援**：支援 17 個售票平台（另有 Urbtix 列在設定選單中，但尚未實作）
 - **反偵測能力**：ZenDriver 引擎提供最強反偵測（zendriver 是 nodriver 的活躍 fork，支援 Chrome 145+）
 - **智慧選擇**：支援 AND/OR 邏輯關鍵字篩選
 - **OCR 驗證碼**：自動辨識與填寫驗證碼
@@ -26,14 +26,14 @@ Tickets Hunter 是一個多平台搶票自動化系統，支援台灣與香港�
 ### 核心程式
 | 檔案 | 說明 | 維護狀態 |
 |------|------|----------|
-| `nodriver_tixcraft.py` | ZenDriver 反偵測引擎（**推薦**） | ✅ 積極開發 |
-| `settings.json` | 主設定檔 | ✅ 持續更新 |
-| `settings.py` | 網頁設定介面 | ✅ 持續更新 |
+| `nodriver_tixcraft.py` | ZenDriver 反偵測引擎（**推薦**） | 積極開發 |
+| `settings.json` | 主設定檔 | 持續更新 |
+| `settings.py` | 網頁設定介面 | 持續更新 |
 
 ### 平台函式命名規範
 ```
 nodriver_[平台名]_main()     - NoDriver 版本主控制器
-nodriver_[平台名]_[功能]()   - NoDriver 版本功能函數
+nodriver_[平台名]_[功能]()   - NoDriver 版本功能函式
 ```
 
 **範例**：
@@ -53,53 +53,47 @@ debug.log("[TAG] message")
 
 ## 平台支援狀態
 
-### ZenDriver 完全支援（13 個平台）✅
+各平台在 12 階段的實作狀態見 [函式結構分析與平台索引](../02-development/structure.md#平台實作狀態)，這裡只列有哪些平台，不另外列完成度。
 
-| 平台 | 完成度 | 說明 |
-|------|--------|------|
-| **TixCraft 拓元** | 84.4% | Tixcraft Family 成員 |
-| **Teamear 添翼** | 84% | Tixcraft Family 成員 |
-| **Indievox 獨立音樂** | 84% | Tixcraft Family 成員 |
-| **KKTIX** | 100% | 台灣主流平台 |
-| **TicketPlus 遠大** | 85% | 台灣主流平台 |
-| **iBon** | 100% | 台灣主流平台（Shadow DOM） |
-| **KHAM 寬宏** | 90% | 年代/寬宏系統 |
-| **年代售票** | 100% | 年代/寬宏系統 |
-| **UDN 售票** | 90% | 年代/寬宏系統 |
-| **TicketMaster** | 89% | ZenDriver 專用 |
-| **HK Ticketing** | 90% | 香港平台 |
-| **FamiTicket** | 80% | 全家網票務 |
-| **FunOne** | 92% | 台灣平台 |
+### 已有實作（17 個平台）
 
-### 部分支援（3 個平台）⚠️
-| 平台 | 完成度 | 說明 |
-|------|--------|------|
-| **Cityline** | 85% | 香港平台，進行中 |
-| **FANSI GO** | 58% | 台灣平台，基本功能 |
-| **中職售票** | 未實測 | 中信兄弟／味全龍／富邦悍將，以及同系統的籃球隊中信特攻／富邦勇士，寬宏 UTK 系統 RWD 版，併入 `kham.py`；尚未真站實測（中信特攻頁面選擇器已於 2026-10-30 未登入比對） |
+| 平台 | 說明 |
+|------|------|
+| **TixCraft 拓元** | Tixcraft Family 成員 |
+| **Teamear 添翼** | Tixcraft Family 成員 |
+| **Indievox 獨立音樂** | Tixcraft Family 成員 |
+| **KKTIX** | 台灣主流平台 |
+| **TicketPlus 遠大** | 台灣主流平台 |
+| **iBon** | 台灣主流平台（Shadow DOM） |
+| **KHAM 寬宏** | 年代/寬宏系統 |
+| **年代售票** | 年代/寬宏系統 |
+| **UDN 售票** | 年代/寬宏系統 |
+| **Ticketmaster SG** | 新加坡，與拓元共用 `tixcraft.py` |
+| **HK Ticketing** | 香港平台 |
+| **澳門銀河** | 與 HK Ticketing 共用 `hkticketing.py` |
+| **Ticketek** | 澳洲，與 HK Ticketing 共用 `hkticketing.py` |
+| **FamiTicket** | 全家網票務 |
+| **FunOne** | 台灣平台 |
+| **Cityline** | 香港平台 |
+| **FANSI GO** | 台灣平台 |
 
-### 未實作（1 個平台）❌
-| 平台 | 完成度 | 說明 |
-|------|--------|------|
-| **Urbtix** | 0% | 唯一未有 ZenDriver 實作 |
+另外，**中職售票**（中信兄弟／味全龍／富邦悍將，以及同系統的籃球隊中信特攻／富邦勇士）使用寬宏 UTK 系統的 RWD 版，併入 `kham.py`，算在寬宏系統內，不另計平台數。目前尚未真站實測，只有中信特攻的頁面選擇器在未登入狀態下比對過。
+
+### 未實作（1 個平台）
+| 平台 | 說明 |
+|------|------|
+| **Urbtix** | 設定介面的首頁選單選得到，但主迴圈沒有對應的處理，選了不會動作 |
 
 ---
 
-## WebDriver 策略層級
+## 瀏覽器驅動
 
 **遵循憲法第 I 條 ZenDriver First 原則**
 
-### 優先順序 1：ZenDriver（推薦）
-- **特色**：最強反偵測，進階規避能力
-- **適用**：所有票務網站（推薦預設選擇）
-- **要求**：Python 3.11（建議 3.11.9），async/await
-- **維護狀態**：✅ 積極開發，接受新功能與 Bug 修復
-- **備注**：zendriver 是 nodriver 的活躍 fork，設定值 `webdriver_type: "nodriver"` 保持不變
+搶票程式固定使用 ZenDriver（nodriver 的活躍 fork）驅動 Chrome，沒有其他模式可以選擇。
 
-### 優先順序 2：Chrome（維護模式）
-- **特色**：傳統同步架構，API 穩定
-- **適用**：尚未移植至 ZenDriver 的平台（如 Urbtix）
-- **維護狀態**：⚠️ 僅嚴重錯誤修復，不接受新功能
+- **要求**：Python 3.11（建議 3.11.9），async/await
+- **備注**：`settings.json` 裡的 `webdriver_type` 是舊版留下的欄位，目前程式不會讀取
 
 ---
 
@@ -145,7 +139,7 @@ tickets_hunter/
 │   ├── nodriver_tixcraft.py      # 主程式（路由 + 主迴圈）⭐
 │   ├── nodriver_common.py        # 共用瀏覽器基礎設施
 │   ├── settings.py               # 設定 CRUD + Web Server
-│   ├── util.py                   # 共用工具函數
+│   ├── util.py                   # 共用工具函式
 │   ├── platforms/                # 各平台邏輯模組
 │   │   ├── tixcraft.py           # TixCraft / Teamear / Indievox
 │   │   ├── kktix.py              # KKTIX
@@ -163,7 +157,7 @@ tickets_hunter/
 │   └── www/                      # 網頁設定介面
 │       ├── settings.html
 │       └── settings.js
-├── tests/                        # 測試目錄
+├── tests/                        # 測試目錄（維護者另行維護，公開庫不含）
 │   ├── unit/                     # util.py 純函式單元測試
 │   ├── integration/              # 整合測試（含平台選擇器）
 │   ├── platform_logic/           # 平台邏輯測試
@@ -180,7 +174,7 @@ tickets_hunter/
 │   ├── 04-implementation/        # 實作參考
 │   ├── 06-api-reference/         # API 參考
 │   └── 07-deployment/            # 部署指南
-├── CHANGELOG.md                  # 更新日誌
+├── CHANGELOG.md                  # 更新記錄
 └── requirement.txt               # 套件依賴
 ```
 
@@ -191,15 +185,15 @@ tickets_hunter/
 ### Python 版本
 | 版本 | 狀態 | 說明 |
 |------|------|------|
-| Python 3.10 | ❌ 不支援 | Pillow 13、tornado 6.6 需要 3.11 以上 |
-| **Python 3.11** | ✅ 推薦 | 完整支援 |
-| **Python 3.12** | ⚠️ 可能支援 | 部分套件相容性待驗證 |
-| Python 3.13+ | ❌ 不支援 | ddddocr 不相容 |
+| Python 3.10 | 不支援 | Pillow 13、tornado 6.6 需要 3.11 以上 |
+| **Python 3.11** | 推薦 | 完整支援 |
+| **Python 3.12** | 可能支援 | 部分套件相容性待驗證 |
+| Python 3.13+ | 不支援 | ddddocr 不相容 |
 
 ### 必要套件
 | 套件 | 說明 | 重要性 |
 |------|------|--------|
-| `zendriver` | 進階反偵測引擎（nodriver 的活躍 fork） | 🔥 核心 |
+| `zendriver` | 進階反偵測引擎（nodriver 的活躍 fork） | 核心 |
 | `ddddocr` | OCR 驗證碼辨識 | 選用 |
 | `onnxruntime` | 通用 OCR 模型推論 | 核心 |
 | `requests` | HTTP 請求處理 | 核心 |
@@ -213,14 +207,13 @@ tickets_hunter/
 
 ## 檔案存取規則
 
-### ✅ 允許存取
+### 允許存取
 - `*.py` - 所有 Python 程式檔案
 - `settings.json` - 主設定檔
-- `config_launcher.json` - 啟動器設定
 - `/www/**` - 網頁介面相關檔案
 - `/docs/**` - 文件目錄
 
-### ❌ 禁止存取
+### 禁止存取
 - `/node_modules/` - Node.js 依賴包
 - `/.git/` - Git 版本控制
 - `*.log` - 記錄檔案
@@ -234,7 +227,7 @@ tickets_hunter/
 ```
 ticket_automation_standard.md  ← 定義標準架構（12 階段功能模組）
     ↓
-structure.md  ← 平台實作分析（函數索引 + 完整度評分）
+structure.md  ← 平台實作分析（函式索引 + 各階段的實作狀態）
     ↓
 development_guide.md  ← 開發規範指南（檢查清單 + 拆分原則）
 ```
@@ -255,9 +248,9 @@ development_guide.md  ← 開發規範指南（檢查清單 + 拆分原則）
 
 ---
 
-**更新日期**: 2026-06-02
-**相關文件**:
-- [設定指南](./setup.md) - 安裝與環境設定
-- [標準功能定義](../02-development/ticket_automation_standard.md) - 12 階段標準
-- [開發規範](../02-development/development_guide.md) - 開發指南
-- [函式結構](../02-development/structure.md) - 函式索引
+## 相關文件
+
+- [安裝與環境設定](setup.md) — 引導開發者完成 Tickets Hunter 環境設定、依賴套件安裝與開發環境準備
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
+- [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐

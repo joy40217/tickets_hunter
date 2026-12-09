@@ -1,6 +1,6 @@
 **文件說明**：標準化的測試執行指南，涵蓋快速測試流程、測試輸出檢查、驗證重點與除錯方法。
 
-**最後更新**：2026-12-05
+**最後更新**：2026-12-10
 
 ---
 
@@ -9,13 +9,15 @@
 ## 外部貢獻者：PR 前必跑
 
 公開庫不含 `tests/`、`pyproject.toml`、`requirements-dev.txt`，下方 1～3 層的 pytest 套件由維護者另行維護。
-外部貢獻以這兩步為準：
+外部貢獻以這兩步為準（見 [AGENTS.md](../../AGENTS.md)）：
 
 ```bash
 python .github/scripts/pr_checks.py    # 語法、新增行 emoji、依賴方向、私人檔案；CI（PR Checks）跑同一支
 ```
 
 再依下方「快速參考」實機跑一次（第 4、5 層），並把結果寫進 PR 的「驗證證據」。
+
+---
 
 ## 測試層級
 
@@ -69,6 +71,8 @@ pytest 相依宣告於 `requirements-dev.txt`（不可加入 `requirement.txt`�
 ---
 
 > **目標**：定義除錯時的標準測試執行方法，確保測試流程一致且高效
+
+---
 
 ## 快速參考
 
@@ -142,10 +146,10 @@ python nodriver_tixcraft.py --input settings.json
 | 參數 | 說明 | 範例 |
 |-----|------|------|
 | `--input` | 設定檔路徑（必要） | `--input settings.json` |
-| `--date_keyword` | 覆寫日期關鍵字 ⭐ | `--date_keyword "12/25"` |
-| `--date_auto_select_mode` | 覆寫日期選擇模式 ⭐ | `--date_auto_select_mode "from top to bottom"` |
-| `--area_keyword` | 覆寫區域關鍵字 (ZenDriver) ⭐ | `--area_keyword "搖滾區"` |
-| `--area_auto_select_mode` | 覆寫區域選擇模式 (ZenDriver) ⭐ | `--area_auto_select_mode "from bottom to top"` |
+| `--date_keyword` | 覆寫日期關鍵字 | `--date_keyword "12/25"` |
+| `--date_auto_select_mode` | 覆寫日期選擇模式 | `--date_auto_select_mode "from top to bottom"` |
+| `--area_keyword` | 覆寫區域關鍵字 (ZenDriver) | `--area_keyword "搖滾區"` |
+| `--area_auto_select_mode` | 覆寫區域選擇模式 (ZenDriver) | `--area_auto_select_mode "from bottom to top"` |
 | `--ticket_number` | 覆寫票數設定 | `--ticket_number 2` |
 
 **進階參數（少用，僅特殊需求）**：
@@ -175,7 +179,7 @@ python nodriver_tixcraft.py --input settings.json --proxy_server 127.0.0.1:8080
 **除錯區域選擇（覆寫設定檔）**：
 ```bash
 cd tickets_hunter/src
-# 測試特定關鍵字匹配
+# 測試特定關鍵字比對
 python nodriver_tixcraft.py --input settings.json --area_keyword "搖滾區"
 
 # 測試不同選擇模式
@@ -251,10 +255,10 @@ powershell -Command "Start-Process python -ArgumentList '-u','src/nodriver_tixcr
 
 **立即終止所有測試**：
 ```bash
-# 終止所有 Python 程序
+# 終止所有 Python 行程
 taskkill //F //IM python.exe
 
-# 終止所有 Chrome 程序
+# 終止所有 Chrome 行程
 taskkill //F //IM chrome.exe
 
 # 一次終止兩者
@@ -263,10 +267,10 @@ taskkill //F //IM python.exe //IM chrome.exe
 
 **檢查程式是否還在執行**：
 ```bash
-# 檢查 Python 程序
+# 檢查 Python 行程
 tasklist | findstr python
 
-# 檢查 Chrome 程序
+# 檢查 Chrome 行程
 tasklist | findstr chrome
 ```
 
@@ -295,10 +299,10 @@ powershell Get-Content .temp\test_output.txt -Tail 50
 #### 1. 日期選擇邏輯驗證
 
 ```bash
-# 查看完整日期選擇流程（關鍵字匹配 + 點擊）
+# 查看完整日期選擇流程（關鍵字比對 + 點擊）
 type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"[DATE SELECT]"
 
-# 只看匹配摘要
+# 只看比對摘要
 type .temp\test_output.txt | findstr /C:"Match Summary" /C:"Total dates matched"
 
 # 檢查 AND 邏輯執行情況
@@ -308,8 +312,8 @@ type .temp\test_output.txt | findstr /C:"AND logic" /C:"All AND keywords matched
 **預期輸出範例**：
 ```
 [DATE KEYWORD] Total dates matched: 3
-[DATE SELECT] Auto-select mode: from top to bottom
-[DATE SELECT] Successfully clicked via button[data-href]
+[DATE SELECT] Selected date #1 of 3: 2026/12/25 (四) 19:00 ... (date_select_order: from top to bottom)
+[DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
 ```
 
 #### 2. 區域選擇邏輯驗證
@@ -318,7 +322,7 @@ type .temp\test_output.txt | findstr /C:"AND logic" /C:"All AND keywords matched
 # 查看完整區域選擇流程
 type .temp\test_output.txt | findstr /C:"[AREA KEYWORD]"
 
-# 只看匹配摘要
+# 只看比對摘要
 type .temp\test_output.txt | findstr /C:"Total areas matched" /C:"Selected target index"
 ```
 
@@ -328,7 +332,7 @@ type .temp\test_output.txt | findstr /C:"Total areas matched" /C:"Selected targe
 [AREA KEYWORD] Selected target index: 0
 ```
 
-#### 3. 頁面跳轉驗證
+#### 3. 換頁驗證
 
 ```bash
 # 檢查點擊與導航
@@ -349,17 +353,17 @@ type .temp\test_output.txt | findstr /C:"[CLOUDFLARE]"
 
 **驗證碼處理**：
 ```bash
-type .temp\test_output.txt | findstr /C:"[CAPTCHA OCR]" /C:"[IBON CAPTCHA]"
+type .temp\test_output.txt | findstr /C:"[IBON CAPTCHA OCR]" /C:"[IBON CAPTCHA]"
 ```
 
 **售罄偵測**：
 ```bash
-type .temp\test_output.txt | findstr /C:"[SOLD OUT]"
+type .temp\test_output.txt | findstr /C:"[KKTIX SOLD OUT]"
 ```
 
 **票種選擇**：
 ```bash
-type .temp\test_output.txt | findstr /C:"[TICKET]"
+type .temp\test_output.txt | findstr /C:"[IBON TICKET]" /C:"[TIXCRAFT TICKET SELECT]"
 ```
 
 ### 輔助檢查（限制：程式可能沒有寫入這些訊息）
@@ -401,12 +405,11 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
    ```
 3. 驗證選擇策略：
    ```
-   [DATE SELECT] Auto-select mode: from top to bottom
-   [DATE SELECT] Selected target: #1/3
+   [DATE SELECT] Selected date #1 of 3: 2026/12/25 (四) 19:00 ... (date_select_order: from top to bottom)
    ```
 4. 確認點擊成功：
    ```
-   [DATE SELECT] Successfully clicked via button[data-href]
+   [DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
    ```
 
 **成功標準**：
@@ -466,15 +469,15 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 - 所有關鍵字都比對時：`All AND keywords matched`
 - 部分關鍵字不比對時：`AND logic failed` → 應該回退到下一組關鍵字
 
-#### 回退機制驗證
+#### 自動遞補驗證
 
-**測試目標**：驗證關鍵字失敗時是否正確回退到自動選擇模式
+**測試目標**：驗證關鍵字失敗時，是否依「日期／區域自動遞補」設定改用自動選擇模式
 
 **檢查步驟**：
 1. 如果關鍵字比對失敗（`Total dates matched: 0`）
 2. 檢查是否執行自動選擇模式：
    ```
-   [DATE SELECT] Auto-select mode: from top to bottom
+   [DATE FALLBACK] None of the 5 available dates matched "12/25", date_auto_fallback=true: choosing by date_select_order='from top to bottom'
    ```
 
 **成功標準**：
@@ -489,12 +492,8 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 
 **預期記錄**：
 ```
-[DATE KEYWORD] Raw input: '12/25'
-[DATE KEYWORD] Checking 5 available dates...
-[DATE KEYWORD]   Matched keyword: '12/25'
-[DATE KEYWORD] Total dates matched: 1
-[DATE SELECT] Selected target: #1/1
-[DATE SELECT] Successfully clicked via button[data-href]
+[DATE SELECT] Selected date: 2026/12/25 (四) 19:00 ... (keyword #1 '12/25' matched)
+[DATE SELECT] Opened the date via button[data-href]: https://tixcraft.com/ticket/area/...
 ```
 
 #### 情境 2：測試 AND 邏輯
@@ -510,7 +509,7 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 [DATE KEYWORD] Total dates matched: 1
 ```
 
-#### 情境 3：測試回退機制
+#### 情境 3：測試自動遞補
 
 **設定**：`date_keyword: "不存在的日期"`, `date_auto_select_mode: "from top to bottom"`
 
@@ -518,11 +517,16 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 ```
 [DATE KEYWORD] Total dates matched: 0
 [DATE KEYWORD]   No dates matched any keywords
-[DATE SELECT] Auto-select mode: from top to bottom
-[DATE SELECT] Target selected from 0 matched dates
+[DATE FALLBACK] None of the 5 available dates matched "12/25", date_auto_fallback=true: choosing by date_select_order='from top to bottom'
+[DATE SELECT] Selected date #1 of 5: 2026/12/20 (六) 19:00 ... (date_select_order: from top to bottom)
 ```
 
-**注意**：即使 `matched_blocks` 為空，程式應該回退到選擇所有可用日期
+`date_auto_fallback` 關閉時則不會選擇，改為一行：
+```
+[DATE SELECT] No date selected: none of the 5 available dates matched "12/25" and date_auto_fallback is off; reloading in 5s
+```
+
+**注意**：只有 `date_auto_fallback` 開啟時，`matched_blocks` 為空才會遞補，改從所有可用日期中選擇
 
 #### 情境 4：測試區域座位數驗證
 
@@ -542,107 +546,14 @@ type .temp\test_output.txt | findstr /C:"config_dict" /C:"settings.json" /C:"web
 測試完成後，使用此檢查清單快速驗證：
 
 ```markdown
-□ 日期匹配數量符合預期（`Total dates matched`）
-□ 區域匹配數量符合預期（`Total areas matched`）
-□ AND 邏輯正確執行（所有關鍵字都匹配）
-□ 回退機制正確觸發（關鍵字失敗時使用 auto_select_mode）
+□ 日期相符數量符合預期（`Total dates matched`）
+□ 區域相符數量符合預期（`Total areas matched`）
+□ AND 邏輯正確執行（所有關鍵字都相符）
+□ 自動遞補正確觸發（關鍵字失敗時使用 auto_select_mode）
 □ 點擊成功（`Successfully clicked`）
-□ 頁面跳轉（`URL changed` 或下一階段日誌出現）
+□ 換頁（`URL changed` 或下一階段的記錄出現）
 □ 座位數驗證正確（如適用）
 ```
-
----
-
-## 常見問題處理
-
-### 問題 1：瀏覽器視窗彈出
-
-**現象**：即使設定 headless 模式，瀏覽器視窗仍會彈出
-
-**原因**：
-- Chrome/ZenDriver 在某些情況下會忽略 headless 設定
-- 某些平台的驗證機制需要可見視窗
-
-**解決方案**：
-1. **接受視窗彈出**：測試時將視窗最小化
-2. **自動關閉**：使用 30秒強制中斷機制自動終止
-3. **調整 headless 設定**：
-   ```json
-   "advanced": {
-       "headless": true
-   }
-   ```
-
-### 問題 2：測試輸出檔案找不到
-
-**現象**：執行 `type .temp\test_output.txt` 時顯示檔案不存在
-
-**原因**：`.temp` 目錄不存在
-
-**解決方案**：
-```bash
-# 建立 .temp 目錄
-mkdir .temp
-```
-
-### 問題 3：程式無法終止
-
-**現象**：執行 `taskkill` 後程式仍在執行
-
-**原因**：程式被鎖定或有多個相關程式
-
-**解決方案**：
-```bash
-# 方法 1：使用 /F 強制終止
-taskkill //F //IM python.exe
-taskkill //F //IM chrome.exe
-
-# 方法 2：根據 PID 終止（更精確）
-tasklist | findstr python
-taskkill //F //PID <程序ID>
-
-# 方法 3：使用 PowerShell
-powershell Stop-Process -Name python -Force
-powershell Stop-Process -Name chrome -Force
-```
-
-### 問題 4：輸出檔案為空
-
-**現象**：`.temp\test_output.txt` 存在但內容為空
-
-**原因**：
-- 程式啟動失敗（語法錯誤）
-- 輸出緩衝未刷新
-- 路徑錯誤
-
-**診斷步驟**：
-1. **檢查語法**：
-   ```bash
-   cd tickets_hunter/src
-   python -m py_compile nodriver_tixcraft.py
-   ```
-
-2. **前台執行確認**（檢視即時輸出）：
-   ```bash
-   cd tickets_hunter/src
-   python nodriver_tixcraft.py --input settings.json
-   ```
-
-3. **使用 -u 確保 unbuffered**：
-   ```bash
-   python -u nodriver_tixcraft.py --input settings.json > .temp\test_output.txt 2>&1
-   ```
-
-### 問題 5：編碼錯誤（Emoji 相關）
-
-**現象**：輸出檔案包含亂碼或程式崩潰
-
-**原因**：Windows cp950 編碼不支援 Emoji 字元
-
-**解決方案**：
-- 確保程式碼中沒有 Emoji 字元
-- 檢查 print() 輸出訊息
-- 程式碼中一律不使用 Emoji：Windows 主控台預設 cp950，遇到 Emoji 會直接編碼失敗
 
 ---
 
@@ -675,7 +586,7 @@ echo === DATE SELECTION LOGIC ===
 type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"Total dates matched"
 echo.
 echo === DATE CLICK RESULT ===
-type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Successfully clicked"
+type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Opened the date" /C:"Clicked the date"
 echo.
 echo [TEST] Full output saved to .temp\test_output.txt
 pause
@@ -744,7 +655,7 @@ type .temp\test2_output.txt | findstr /C:"Total dates matched"
 ### 測試結果自動分析
 
 ```bash
-# 建立測試報告（擷取關鍵日誌標籤）
+# 建立測試報告（擷取關鍵 log 標籤）
 powershell -Command "Get-Content .temp\test_output.txt | Select-String '\[DATE KEYWORD\]','\[AREA KEYWORD\]','Total.*matched','Successfully clicked' | Out-File .temp\test_summary.txt"
 
 # 查看摘要
@@ -781,29 +692,29 @@ goto loop
 
    **日期選擇測試**：
    ```bash
-   # 查看日期匹配摘要
+   # 查看日期比對摘要
    type .temp\test_output.txt | findstr /C:"[DATE KEYWORD]" /C:"Total dates matched"
 
    # 查看日期選擇執行
-   type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Successfully clicked"
+   type .temp\test_output.txt | findstr /C:"[DATE SELECT]" /C:"Opened the date" /C:"Clicked the date"
    ```
 
    **區域選擇測試**：
    ```bash
-   # 查看區域匹配摘要
+   # 查看區域比對摘要
    type .temp\test_output.txt | findstr /C:"[AREA KEYWORD]" /C:"Total areas matched"
    ```
 
    **其他功能**：
    ```bash
-   # 根據測試功能查看對應的日誌標籤
+   # 根據測試功能查看對應的 log 標籤
    # 參考「測試邏輯驗證指南」區塊
    ```
 
 4. **分析測試結果**：
    - 檢查比對數量是否符合預期
    - 確認選擇策略正確執行
-   - 驗證 AND 邏輯與回退機制
+   - 驗證 AND 邏輯與自動遞補
    - 參考「測試邏輯驗證指南」中的成功標準
 
 5. **必要時前台執行**（檢視完整行為）：
@@ -821,5 +732,95 @@ goto loop
 
 ---
 
-**更新日期**: 2026-09-16
-**相關文件**: [Zendriver API 指南](../06-api-reference/zendriver_api_guide.md) | [程式結構](structure.md)
+## 故障排除
+
+### 設定無圖形界面模式後瀏覽器視窗仍然彈出
+
+**症狀**：即使設定 headless 模式，瀏覽器視窗仍會彈出
+**原因**：
+- Chrome/ZenDriver 在某些情況下會忽略 headless 設定
+- 某些平台的驗證機制需要可見視窗
+
+**解法**：
+1. **接受視窗彈出**：測試時將視窗最小化
+2. **自動關閉**：使用 30秒強制中斷機制自動終止
+3. **調整 headless 設定**：
+   ```json
+   "advanced": {
+       "headless": true
+   }
+   ```
+
+### 測試輸出檔案找不到
+
+**症狀**：執行 `type .temp\test_output.txt` 時顯示檔案不存在
+**原因**：`.temp` 目錄不存在
+
+**解法**：
+```bash
+# 建立 .temp 目錄
+mkdir .temp
+```
+
+### 執行 taskkill 後程式仍在執行
+
+**症狀**：執行 `taskkill` 後程式仍在執行
+**原因**：程式被鎖定或有多個相關程式
+
+**解法**：
+```bash
+# 方法 1：使用 /F 強制終止
+taskkill //F //IM python.exe
+taskkill //F //IM chrome.exe
+
+# 方法 2：根據 PID 終止（更精確）
+tasklist | findstr python
+taskkill //F //PID <行程ID>
+
+# 方法 3：使用 PowerShell
+powershell Stop-Process -Name python -Force
+powershell Stop-Process -Name chrome -Force
+```
+
+### 輸出檔案為空
+
+**症狀**：`.temp\test_output.txt` 存在但內容為空
+**原因**：
+- 程式啟動失敗（語法錯誤）
+- 輸出緩衝未刷新
+- 路徑錯誤
+
+**解法**：
+1. **檢查語法**：
+   ```bash
+   cd tickets_hunter/src
+   python -m py_compile nodriver_tixcraft.py
+   ```
+
+2. **前台執行確認**（檢視即時輸出）：
+   ```bash
+   cd tickets_hunter/src
+   python nodriver_tixcraft.py --input settings.json
+   ```
+
+3. **使用 -u 確保 unbuffered**：
+   ```bash
+   python -u nodriver_tixcraft.py --input settings.json > .temp\test_output.txt 2>&1
+   ```
+
+### 編碼錯誤（Emoji 相關）
+
+**症狀**：輸出檔案包含亂碼或程式崩潰
+**原因**：Windows cp950 編碼不支援 Emoji 字元
+
+**解法**：
+- 確保程式碼中沒有 Emoji 字元
+- 檢查 print() 輸出訊息
+- 程式碼中一律不使用 Emoji：Windows 主控台預設 cp950，遇到 Emoji 會直接編碼失敗
+
+---
+
+## 相關文件
+
+- [Zendriver API 使用指南](../06-api-reference/zendriver_api_guide.md) — Zendriver（nodriver fork）的 API 參考，專注於本專案使用的功能和與 nodriver 的差異
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態

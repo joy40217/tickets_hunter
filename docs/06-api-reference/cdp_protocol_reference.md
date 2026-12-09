@@ -1,7 +1,7 @@
 # Chrome DevTools Protocol (CDP) 參考指南
 
 **文件說明**：Chrome DevTools Protocol（CDP）的完整參考指南，涵蓋 ZenDriver 與 CDP 的關係、核心 Domain 詳解、DOMSnapshot API 與實戰案例。
-**最後更新**：2026-03-31
+**最後更新**：2026-11-15
 
 ---
 
@@ -46,12 +46,12 @@ CDP 將功能劃分為多個 **Domain**（領域），每個 Domain 定義：
 
 | Domain | 功能 | 本專案使用頻率 |
 |--------|------|--------------|
-| **DOMSnapshot** | DOM 快照、Shadow DOM 平坦化 | ⭐⭐⭐ 高 |
-| **DOM** | 元素定位、查詢、操作 | ⭐⭐⭐ 高 |
-| **Input** | 滑鼠/鍵盤模擬 | ⭐⭐⭐ 高 |
-| **Network** | 網路請求、Cookie 管理 | ⭐⭐ 中 |
-| **Page** | 導航、截圖、生命週期 | ⭐⭐ 中 |
-| **Runtime** | JavaScript 執行、物件操作 | ⭐ 低 |
+| **DOMSnapshot** | DOM 快照、Shadow DOM 平坦化 | 高 |
+| **DOM** | 元素定位、查詢、操作 | 高 |
+| **Input** | 滑鼠/鍵盤模擬 | 高 |
+| **Network** | 網路請求、Cookie 管理 | 中 |
+| **Page** | 導航、截圖、生命週期 | 中 |
+| **Runtime** | JavaScript 執行、物件操作 | 低 |
 
 ---
 
@@ -134,7 +134,7 @@ CDP 官方文件使用 camelCase，ZenDriver 使用 snake_case：
 
 ### 4. 錯誤處理
 
-CDP 命令可能丟出異常，建議使用 try-except：
+CDP 命令可能丟出例外，建議使用 try-except：
 
 ```python
 try:
@@ -153,7 +153,7 @@ except Exception as e:
 
 #### 核心命令：`capture_snapshot`
 
-**官方定義：** 返回文件快照，包含完整的 DOM 樹（包括 iframe、template 內容、imported documents），以平坦化陣列形式呈現，並附帶佈局和樣式資訊。
+**官方定義：** 回傳文件快照，包含完整的 DOM 樹（包括 iframe、template 內容、imported documents），以平坦化陣列形式呈現，並附帶佈局和樣式資訊。
 
 **關鍵特性：** "Shadow DOM in the returned DOM tree is flattened."（Shadow DOM 會被平坦化）
 
@@ -202,7 +202,7 @@ async def find_buttons_in_shadow_dom(tab):
     """在 Shadow DOM 中搜尋所有按鈕"""
     from zendriver import cdp
 
-    # 捕獲 DOM 快照
+    # 擷取 DOM 快照
     documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
         computed_styles=[],
         include_dom_rects=True
@@ -273,22 +273,22 @@ document = await tab.send(cdp.dom.get_document(
 **回傳：** `Node` 物件，包含整個 DOM 樹。
 
 **⚠️ 注意 CBOR Stack Overflow**：
-- 使用 `depth=-1` 會遞迴獲取整個 DOM 樹（可能 6000+ 節點）
+- 使用 `depth=-1` 會遞迴取得整個 DOM 樹（可能 6000+ 節點）
 - 在複雜頁面可能導致 `CBOR: stack limit exceeded` 錯誤
-- **建議**：使用 `depth=0` 只獲取根節點，配合 `perform_search()` 按需查詢
+- **建議**：使用 `depth=0` 只取得根節點，配合 `perform_search()` 按需查詢
 
-##### 2. `perform_search` - 搜尋 Shadow DOM 元素（推薦優先） ⭐
+##### 2. `perform_search` - 搜尋 Shadow DOM 元素（推薦優先）
 
 **語法：**
 
 ```python
 # 執行搜尋（穿透 Shadow DOM）
 search_id, result_count = await tab.send(cdp.dom.perform_search(
-    query='button.btn-buy',              # CSS selector、XPath 或純文本
+    query='button.btn-buy',              # CSS selector、XPath 或純文字
     include_user_agent_shadow_dom=True   # 穿透 Shadow DOM
 ))
 
-# 獲取搜尋結果（node IDs）
+# 取得搜尋結果（node IDs）
 node_ids = await tab.send(cdp.dom.get_search_results(
     search_id=search_id,
     from_index=0,
@@ -322,7 +322,7 @@ await tab.send(cdp.dom.discard_search_results(search_id=search_id))
 ```
 Pierce Method (perform_search):
   - 速度：2-5 秒
-  - 處理節點：1-10 個（只有匹配結果）
+  - 處理節點：1-10 個（只有相符的結果）
   - 記憶體：~5MB（按需查詢）
   - 第一次成功率：95%+
 
@@ -358,7 +358,7 @@ except Exception as e:
 
 **參考資料**：
 - ZenDriver/nodriver CDP DOM 文件：https://ultrafunkamsterdam.github.io/nodriver/nodriver/cdp/dom.html
-- 實作範例：`src/nodriver_tixcraft.py` Line 6368-6724
+- 實作範例：`src/platforms/ibon.py` 的 `nodriver_ibon_date_auto_select_pierce()`
 
 ##### 3. `push_nodes_by_backend_ids_to_frontend` - 轉換 node ID
 
@@ -373,7 +373,7 @@ node_id = result[0]
 
 **用途：** 將 `backend_node_id`（從 DOMSnapshot 取得）轉換為 `node_id`（用於後續操作）。
 
-**重要性：** DOMSnapshot 返回 `backend_node_id`，但其他 DOM 命令需要 `node_id`。
+**重要性：** DOMSnapshot 回傳 `backend_node_id`，但其他 DOM 命令需要 `node_id`。
 
 ##### 3. `scroll_into_view_if_needed` - 滾動至元素
 
@@ -723,7 +723,7 @@ result = await tab.send(cdp.network.set_cookie(
     same_site='None'              # SameSite 屬性: 'Strict', 'Lax', 'None'
 ))
 
-# result.success = True 表示設置成功
+# result.success = True 表示設定成功
 ```
 
 **參數說明：**
@@ -755,7 +755,7 @@ cookie = cdp.network.CookieParam(
     secure=True
 )
 
-# 批次設置多個 Cookie（使用 ZenDriver API）
+# 批次設定多個 Cookie（使用 ZenDriver API）
 cookies = [cookie1, cookie2, cookie3]
 await driver.cookies.set_all(cookies)
 ```
@@ -802,7 +802,7 @@ await tab.send(cdp.network.clear_browser_cookies())
 
 ```python
 async def set_tixcraft_cookie(driver, tixcraft_sid):
-    """設置 TixCraft SID Cookie 實現自動登入"""
+    """設定 TixCraft SID Cookie 做到自動登入"""
     from zendriver import cdp
 
     try:
@@ -830,7 +830,7 @@ async def set_tixcraft_cookie(driver, tixcraft_sid):
             )
             cookies.append(new_cookie)
 
-        # 批次設置所有 Cookie
+        # 批次設定所有 Cookie
         await driver.cookies.set_all(cookies)
 
         print("TixCraft SID cookie set successfully")
@@ -845,7 +845,7 @@ async def set_tixcraft_cookie(driver, tixcraft_sid):
 
 ```python
 async def set_ibon_cookie(tab, ibonqware):
-    """設置 ibon Cookie"""
+    """設定 ibon Cookie"""
     from zendriver import cdp
 
     try:
@@ -1062,7 +1062,7 @@ async def capture_captcha_area(tab, x, y, width, height):
 ```python
 result = await tab.send(cdp.runtime.evaluate(
     expression='document.title',  # JavaScript 表達式
-    return_by_value=True           # True = 返回值, False = 返回物件引用
+    return_by_value=True           # True = 回傳值, False = 回傳物件參考
 ))
 
 value = result.result.value
@@ -1071,7 +1071,7 @@ value = result.result.value
 **ZenDriver 高階 API（推薦）：**
 
 ```python
-# 執行 JavaScript 並取得返回值
+# 執行 JavaScript 並取得回傳值
 result = await tab.evaluate('document.title')
 print(result)  # 直接得到值
 ```
@@ -1087,7 +1087,7 @@ from zendriver import cdp
 resolved = await tab.send(cdp.dom.resolve_node(node_id=node_id))
 remote_object_id = resolved.object.object_id
 
-# 在該物件上呼叫函數
+# 在該物件上呼叫函式
 result = await tab.send(cdp.runtime.call_function_on(
     function_declaration='function() { this.click(); return true; }',
     object_id=remote_object_id,
@@ -1186,12 +1186,12 @@ async def click_element_via_runtime(tab, node_id):
 
 | Domain | 常用命令 | 使用頻率 |
 |--------|---------|---------|
-| **DOMSnapshot** | `capture_snapshot()` | ⭐⭐⭐ |
-| **DOM** | `get_document()`, `get_box_model()`, `scroll_into_view_if_needed()`, `focus()`, `push_nodes_by_backend_ids_to_frontend()` | ⭐⭐⭐ |
-| **Input** | `dispatch_key_event()`, `dispatch_mouse_event()` | ⭐⭐⭐ |
-| **Network** | `set_cookie()`, `get_cookies()` | ⭐⭐ |
-| **Page** | `handle_java_script_dialog()`, `capture_screenshot()`, `navigate()` | ⭐⭐ |
-| **Runtime** | `evaluate()`, `call_function_on()` | ⭐ |
+| **DOMSnapshot** | `capture_snapshot()` | 高 |
+| **DOM** | `get_document()`, `get_box_model()`, `scroll_into_view_if_needed()`, `focus()`, `push_nodes_by_backend_ids_to_frontend()` | 高 |
+| **Input** | `dispatch_key_event()`, `dispatch_mouse_event()` | 高 |
+| **Network** | `set_cookie()`, `get_cookies()` | 中 |
+| **Page** | `handle_java_script_dialog()`, `capture_screenshot()`, `navigate()` | 中 |
+| **Runtime** | `evaluate()`, `call_function_on()` | 低 |
 
 ---
 
@@ -1210,7 +1210,7 @@ async def find_ibon_purchase_buttons(tab):
     from zendriver import cdp
 
     try:
-        # 步驟 1：捕獲平坦化的 DOM 結構
+        # 步驟 1：擷取平坦化的 DOM 結構
         documents, strings = await tab.send(cdp.dom_snapshot.capture_snapshot(
             computed_styles=[],
             include_dom_rects=True
@@ -1270,7 +1270,7 @@ async def find_ibon_purchase_buttons(tab):
 ```python
 # JavaScript 無法穿透 closed Shadow DOM
 result = await tab.evaluate('''
-    document.querySelectorAll('button');  // 返回空陣列，因為按鈕在 closed Shadow DOM 內
+    document.querySelectorAll('button');  // 回傳空陣列，因為按鈕在 closed Shadow DOM 內
 ''')
 ```
 
@@ -1319,7 +1319,7 @@ async def click_ibon_purchase_button(tab, backend_node_id):
         # 步驟 6：執行點擊（使用 ZenDriver 高階 API）
         await tab.mouse_click(x, y)
 
-        # 等待頁面跳轉
+        # 等待頁面換頁
         await tab.sleep(1.0)
 
         print(f"[IBON] Button clicked successfully")
@@ -1419,8 +1419,8 @@ await tab.send(cdp.input_.dispatch_key_event(
 ```python
 async def auto_login_tixcraft(driver, tixcraft_sid):
     """
-    設置 TixCraft SID Cookie 實現自動登入
-    步驟：取得現有 Cookie → 更新或新增 → 批次設置
+    設定 TixCraft SID Cookie 做到自動登入
+    步驟：取得現有 Cookie → 更新或新增 → 批次設定
     """
     from zendriver import cdp
 
@@ -1451,7 +1451,7 @@ async def auto_login_tixcraft(driver, tixcraft_sid):
             cookies.append(new_cookie)
             print("[COOKIE] Added new SID cookie")
 
-        # 步驟 4：批次設置所有 Cookie
+        # 步驟 4：批次設定所有 Cookie
         await driver.cookies.set_all(cookies)
 
         print("[COOKIE] TixCraft auto-login cookie set successfully")
@@ -1466,7 +1466,7 @@ async def auto_login_tixcraft(driver, tixcraft_sid):
 
 ```python
 async def set_ibon_cookie(tab, ibonqware):
-    """設置 ibon Cookie（使用 CDP 直接設置）"""
+    """設定 ibon Cookie（使用 CDP 直接設定）"""
     from zendriver import cdp
 
     try:
@@ -1512,7 +1512,7 @@ async def handle_captcha_error_dialog(tab):
         return True
 
     except Exception as e:
-        # 如果沒有彈窗，會拋出異常（正常情況）
+        # 如果沒有彈窗，會拋出例外（正常情況）
         print(f"[DIALOG] No dialog to handle or error: {e}")
         return False
 ```
@@ -1696,4 +1696,3 @@ async def click_element_via_runtime(tab, node_id):
 
 **文件版本：** 2025-10-25
 **適用專案：** Tickets Hunter - 多平台搶票自動化系統
-**維護者：** 開發團隊

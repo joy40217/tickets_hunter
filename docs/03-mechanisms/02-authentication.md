@@ -1,7 +1,7 @@
 # 機制 02：身份認證 (Stage 2)
 
 **文件說明**：說明搶票系統各平台的登入機制，包含 Cookie 注入、帳密登入與 OAuth 流程
-**最後更新**：2026-12-05
+**最後更新**：2026-12-10
 
 ---
 
@@ -22,8 +22,9 @@
 | 認證方式 | 適用平台 | 優勢 | 限制 |
 |---------|---------|------|------|
 | CDP Cookie 注入 | TixCraft 系、iBon、FunOne、中職售票 | 最快，無需互動 | Cookie 會過期 |
-| 帳號密碼自動填寫 | KKTIX、FamiTicket、KHAM、Cityline、中職售票 | 無需手動取得 Cookie | 部分需人工處理驗證碼 |
-| Facebook OAuth | Cityline | 支援第三方登入 | 需 FB 帳密 |
+| 帳號密碼自動填寫 | KKTIX、FamiTicket、KHAM、中職售票 | 無需手動取得 Cookie | 部分需人工處理驗證碼 |
+| Email 一次性驗證碼（OTP） | Cityline | 不需要密碼 | 驗證碼寄到信箱，需使用者手動輸入 |
+| Facebook 登入頁自動填寫 | 以 Facebook 帳號登入的平台（設定頁只在拓元顯示此欄位） | 支援第三方登入 | 需 FB 帳密 |
 
 ---
 
@@ -65,7 +66,7 @@ Domain: .ibon.com.tw
 Secure: True, HttpOnly: True
 ```
 
-函式會驗證 Cookie 內容是否包含必要欄位（`mem_id`, `mem_email`, `huiwanTK`, `ibonqwareverify`），並在設定後透過 `driver.cookies.get_all()` 確認寫入成功。
+函式會把 Cookie 內容是否包含 `mem_id`、`mem_email`、`huiwanTK`、`ibonqwareverify` 四個欄位寫進除錯記錄，**但不會因為缺少欄位而中止**：欄位不齊的 Cookie 照樣寫入，要靠記錄才看得出問題。設定後透過 `driver.cookies.get_all()` 確認寫入成功，找不到才回報失敗。
 
 特殊處理：`tour.ibon.com.tw` 需要先存取 `ticket.ibon.com.tw` 完成 OAuth 取得 `_at_e` token（`nodriver_goto_homepage()` 內處理）。
 
@@ -102,11 +103,11 @@ Cookie 有填時優先於帳密；注入後仍是訪客，才改走下方的登�
 
 `nodriver_kktix_signin()` 處理 KKTIX 登入：
 
-1. 從 URL 解析 `back_to` 參數取得登入後的跳轉目標
+1. 從 URL 解析 `back_to` 參數取得登入後的導向目標
 2. 填寫 `#user_login`（帳號）與 `#user_password`（密碼）
 3. 點擊送出按鈕（選擇器降級鏈，見下）
 4. 智慧輪詢：每 0.3 秒檢查 URL 是否離開 `/users/sign_in`，最多等待 10 秒
-5. 登入完成後，若停留在首頁/使用者頁面，自動跳轉至 `back_to` 目標
+5. 登入完成後，若停留在首頁/使用者頁面，自動導向 `back_to` 目標
 
 **觸發時機**：主迴圈以 `is_kktix_login_page()` 判定登入頁時，以及 `nodriver_goto_homepage()` 中自動將首頁改為 `CONST_KKTIX_SIGN_IN_URL`。
 
@@ -141,8 +142,8 @@ string 的裸登入 URL（session 過期時 KKTIX 會導向這種）。過去五
 | 輪詢中途 | 仍停在登入頁且無錯誤訊息時，清一次 Cloudflare 中繼頁 |
 
 送出後若頁面停在 `/users/sign_in` 不動，log 會是
-`[KKTIX SIGNIN] Login timeout after 10s; 0/33 URL checks failed`
-（`0/33` 表示 websocket 正常，純粹是頁面沒跳轉）。
+`[KKTIX LOGIN] Login timeout after 10s; 0/33 URL checks failed`
+（`0/33` 表示 websocket 正常，純粹是頁面沒換頁）。
 
 #### 送出按鈕的選擇器降級鏈
 
@@ -174,7 +175,7 @@ viewport 內。按鈕在摺線以下時 rect 仍會回傳值，對那個座標�
 | `Login failed: <平台訊息>` | 平台回報登入失敗，立即退出不等滿逾時 |
 | `Holding off after a login failure: <訊息>` | 冷卻中，本輪直接返回 |
 | `URL check failed (attempt N/33): ...` | 輪詢第一次失敗（只印一次，避免洗版）|
-| `Login timeout after 10s; X/33 URL checks failed, last error: ...` | 逾時彙總。`X=0` 代表連線正常、純粹沒跳轉；`X` 接近 33 代表 websocket 有問題 |
+| `Login timeout after 10s; X/33 URL checks failed, last error: ...` | 逾時彙總。`X=0` 代表連線正常、純粹沒換頁；`X` 接近 33 代表 websocket 有問題 |
 
 #### 兩道不送出的閘門
 
@@ -242,14 +243,23 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 ### Cityline
 
-`nodriver_cityline_login()` 採用半自動策略：
+`nodriver_cityline_login()` 採用半自動策略。Cityline 的登入**不使用密碼**，流程是 Email → Turnstile → 按登入 → 信箱收一次性驗證碼（OTP）：
 
-1. 自動填寫 Email 至 `input[type="text"]`
-2. 提示使用者手動輸入密碼與驗證碼
-3. 監控登入按鈕（`button.login-btn.submit-btn`）的 `disabled` 屬性
-4. 按鈕啟用後自動點擊送出
+1. 自動填寫 Email（只填一次，以 `_state["account_assigned"]` 防重入）
+2. 檢查登入表單上的 Cloudflare Turnstile 是否已通過；還沒通過時呼叫 `handle_cloudflare_challenge()` 嘗試一次
+3. 監控登入按鈕的 `disabled` 屬性，按鈕啟用後自動點擊，Cityline 隨即把 OTP 寄到信箱
+4. 記下 `_state["otp_sent"]`，之後不再點擊，等使用者手動輸入 OTP；網址離開登入頁即視為登入成功
 
-**實作位置**：`src/platforms/cityline.py`（nodriver_cityline_login）
+**登入網址有兩個常數**：
+
+| 首頁網域 | 常數 | 說明 |
+|---------|------|------|
+| `cityline.com` | `CONST_CITYLINE_SIGN_IN_URL` | 登入後回到活動列表 |
+| `cityline.com.hk` | `CONST_CITYLINE_HK_SIGN_IN_URL` | 香港場次的場館頁只認 `.com.hk` 的登入狀態，所以改用 `.com.hk` 的登入頁，並把原本的首頁網址帶在 `targetUrl`，登入後直接回到原頁 |
+
+登入頁的判定用 `is_cityline_login_page()`，同時涵蓋兩個網域。主迴圈在這一頁不做通用的 Cloudflare 偵測（理由同 KKTIX 登入頁，見上）。
+
+**實作位置**：`src/platforms/cityline.py`（nodriver_cityline_login、is_cityline_login_page）；登入網址常數在 `src/nodriver_tixcraft.py`
 
 ### TicketPlus
 
@@ -263,13 +273,13 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 
 ---
 
-## Facebook OAuth
+## Facebook 登入頁
 
-`nodriver_facebook_login()` 處理透過 Facebook 登入的平台（如 Cityline）：
+`nodriver_facebook_login()` 在 Facebook 登入頁自動填寫帳密，供「以 Facebook 帳號登入」的平台使用：
 
 1. 填寫 `#email`（帳號）與 `#pass`（密碼）
 2. 模擬 Enter 鍵送出（使用 CDP `input_.dispatch_key_event`）
-3. 等待 2 秒供 OAuth 跳轉完成
+3. 等待 2 秒供 OAuth 重新導向完成
 
 **觸發時機**：主迴圈偵測到 URL 為 `https://www.facebook.com/login.php?` 時。
 
@@ -288,22 +298,12 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 | KHAM | `kham.com` + 有帳號 | `CONST_KHAM_SIGN_IN_URL` |
 | ticket.com.tw | `ticket.com.tw` + 有帳號 | `CONST_TICKET_SIGN_IN_URL` |
 | UDN | `udnfunlife.com` + 有帳號 | `CONST_UDN_SIGN_IN_URL` |
-| URBTIX | `urbtix.hk` + 有帳號 | `CONST_URBTIX_SIGN_IN_URL` |
-| Cityline | `cityline.com` + 有帳號 | `CONST_CITYLINE_SIGN_IN_URL` |
+| URBTIX（待實作） | `urbtix.hk` + 有帳號 | `CONST_URBTIX_SIGN_IN_URL`（僅保留入口，尚無登入流程） |
+| Cityline | `cityline.com` + 有帳號 | `CONST_CITYLINE_SIGN_IN_URL`；首頁是 `cityline.com.hk` 時用 `CONST_CITYLINE_HK_SIGN_IN_URL` |
 | HKTicketing | `hkticketing.com` + 有帳號 | Type01/Type02 兩種 |
 | TicketPlus | `ticketplus.com.tw` + 有帳號 | 導向首頁 `ticketplus.com.tw/` |
 
 中職售票不在此表：不另導向登入頁，Cookie 與登入彈窗都在 `nodriver_kham_main()` 進場時處理（見上方兩節）。
-
----
-
-## 相關檔案
-
-| 檔案 | 說明 |
-|------|------|
-| `src/nodriver_tixcraft.py` | 認證統一入口（`nodriver_goto_homepage`、Cookie 注入、登入 URL 常數） |
-| `src/platforms/*.py` | 各平台登入函式（`nodriver_kktix_signin`、`nodriver_ibon_login` 等） |
-| `src/settings.py` | 帳號欄位定義（`get_default_config` 中的 `accounts` 區塊） |
 
 ---
 
@@ -336,10 +336,28 @@ UDN 為半自動登入：程式填寫帳密，但 reCAPTCHA 圖片驗證需使�
 且 `silent_ws_errors` 持續增加
 **原因**：CDP websocket 已中斷。`no close frame received or sent` 原本被歸類為正常關閉而靜默，
 主迴圈取不到 URL 就跳過所有平台分派，形成既不工作也不退出的空轉
-**解法**：連續 15 次後會出現 `[URL ERROR] Browser connection lost`，依提示關閉瀏覽器並重啟程式。
+**解法**：連續 15 次後會出現 `[ERROR] [URL] Browser connection lost`，依提示關閉瀏覽器並重啟程式。
 細節見 `12-error-handling.md`
 
 ### tour.ibon.com.tw 登入異常
 **症狀**：Cookie 注入成功但 tour.ibon 頁面仍未登入
 **原因**：未先存取 ticket.ibon.com.tw 完成 OAuth
 **解法**：確認 `nodriver_goto_homepage()` 中的 tour.ibon 特殊處理流程正確執行
+
+---
+
+## 相關程式
+
+| 檔案 | 內容 |
+|------|------|
+| `src/nodriver_tixcraft.py` | 認證統一入口（`nodriver_goto_homepage`、Cookie 注入、登入 URL 常數） |
+| `src/platforms/*.py` | 各平台登入函式（`nodriver_kktix_signin`、`nodriver_ibon_login` 等） |
+| `src/settings.py` | 帳號欄位定義（`get_default_config` 中的 `accounts` 區塊） |
+
+---
+
+## 相關文件
+
+- [機制 15：Cloudflare Turnstile 偵測與處理](15-cloudflare-turnstile.md) — 說明搶票系統的 Cloudflare Turnstile 偵測機制與 CDP Shadow DOM 穿透點擊實作
+- [機制 12：錯誤處理 (Stage 12)](12-error-handling.md) — 說明搶票系統的錯誤分類、重試策略與各平台特殊錯誤處理機制
+- [機制 03：頁面監控 (Stage 3)](03-page-monitoring.md) — 說明搶票系統的主迴圈結構、URL 路由分派與各平台頁面監控機制

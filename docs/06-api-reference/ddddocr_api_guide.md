@@ -1,21 +1,25 @@
 # ddddocr API 使用指南
 
 **文件說明**：ddddocr 驗證碼 OCR 庫的完整 API 使用指南，涵蓋安裝、基本使用、模型選擇、效能最佳化與搶票系統整合方案。
-**最後更新**：2026-03-09
+**最後更新**：2026-11-14
 
 ---
 
 ## 概述
 
-ddddocr 是一個通用的 OCR 識別庫，專門用於識別驗證碼。本指南提供在 MaxBot 專案中使用 ddddocr 的完整參考。
+ddddocr 是一個通用的 OCR 辨識庫，專門用於辨識驗證碼。本指南提供在 MaxBot 專案中使用 ddddocr 的完整參考。
 
 **GitHub**: https://github.com/sml2h3/ddddocr
+
+---
 
 ## 安裝
 
 ```bash
 pip install ddddocr
 ```
+
+---
 
 ## 基本使用
 
@@ -34,25 +38,27 @@ ocr = ddddocr.DdddOcr(beta=True)
 ocr = ddddocr.DdddOcr(show_ad=False)
 ```
 
-**重要**: 應該在程式啟動時初始化一次 OCR 物件並重複使用，避免每次識別都重新載入模型。
+**重要**: 應該在程式啟動時初始化一次 OCR 物件並重複使用，避免每次辨識都重新載入模型。
 
-### 2. 驗證碼識別
+### 2. 驗證碼辨識
 
 ```python
 # 讀取圖片（bytes 格式）
 with open('captcha.jpg', 'rb') as f:
     image_bytes = f.read()
 
-# 執行識別
+# 執行辨識
 result = ocr.classification(image_bytes)
 print(result)  # 輸出: "AB12"
 ```
+
+---
 
 ## 字元範圍限定 (set_ranges)
 
 ### 預定義範圍
 
-使用 `set_ranges()` 方法可以限定識別的字元範圍，提高準確度：
+使用 `set_ranges()` 方法可以限定辨識的字元範圍，提高準確度：
 
 ```python
 # 0: 純數字 (0-9)
@@ -76,15 +82,15 @@ ocr.set_ranges(5)
 # 6: 大小寫英文 + 數字 (a-zA-Z0-9)
 ocr.set_ranges(6)
 
-# 7: 預設全部字符
+# 7: 預設全部字元
 ocr.set_ranges(7)
 ```
 
 ### 自訂字元集
 
 ```python
-# 自定義允許的字符
-ocr.set_ranges("0123456789ABCDEF")  # 只識別十六進位字符
+# 自訂允許的字元
+ocr.set_ranges("0123456789ABCDEF")  # 只辨識十六進位字元
 ```
 
 ### **重要：set_ranges 正確用法**
@@ -104,7 +110,7 @@ ocr.set_ranges(0)  # 限定為純數字
 # 使用 probability 模式
 result = ocr.classification(image_bytes, probability=True)
 
-# 手動從 probability 結果提取字符
+# 手動從 probability 結果提取字元
 if isinstance(result, dict) and 'probability' in result and 'charsets' in result:
     filtered_result = ""
     for prob_list in result['probability']:
@@ -120,7 +126,7 @@ if isinstance(result, dict) and 'probability' in result and 'charsets' in result
 ocr = ddddocr.DdddOcr(show_ad=False, beta=True)
 ocr.set_ranges(0)  # 限定為純數字
 
-# 使用 probability 模式識別
+# 使用 probability 模式辨識
 result = ocr.classification(image_bytes, probability=True)
 
 # 提取過濾後的結果
@@ -132,6 +138,8 @@ if isinstance(result, dict) and 'probability' in result and 'charsets' in result
     # ocr_answer 只會包含數字 0-9
 ```
 
+---
+
 ## classification() 方法參數
 
 ### 基本參數
@@ -140,7 +148,7 @@ if isinstance(result, dict) and 'probability' in result and 'charsets' in result
 result = ocr.classification(
     img,                    # bytes: 圖片二進位資料（必填）
     png_fix=False,          # bool: 修復透明黑色 PNG 圖片
-    probability=False       # bool: 返回機率資訊
+    probability=False       # bool: 回傳機率資訊
 )
 ```
 
@@ -155,21 +163,23 @@ result = ocr.classification(image_bytes, png_fix=True)
 
 ### probability 參數
 
-獲取識別的機率資訊（用於分析識別信心度）：
+取得辨識的機率資訊（用於分析辨識信心度）：
 
 ```python
-# 返回完整機率分布
+# 回傳完整機率分布
 prob_result = ocr.classification(image_bytes, probability=True)
 
 # 可根據機率選擇信心度最高的結果
-# prob_result 包含每個字符位置的機率分布
+# prob_result 包含每個字元位置的機率分布
 ```
+
+---
 
 ## 進階功能
 
 ### 1. Beta 模型
 
-Beta 模型提供替代的識別引擎，可能對某些驗證碼有更好的識別率：
+Beta 模型提供替代的辨識引擎，可能對某些驗證碼有更好的辨識率：
 
 ```python
 # 使用 beta 模型
@@ -199,7 +209,7 @@ ocr = ddddocr.DdddOcr(
 ```
 src/assets/model/universal/
   ├── custom.onnx      # 通用 ONNX 模型（1.32MB，Backbone: svtr_tiny）
-  └── charsets.json    # 字符集（63 字元：blank + 0-9 + A-Z + a-z）
+  └── charsets.json    # 字元集（63 字元：blank + 0-9 + A-Z + a-z）
 ```
 
 **設定項目**：
@@ -250,12 +260,14 @@ else:
 - 相對路徑：`assets/model/universal`（相對於程式執行目錄，預設值）
 - 絕對路徑：`C:/path/to/model`
 
+---
+
 ## 效能最佳化建議
 
 ### 1. 全域初始化
 
 ```python
-# 不推薦：每次識別都初始化
+# 不推薦：每次辨識都初始化
 def bad_ocr(image):
     ocr = ddddocr.DdddOcr()  # 每次都載入模型，效能差
     return ocr.classification(image)
@@ -270,9 +282,9 @@ def good_ocr(image):
 ### 2. 字元範圍限定
 
 限定字元範圍可以：
-- 提高識別準確度
+- 提高辨識準確度
 - 減少誤判（例如 O 和 0 的混淆）
-- 加快識別速度
+- 加快辨識速度
 
 ```python
 # ibon/tixcraft 驗證碼通常是純數字
@@ -303,6 +315,18 @@ def preprocess_image(image_bytes):
     img.save(output, format='PNG')
     return output.getvalue()
 ```
+
+### 判斷辨識信心度
+
+以 `probability=True` 取得機率分布，信心度低的結果可以選擇重試：
+
+```python
+# 使用 probability 參數
+prob_result = ocr.classification(image, probability=True)
+# 分析機率分布，信心度低的結果可以選擇重試
+```
+
+---
 
 ## MaxBot 實作範例
 
@@ -339,52 +363,14 @@ if response.status_code == 200:
     print(f"OCR Result: {ocr_answer}")
 ```
 
-## 常見問題
-
-### Q1: 為什麼識別率不高？
-
-**解決方案**:
-1. 使用 `set_ranges()` 限定字元範圍
-2. 嘗試 `beta=True` 模型
-3. 檢查圖片品質（解析度、清晰度）
-4. 考慮圖片預處理
-
-### Q2: 記憶體佔用過高？
-
-**解決方案**:
-- 確保只初始化一次 OCR 物件（全域變數）
-- 不要在迴圈中重複初始化
-
-### Q3: 某些字元經常誤判？
-
-**解決方案**:
-```python
-# 排除容易混淆的字符
-# 例如：排除 O 和 0, I 和 1
-ocr.set_ranges("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
-```
-
-### Q4: 如何判斷識別信心度？
-
-**解決方案**:
-```python
-# 使用 probability 參數
-prob_result = ocr.classification(image, probability=True)
-# 分析機率分布，信心度低的結果可以選擇重試
-```
-
-## 參考資源
-
-- **官方 GitHub**: https://github.com/sml2h3/ddddocr
-- **作者**: sml2h3
-- **License**: MIT
-- **Python 支援**: 3.6 - 3.12
-- **依賴**: onnxruntime
+---
 
 ## 版本資訊
 
 - **目前使用版本**: 檢查 `pip show ddddocr`
 - **更新方式**: `pip install --upgrade ddddocr`
+
+---
 
 ## 注意事項
 
@@ -396,4 +382,38 @@ prob_result = ocr.classification(image, probability=True)
 
 ---
 
-**最後更新**: 2026-03-09
+## 故障排除
+
+### 辨識率不高
+
+**症狀**：驗證碼的辨識結果經常是錯的
+**原因**：沒有限定字元範圍、使用的模型不適合，或圖片品質不佳
+**解法**：依序嘗試：
+1. 使用 `set_ranges()` 限定字元範圍
+2. 嘗試 `beta=True` 模型
+3. 檢查圖片品質（解析度、清晰度）
+4. 考慮圖片預處理
+
+### 記憶體佔用過高
+
+**症狀**：程式的記憶體用量持續偏高
+**原因**：OCR 物件被重複初始化，每次都重新載入模型
+**解法**：只初始化一次 OCR 物件並重複使用，不要在迴圈中重複初始化
+
+### 某些字元經常誤判
+
+**症狀**：特定幾個字元常被認成另一個字元
+**原因**：字元外形相近，例如 O 與 0、I 與 1
+**解法**：以 `set_ranges()` 排除容易混淆的字元：
+
+```python
+# 排除容易混淆的字元
+# 例如：排除 O 和 0, I 和 1
+ocr.set_ranges("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
+```
+
+---
+
+## 相關文件
+
+- [ddddocr 官方 GitHub](https://github.com/sml2h3/ddddocr) — 作者 sml2h3，MIT 授權；支援 Python 3.6–3.12，依賴 onnxruntime

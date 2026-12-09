@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
 #encoding=utf-8
 import argparse
-import base64
 import json
 import logging
 import asyncio
 import os
-import pathlib
-import platform
 import random
 import ssl
-import subprocess
 import sys
-import threading
 import time
 import warnings
-import webbrowser
 from datetime import datetime
 
 # 強制使用 UTF-8 編碼輸出（解決 Windows CP950 編碼問題）
@@ -69,6 +63,58 @@ ssl._create_default_https_context = ssl._create_unverified_context
 logging.basicConfig()
 logger = logging.getLogger('logger')
 
+def is_ticket_com_tw_url(url):
+    """True for ticket.com.tw (年代售票).
+
+    "ticket.com.tw" is also how "famiticket.com.tw" ends, so a plain substring
+    test sends every FamiTicket page to the KHAM handler as well.
+    """
+    return isinstance(url, str) and 'ticket.com.tw' in url and 'famiticket.com.tw' not in url
+
+
+# Which handler a URL is dispatched to, in dispatch order. Used only to name
+# the handler in the log; it mirrors the "if '...' in url" chain at the end of
+# main(), so update both when a platform is added. A URL can match more than
+# one row, exactly as it can in the dispatch chain. A pattern is either a
+# substring of the URL or a function that takes the URL.
+CONST_ROUTE_TABLE = (
+    (("kktix.c",), "KKTIX", "nodriver_kktix_main"),
+    (("tixcraft.com", "indievox.com", "ticketmaster."), "TixCraft", "nodriver_tixcraft_main"),
+    (("famiticket.com",), "FamiTicket", "nodriver_famiticket_main"),
+    (("ibon.com",), "ibon", "nodriver_ibon_main"),
+    (("kham.com.tw", is_ticket_com_tw_url, "tickets.udnfunlife.com", is_utk_rwd_url), "KHAM", "nodriver_kham_main"),
+    (("ticketplus.com",), "TicketPlus", "nodriver_ticketplus_main"),
+    (("cityline.com",), "Cityline", "nodriver_cityline_main"),
+    (("hkticketing.com", "galaxymacau.com", "ticketek.com"), "HKTicketing", "nodriver_hkticketing_main"),
+    (("tickets.funone.io",), "FunOne", "nodriver_funone_main"),
+    (("go.fansi.me",), "FANSI GO", "nodriver_fansigo_main"),
+    ((FANSIGO_COGNITO_DOMAIN,), "FANSI GO sign-in", "nodriver_fansigo_signin"),
+)
+CONST_ROUTE_FACEBOOK_LOGIN_PREFIX = "https://www.facebook.com/login.php?"
+
+
+def describe_route(url):
+    """List the (platform, handler) pairs the main loop will call for this URL."""
+    routes = []
+    if not isinstance(url, str):
+        return routes
+    for patterns, platform_name, handler_name in CONST_ROUTE_TABLE:
+        if any(pattern(url) if callable(pattern) else pattern in url for pattern in patterns):
+            routes.append((platform_name, handler_name))
+    if url.startswith(CONST_ROUTE_FACEBOOK_LOGIN_PREFIX):
+        routes.append(("Facebook", "nodriver_facebook_main"))
+    return routes
+
+
+def format_route(url):
+    """Text for the [ROUTE] log line that follows a URL change."""
+    routes = describe_route(url)
+    if not routes:
+        return "[ROUTE] no platform handler for this URL, waiting for a supported page"
+    return "[ROUTE] %s -> %s" % (
+        " + ".join(name for name, _ in routes),
+        ", ".join(handler for _, handler in routes))
+
 
 async def nodriver_goto_homepage(driver, config_dict):
     debug = util.create_debug_logger(config_dict)
@@ -80,7 +126,7 @@ async def nodriver_goto_homepage(driver, config_dict):
             tab = await driver.get(homepage)
             await asyncio.sleep(random.uniform(1.0, 2.5))
         except Exception as e:
-            print(f"[ERROR] Failed to navigate to kktix homepage: {e}")
+            debug.error(f"[HOMEPAGE] Failed to navigate to kktix homepage: {util.describe_exception(e)}")
 
         # Shared with nodriver_kktix_signin and the guest redirect so all three
         # agree on what counts as "configured" (issue #374).
@@ -96,7 +142,7 @@ async def nodriver_goto_homepage(driver, config_dict):
         if len(config_dict["accounts"]["kham_account"])>0:
             homepage = CONST_KHAM_SIGN_IN_URL
 
-    if 'ticket.com.tw' in homepage:
+    if is_ticket_com_tw_url(homepage):
         if len(config_dict["accounts"]["ticket_account"])>0:
             homepage = CONST_TICKET_SIGN_IN_URL
 
@@ -137,7 +183,7 @@ async def nodriver_goto_homepage(driver, config_dict):
         tab = await driver.get(homepage)
         await asyncio.sleep(random.uniform(1.0, 2.5))
     except Exception as e:
-        print(f"[ERROR] Failed to navigate to homepage: {e}")
+        debug.error(f"[HOMEPAGE] Failed to navigate to homepage: {util.describe_exception(e)}")
 
     tixcraft_family = False
     if 'tixcraft.com' in homepage:
@@ -201,8 +247,8 @@ async def nodriver_goto_homepage(driver, config_dict):
                             domain=".ticketmaster.ph"
                         ))
                     debug.log(f"[TIXCRAFT] Deleted existing SID and {cookie_name} cookies for domain: {cookie_domain}")
-                except Exception as del_e:
-                    debug.log(f"[TIXCRAFT] Note: Could not delete existing cookies: {del_e}")
+                except Exception:
+                    debug.exception("[TIXCRAFT] Note: Could not delete existing cookies:")
 
                 # Step 2: Set new session cookie using CDP
                 cookie_result = await tab.send(cdp.network.set_cookie(
@@ -272,8 +318,8 @@ async def nodriver_goto_homepage(driver, config_dict):
                 await asyncio.sleep(random.uniform(1.5, 2.5))
                 # ticket.ibon homepage re-fires the same onload notice
                 await dismiss_pending_ibon_dialog(tab, config_dict)
-            except Exception as e:
-                debug.log(f"[TOUR IBON] Error visiting ticket.ibon.com.tw: {e}")
+            except Exception:
+                debug.exception("[TOUR IBON] Error visiting ticket.ibon.com.tw:")
 
         # Step 2: Set ibon cookie
         login_result = await nodriver_ibon_login(tab, config_dict, driver)
@@ -289,8 +335,8 @@ async def nodriver_goto_homepage(driver, config_dict):
                     await asyncio.sleep(random.uniform(1.0, 1.5))
                     await dismiss_pending_ibon_dialog(tab, config_dict)
                     debug.log("[IBON] Page reloaded to apply cookie session")
-                except Exception as reload_exc:
-                    debug.log(f"[IBON] Reload after cookie set failed: {reload_exc}")
+                except Exception:
+                    debug.exception("[IBON] Reload after cookie set failed:")
         else:
             debug.log(f"[IBON] login process failed: {login_result.get('reason', 'unknown')}")
             if 'error' in login_result:
@@ -305,8 +351,8 @@ async def nodriver_goto_homepage(driver, config_dict):
                 await asyncio.sleep(random.uniform(1.5, 2.5))
                 # Clear any onload dialog from tour.ibon homepage (no-op if none)
                 await dismiss_pending_ibon_dialog(tab, config_dict)
-            except Exception as e:
-                debug.log(f"[TOUR IBON] Error navigating to tour.ibon homepage: {e}")
+            except Exception:
+                debug.exception("[TOUR IBON] Error navigating to tour.ibon homepage:")
 
         # 不管成功與否，都繼續後續處理，讓使用者手動處理登入問題
         # 這樣可以避免完全中斷搶票流程
@@ -343,8 +389,8 @@ async def nodriver_goto_homepage(driver, config_dict):
                 else:
                     debug.log("[FUNONE] Warning: ticket_session cookie not found after setting")
 
-            except Exception as e:
-                debug.log(f"[FUNONE] Error setting cookie: {str(e)}")
+            except Exception:
+                debug.exception("[FUNONE] Error setting cookie:")
 
     return tab
 
@@ -532,7 +578,7 @@ async def nodrver_block_urls(tab, config_dict):
         # Block unnecessary network requests for performance optimization
         await tab.send(cdp.network.set_blocked_ur_ls(urls=NETWORK_BLOCKED_URLS))
     except Exception as exc:
-        print(f"Warning: Failed to enable network blocking: {exc}")
+        util.create_debug_logger(config_dict).warn(f"[NETWORK] Failed to enable network blocking: {util.describe_exception(exc)}")
         # Continue without network blocking if it fails
 
     # TicketPlus: clarity.ms is unblocked above; stub injection no longer needed
@@ -560,7 +606,7 @@ async def _inject_clarity_stub_for_ticketplus(tab):
     try:
         await tab.send(cdp.page.add_script_to_evaluate_on_new_document(source=clarity_stub_js))
     except Exception as exc:
-        print(f"[TicketPlus] Warning: Failed to inject Clarity stub: {exc}")
+        print(f"[TICKETPLUS] Warning: Failed to inject Clarity stub: {exc}")
 
 
 
@@ -613,8 +659,8 @@ async def check_refresh_datetime_gate(tab, config_dict, state):
         try:
             await tab.reload()
             print("[REFRESH] Target time reached, starting:", target_dt.strftime('%Y/%m/%d %H:%M:%S'))
-        except Exception:
-            pass
+        except Exception as exc:
+            util.create_debug_logger(config_dict).exception("[REFRESH] page reload at target time failed:", exc)
         return False
 
     # Before target time: gate is active
@@ -653,8 +699,8 @@ async def check_refresh_datetime_gate(tab, config_dict, state):
         try:
             await tab.reload()
             print("[REFRESH] Target time reached, starting:", target_dt.strftime('%Y/%m/%d %H:%M:%S'))
-        except Exception:
-            pass
+        except Exception as exc:
+            util.create_debug_logger(config_dict).exception("[REFRESH] page reload at target time failed:", exc)
         return False
 
     return True
@@ -672,7 +718,8 @@ async def heartbeat_writer(filepath, loop_state):
             with open(filepath, "w") as heartbeat_file:
                 heartbeat_file.write(str(int(loop_state["last_tick"])))
         except Exception:
-            pass
+            # No config_dict here; the process logger follows the bot's verbose setting.
+            util.create_process_debug_logger().exception("[HEARTBEAT] cannot write heartbeat file:")
         await asyncio.sleep(CONST_HEARTBEAT_INTERVAL_SEC)
 
 
@@ -709,7 +756,8 @@ async def reload_config(config_dict, last_mtime, config_filepath):
                         "tixcraft_soft_block_delay",
                         "idle_keyword", "resume_keyword", "idle_keyword_second", "resume_keyword_second",
                         "discord_webhook_url", "telegram_bot_token", "telegram_chat_id",
-                        "discount_code"
+                        "discount_code",
+                        "log_to_file", "log_dedupe_seconds", "log_color"
                     ]
                     for field in adv_fields:
                         if field in new_config["advanced"]:
@@ -718,7 +766,7 @@ async def reload_config(config_dict, last_mtime, config_filepath):
                 print("Configuration reloaded from " + os.path.basename(config_filepath))
                 return config_dict, current_mtime
     except Exception as e:
-        print(f"[WARNING] Failed to reload config: {e}")
+        util.create_debug_logger(config_dict).warn(f"[SETTINGS] Failed to reload config: {util.describe_exception(e)}")
 
     return config_dict, last_mtime
 
@@ -741,22 +789,20 @@ async def main(args):
 
     config_dict = get_config_dict(args)
 
-    # Global log prefix: override builtins.print to prepend an optional
-    # [HH:MM:SS] timestamp and an always-on [instance] tag. Multi-instance runs
-    # share one inherited stdout (-> one .temp/logs.txt), so the instance tag is
-    # what makes each line attributable. Single chokepoint: every print() and
-    # DebugLogger.log() flows through here.
+    # Single exit for all output: every print() and DebugLogger call goes
+    # through util.OutputRouter, which adds the optional [HH:MM:SS] timestamp
+    # and, for a named instance, the [instance] tag (multi-instance runs share
+    # one console), collapses lines repeated by the 50 ms main loop, masks
+    # configured secrets, colors the console output and mirrors everything to
+    # logs/<instance>_<date>.log.
     _show_timestamp = bool(config_dict and config_dict.get("advanced", {}).get("show_timestamp", False))
-    _instance_tag = f"[{util.get_instance_id()}]"
-    import builtins
-    _original_print = builtins.print
-    def _prefixed_print(*args_p, **kwargs_p):
-        prefix_parts = []
-        if _show_timestamp:
-            prefix_parts.append(datetime.now().strftime("[%H:%M:%S]"))
-        prefix_parts.append(_instance_tag)
-        _original_print(*prefix_parts, *args_p, **kwargs_p)
-    builtins.print = _prefixed_print
+    util.install_output_router(config_dict, _show_timestamp)
+
+    if config_dict:
+        homepage = config_dict.get("homepage", "")
+        if isinstance(homepage, str) and homepage.startswith("http") and not describe_route(homepage):
+            util.create_debug_logger(config_dict).warn(
+                "[ROUTE] homepage is not a supported ticketing site, nothing is automated until the browser reaches one:", homepage)
 
     driver = None
     tab = None
@@ -801,7 +847,7 @@ async def main(args):
                 await nodrver_block_urls(initial_tab, config_dict)
             tab = await nodriver_goto_homepage(driver, config_dict)
             if tab is None:
-                print("[ERROR] Homepage navigation failed. Cannot continue.")
+                util.create_debug_logger(config_dict).error("[HOMEPAGE] Homepage navigation failed. Cannot continue.")
                 sys.exit()
             if not initial_tab:
                 tab = await nodrver_block_urls(tab, config_dict)
@@ -819,6 +865,8 @@ async def main(args):
     cloudflare_checked = False
     cloudflare_fail_count = 0
     last_paused_state = False  # Track pause state changes
+    last_dispatch_error = ""  # write the full traceback to the log file once per distinct failure
+    last_route_text = ""  # [ROUTE] is printed only when the handler changes, not on every URL
 
     ocr = None
     Captcha_Browser = None
@@ -832,9 +880,9 @@ async def main(args):
             if len(config_dict["accounts"]["tixcraft_sid"]) > 1:
                 #set_non_browser_cookies(driver, config_dict["homepage"], Captcha_Browser)
                 pass
-    except Exception as exc:
+    except Exception:
         debug = util.create_debug_logger(config_dict)
-        debug.log(f"[OCR INIT] Failed to initialize OCR: {exc}")
+        debug.exception("[OCR INIT] Failed to initialize OCR:")
 
     maxbot_last_reset_time = time.time()
     # Phase 3: liveness heartbeat in instances/<id>/heartbeat.txt (default
@@ -891,8 +939,8 @@ async def main(args):
             try:
                 await driver.stop()
                 driver = None
-            except Exception as e:
-                pass
+            except Exception as exc:
+                util.create_debug_logger(config_dict).exception("[QUIT] browser did not stop cleanly:", exc)
             # Remove this instance's stop + heartbeat files so the dashboard
             # shows offline on the next poll (no 30s heartbeat timeout wait).
             util.force_remove_file(util.get_instance_state_path(CONST_MAXBOT_INT28_QUIT_FILE))
@@ -930,14 +978,16 @@ async def main(args):
         if len(url) > 0 :
             if url != last_url:
                 print(url)
+                route_text = format_route(url)
+                if route_text != last_route_text:
+                    last_route_text = route_text
+                    util.create_debug_logger(config_dict).log(route_text)
                 write_last_url_to_file(url)
                 cloudflare_checked = False
                 cloudflare_fail_count = 0
             last_url = url
 
         if is_maxbot_paused:
-            if 'kktix.c' in url:
-                await nodriver_kktix_paused_main(tab, url, config_dict)
             # sleep more when paused.
             await asyncio.sleep(0.1)
             continue
@@ -977,106 +1027,119 @@ async def main(args):
                     if cloudflare_fail_count >= 3:
                         print("[CLOUDFLARE] Max failures reached, waiting for URL change to retry")
 
-        # for kktix.cc and kktix.com
-        if 'kktix.c' in url:
-            is_quit_bot = await nodriver_kktix_main(tab, url, config_dict)
-            if is_quit_bot:
-                # 不自動暫停：讓多開實例可獨立運作
-                # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
-                is_quit_bot = False
+        # A handler that raises must not end the session in the middle of a
+        # sale: report it (always shown, with its location) and run the same
+        # dispatch again on the next loop. SystemExit and task cancellation are
+        # not Exception subclasses, so sys.exit() inside a handler still exits.
+        try:
+            # for kktix.cc and kktix.com
+            if 'kktix.c' in url:
+                is_quit_bot = await nodriver_kktix_main(tab, url, config_dict)
+                if is_quit_bot:
+                    # 不自動暫停：讓多開實例可獨立運作
+                    # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
+                    is_quit_bot = False
 
-        tixcraft_family = False
-        if 'tixcraft.com' in url:
-            tixcraft_family = True
+            tixcraft_family = False
+            if 'tixcraft.com' in url:
+                tixcraft_family = True
 
-        if 'indievox.com' in url:
-            tixcraft_family = True
+            if 'indievox.com' in url:
+                tixcraft_family = True
 
-        if 'ticketmaster.' in url:
-            tixcraft_family = True
+            if 'ticketmaster.' in url:
+                tixcraft_family = True
 
-        if tixcraft_family:
-            is_quit_bot = await nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser)
-            if is_quit_bot:
-                # 不自動暫停：讓多開實例可獨立運作
-                # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
-                is_quit_bot = False
+            if tixcraft_family:
+                is_quit_bot = await nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser)
+                if is_quit_bot:
+                    # 不自動暫停：讓多開實例可獨立運作
+                    # 保留 is_quit_bot = False 以防止程式結束，但不建立暫停檔案
+                    is_quit_bot = False
 
-        if 'famiticket.com' in url:
-            await nodriver_famiticket_main(tab, url, config_dict)
+            if 'famiticket.com' in url:
+                await nodriver_famiticket_main(tab, url, config_dict)
 
-        if 'ibon.com' in url:
-            await nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser)
+            if 'ibon.com' in url:
+                await nodriver_ibon_main(tab, url, config_dict, ocr, Captcha_Browser)
 
-        kham_family = False
-        if 'kham.com.tw' in url:
-            kham_family = True
+            kham_family = False
+            if 'kham.com.tw' in url:
+                kham_family = True
 
-        if 'ticket.com.tw' in url:
-            kham_family = True
+            if is_ticket_com_tw_url(url):
+                kham_family = True
 
-        if 'tickets.udnfunlife.com' in url:
-            kham_family = True
+            if 'tickets.udnfunlife.com' in url:
+                kham_family = True
 
-        # 中職售票 (中信兄弟 / 味全龍 / 富邦悍將, plus 中信特攻 / 富邦勇士 basketball): the RWD build of the same UTK system
-        if is_utk_rwd_url(url):
-            kham_family = True
+            # 中職售票 (中信兄弟 / 味全龍 / 富邦悍將, plus 中信特攻 / 富邦勇士 basketball): the RWD build of the same UTK system
+            if is_utk_rwd_url(url):
+                kham_family = True
 
-        if kham_family:
-            tab = await nodriver_kham_main(tab, url, config_dict, ocr)
+            if kham_family:
+                tab = await nodriver_kham_main(tab, url, config_dict, ocr)
 
-        # https://ticketplus.com.tw/*
-        # Stop after a purchase until the user opens an activity page again (#422).
-        if ticketplus_purchase_done and 'ticketplus.com' in url and is_ticketplus_event_page(url):
-            print("[TICKETPLUS] Activity page opened after purchase, resuming")
-            ticketplus_purchase_done = False
+            # https://ticketplus.com.tw/*
+            # Stop after a purchase until the user opens an activity page again (#422).
+            if ticketplus_purchase_done and 'ticketplus.com' in url and is_ticketplus_event_page(url):
+                print("[TICKETPLUS] Activity page opened after purchase, resuming")
+                ticketplus_purchase_done = False
 
-        if 'ticketplus.com' in url and not ticketplus_purchase_done:
-            tp_status = await nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser)
+            if 'ticketplus.com' in url and not ticketplus_purchase_done:
+                tp_status = await nodriver_ticketplus_main(tab, url, config_dict, ocr, Captcha_Browser)
 
-            if isinstance(tp_status, dict):
-                if tp_status.get("purchase_completed", False):
-                    if not ticketplus_purchase_done:
-                        print("[SUCCESS] TicketPlus purchase completed")
-                        ticketplus_purchase_done = True
-                elif tp_status.get("is_ticket_assigned", False) and '/confirm/' in url.lower():
-                    if not ticketplus_purchase_done:
-                        print("[SUCCESS] TicketPlus on confirmation page, booking successful")
-                        ticketplus_purchase_done = True
+                if isinstance(tp_status, dict):
+                    if tp_status.get("purchase_completed", False):
+                        if not ticketplus_purchase_done:
+                            print("[SUCCESS] TicketPlus purchase completed")
+                            ticketplus_purchase_done = True
+                    elif tp_status.get("is_ticket_assigned", False) and '/confirm/' in url.lower():
+                        if not ticketplus_purchase_done:
+                            print("[SUCCESS] TicketPlus on confirmation page, booking successful")
+                            ticketplus_purchase_done = True
 
-        if 'urbtix.hk' in url:
-            #urbtix_main(driver, url, config_dict)
-            pass
+            if 'urbtix.hk' in url:
+                #urbtix_main(driver, url, config_dict)
+                pass
 
-        if 'cityline.com' in url:
-            tab = await nodriver_cityline_main(tab, url, config_dict)
+            if 'cityline.com' in url:
+                tab = await nodriver_cityline_main(tab, url, config_dict)
 
-        softix_family = False
-        if 'hkticketing.com' in url:
-            softix_family = True
-        if 'galaxymacau.com' in url:
-            softix_family = True
-        if 'ticketek.com' in url:
-            softix_family = True
-        if softix_family:
-            tab = await nodriver_hkticketing_main(tab, url, config_dict)
+            softix_family = False
+            if 'hkticketing.com' in url:
+                softix_family = True
+            if 'galaxymacau.com' in url:
+                softix_family = True
+            if 'ticketek.com' in url:
+                softix_family = True
+            if softix_family:
+                tab = await nodriver_hkticketing_main(tab, url, config_dict)
 
-        # FunOne Tickets
-        if 'tickets.funone.io' in url:
-            tab = await nodriver_funone_main(tab, url, config_dict)
+            # FunOne Tickets
+            if 'tickets.funone.io' in url:
+                tab = await nodriver_funone_main(tab, url, config_dict)
 
-        # FANSI GO
-        if 'go.fansi.me' in url:
-            tab = await nodriver_fansigo_main(tab, url, config_dict)
+            # FANSI GO
+            if 'go.fansi.me' in url:
+                tab = await nodriver_fansigo_main(tab, url, config_dict)
 
-        # FANSI GO Cognito login
-        if FANSIGO_COGNITO_DOMAIN in url:
-            await nodriver_fansigo_signin(tab, url, config_dict)
+            # FANSI GO Cognito login
+            if FANSIGO_COGNITO_DOMAIN in url:
+                await nodriver_fansigo_signin(tab, url, config_dict)
 
-        # for facebook
-        facebook_login_url = 'https://www.facebook.com/login.php?'
-        if url[:len(facebook_login_url)]==facebook_login_url:
-            await nodriver_facebook_main(tab, config_dict)
+            # for facebook
+            facebook_login_url = 'https://www.facebook.com/login.php?'
+            if url[:len(facebook_login_url)]==facebook_login_url:
+                await nodriver_facebook_main(tab, config_dict)
+        except Exception as exc:
+            dispatch_error = util.describe_exception(exc)
+            util.create_debug_logger(config_dict).error(
+                "[DISPATCH] platform handler failed, trying again on the next loop:", dispatch_error)
+            if dispatch_error != last_dispatch_error:
+                last_dispatch_error = dispatch_error
+                util.log_traceback_to_file("[ERROR] [DISPATCH] traceback of the failure above:")
+
 
 def run_ocr_self_test():
     """Load both OCR models and read one rendered image; 0 means OCR works.
@@ -1198,7 +1261,14 @@ def cli():
     args = parser.parse_args()
     if args.self_test:
         sys.exit(run_ocr_self_test())
-    asyncio.run(main(args))
+    try:
+        asyncio.run(main(args))
+    except Exception:
+        # Python prints the traceback to the console; keep a copy in the log file.
+        util.log_uncaught_exception()
+        raise
+    finally:
+        util.flush_output_router()
 
 if __name__ == "__main__":
     cli()

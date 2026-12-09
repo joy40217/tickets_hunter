@@ -1,270 +1,122 @@
 # 機制 04：日期選擇 (Stage 4)
 
-**文件說明**：詳細說明搶票系統的日期選擇機制、關鍵字比對與自動回退策略
-**最後更新**：2026-08-24
+**文件說明**：說明搶票系統的日期選擇機制、關鍵字比對與自動遞補規則，並指出各平台負責的函式
+**最後更新**：2026-11-14
+
+> **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
+> 實際的選擇器、等待時間與判斷條件以 `src/platforms/` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
+> 逐步的判斷流程（以拓元為範本）與關鍵字格式，見 [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md)。
 
 ---
 
 ## 概述
 
 **目的**：從可用日期列表中選擇目標演出日期
-**輸入**：日期關鍵字（支援 AND/OR 邏輯）+ 選擇模式
-**輸出**：選定的日期 + 點擊購票按鈕
-**關鍵技術**：
-- **Early Return Pattern**（早期返回模式）：優先順序驅動的關鍵字比對
-- **Conditional Fallback**（條件回退）：智慧回退機制
-- **Shadow DOM Penetration**（Shadow DOM 穿透）：處理 closed Shadow DOM
+**輸入**：日期關鍵字（多組依序嘗試，組內空格表示同時符合）+ 日期排序方式
+**輸出**：點選目標日期的購票按鈕，進入下一頁
+**關鍵設計**：
+- **依序比對，第一個相符就停止**（Early Return）：關鍵字的順序就是優先順序
+- **條件式遞補**：全部不符時是否改選其他日期，由「日期自動遞補」決定
+- **Shadow DOM 穿透**：ibon 的日期按鈕在 closed Shadow DOM 內，需要用 CDP 讀取
 
 ---
 
-## 核心流程（標準模式）
+## 核心流程
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ 1. 取得所有可用日期列表                                      │
-│    ├─ 標準 DOM 查詢（TixCraft, KKTIX, TicketPlus, KHAM）    │
-│    └─ DOMSnapshot 平坦化（iBon - closed Shadow DOM）        │
-└─────────────────────────────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 2. 過濾不可用選項                                           │
-│    ├─ 售罄選項（pass_date_is_sold_out）                    │
-│    ├─ Disabled 按鈕                                         │
-│    └─ 排除關鍵字（keyword_exclude）                        │
-└─────────────────────────────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 3. 關鍵字優先匹配（Early Return Pattern）                   │
-│    ├─ 嘗試關鍵字 #1 → 成功？[是] → 立即停止 ✓              │
-│    ├─ 嘗試關鍵字 #2 → 成功？[是] → 立即停止 ✓              │
-│    ├─ 嘗試關鍵字 #3 → 成功？[是] → 立即停止 ✓              │
-│    └─ 所有關鍵字失敗 → 觸發條件回退 ↓                       │
-└─────────────────────────────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 4. 條件回退機制（Feature 003）                              │
-│    ├─ [date_auto_fallback = true]  → 使用 auto_select_mode │
-│    │   ├─ "from top to bottom" → 選第一個                  │
-│    │   ├─ "from bottom to top" → 選最後一個                │
-│    │   ├─ "center" → 選中間                                │
-│    │   └─ "random" → 隨機選擇                              │
-│    └─ [date_auto_fallback = false] → 等待手動介入（嚴格模式）│
-└─────────────────────────────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 5. 點擊目標日期按鈕                                          │
-│    ├─ ZenDriver: CDP dispatchMouseEvent                      │
-│    ├─ ZenDriver fallback: JavaScript click()                 │
-│    └─ Chrome: element.click()                               │
-└─────────────────────────────────────────────────────────────┘
+1. 取得日期列表
+   - 一般平台：標準 DOM 查詢
+   - ibon：CDP 穿透 Shadow DOM
+
+2. 過濾不可購買的項目
+   - 已售完（拓元由 tixcraft.pass_date_is_sold_out 控制）
+   - 沒有購買按鈕、按鈕停用、尚未開賣
+   - 符合排除關鍵字
+
+3. 依關鍵字順序比對
+   - 第一組有符合的日期 → 選定並停止
+   - 沒有 → 試下一組
+
+4. 全部不符時
+   - 「日期自動遞補」開啟 → 依「日期排序方式」從可購買的日期中選
+   - 關閉（預設） → 不選
+
+5. 點選目標日期
+
+6. 沒有選到 → 依「自動刷新頁面間隔(秒)」重新整理後再試
 ```
+
+### 注意事項
+
+- **嚴格模式不是停下來等使用者。** 「日期自動遞補」關閉且關鍵字全部不符時，程式不選任何日期，
+  接著照「自動刷新頁面間隔(秒)」重新整理並再試一次；間隔設為 0 時不重新整理，頁面停在原處。
+- 關鍵字命中時直接選第一個符合的日期，「日期排序方式」只在沒有設定關鍵字或遞補時才用得到。
+- 日期列也會套用排除關鍵字。套用前要先確認文字非空，否則取不到文字的項目會被當成已排除。
+- 點選只在目標項目內找按鈕或連結，不搜尋整頁。
 
 ---
 
-## 關鍵程式碼片段
+## 關鍵字的解析與比對
 
-### 1. Early Return Pattern（關鍵字優先比對）
-
-**範例來源**：TixCraft（`src/platforms/tixcraft.py`，`nodriver_tixcraft_date_auto_select`）
-
-```python
-# Feature 003: Early return pattern - iterate keywords in priority order
-matched_blocks = []
-target_row_found = False
-keyword_matched_index = -1
-
-try:
-    import json
-    import re
-    keyword_array = json.loads("[" + date_keyword + "]")
-
-    # T005: Start checking keywords log
-    debug.log(f"[DATE KEYWORD] Start checking keywords in order: {keyword_array}")
-    debug.log(f"[DATE KEYWORD] Total keyword groups: {len(keyword_array)}")
-
-    # NEW: Iterate keywords in priority order (early return)
-    for keyword_index, keyword_item_set in enumerate(keyword_array):
-        debug.log(f"[DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item_set}")
-
-        # Check all rows for this keyword
-        for i, row_text in enumerate(formated_area_list_text):
-            normalized_row_text = re.sub(r'\s+', ' ', row_text)
-            is_match = False
-
-            if isinstance(keyword_item_set, str):
-                # OR logic: single keyword
-                normalized_keyword = re.sub(r'\s+', ' ', keyword_item_set)
-                is_match = normalized_keyword in normalized_row_text
-            elif isinstance(keyword_item_set, list):
-                # AND logic: all keywords must match
-                normalized_keywords = [re.sub(r'\s+', ' ', kw) for kw in keyword_item_set]
-                match_results = [kw in normalized_row_text for kw in normalized_keywords]
-                is_match = all(match_results)
-
-            if is_match:
-                # T006: Keyword matched - IMMEDIATELY select and stop
-                matched_blocks = [formated_area_list[i]]
-                target_row_found = True
-                keyword_matched_index = keyword_index
-                debug.log(f"[DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item_set}'")
-                debug.log(f"[DATE SELECT] Selected date: {row_text[:80]} (keyword match)")
-                break  # Early Return - stop checking other rows
-
-        if target_row_found:
-            # EARLY RETURN: Stop checking further keywords
-            break  # Early Return - stop trying subsequent keywords
-
-    # T007: All keywords failed log
-    if not target_row_found:
-        debug.log(f"[DATE KEYWORD] All keywords failed to match")
-
-except Exception as e:
-    debug.log(f"[DATE KEYWORD] Parsing error: {e}")
-    matched_blocks = []
-```
-
-**關鍵設計理念**：
-- 關鍵字按優先順序排列（第 1 個最優先）
-- 一旦比對成功，**立即停止**，不再嘗試後續關鍵字
-- 避免「掃描所有關鍵字再選擇」的舊邏輯
-- **T005-T007 標記**：TixCraft 的完整除錯記錄實作
+- 設定檔內的格式是每組加雙引號、以逗號分隔，例如 `"\"10/03 週六\",\"10/04\""`；
+  設定介面顯示成分號分隔（`10/03 週六;10/04`）。兩者的轉換見 `logic_flowcharts.md` 第 1 節。
+- `util.parse_keyword_string_to_array()` **只做 JSON 解析**：把設定值當成 JSON 陣列的內容，
+  回傳**字串清單**，例如 `["10/03 週六", "10/04"]`。
+  - 不會產生巢狀清單。組內的空格是在比對時才拆開，逐一檢查是否都出現。
+  - 不處理純文字。沒有引號的 `10/03,10/04` 或分號寫法會解析失敗，回傳空清單。
+- 解析失敗時的結果：拓元的日期函式當成「全部不符」，再依「日期自動遞補」決定遞補或重新整理。
+- 拓元、Ticketmaster、KKTIX、寬宏的日期函式直接用 `json.loads` 解析，行為相同；其餘平台用
+  `util.parse_keyword_string_to_array()`。新程式一律使用後者。
+- 依排序方式挑選用 `util.get_target_index_by_mode()`（取索引）或
+  `util.get_target_item_from_matched_list()`（取項目），不要自己重寫四種模式的判斷。
 
 ---
 
-### 2. 條件回退機制（Feature 003）
+## 記錄訊息
 
-**範例來源**：TixCraft（`src/platforms/tixcraft.py`，`nodriver_tixcraft_date_auto_select`）
+拓元的日期選擇每次只輸出一行結果，標籤是 `[DATE SELECT]`：
 
-```python
-# T018-T020: NEW - Conditional fallback based on date_auto_fallback switch
-if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and \
-   formated_area_list is not None and len(formated_area_list) > 0:
-    if date_auto_fallback:
-        # T018: Fallback enabled - use auto_select_mode
-        debug.log(f"[DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-        debug.log(f"[DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
-        matched_blocks = formated_area_list  # 使用所有可用選項
-    else:
-        # T019: Fallback disabled - strict mode (no selection, but still reload)
-        debug.log(f"[DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-        debug.log(f"[DATE SELECT] No date selected, will reload page and retry")
-        # Don't return - let reload logic execute below
+- 選到：選到的日期文字，以及是哪一組關鍵字命中，或是依排序方式選的
+- 遞補：`[DATE FALLBACK]`，說明沒有日期符合關鍵字、改依排序方式選擇
+- 沒選到：原因（頁面沒有日期列、尚未開賣、全部不可購買、關鍵字不符且未開遞補、點選失敗）與接下來是否重新整理
 
-# T020: Handle case when formated_area_list is empty or None (all options excluded)
-if formated_area_list is None or len(formated_area_list) == 0:
-    debug.log(f"[DATE FALLBACK] No available options after exclusion")
-    debug.log(f"[DATE SELECT] Will reload page and retry")
-```
-
-**設計決策**：
-- **預設值**：`date_auto_fallback = false`（嚴格模式）
-- **嚴格模式**（false）：關鍵字失敗時**不自動選擇**，避免誤購不想要的場次
-- **自動模式**（true）：關鍵字失敗時，回退到 `auto_select_mode` 選擇可用選項
+逐列、逐關鍵字的比對過程不輸出。舊文件中的 `[DATE KEYWORD]` 逐項記錄已不存在；該標籤目前只用在關鍵字解析失敗的例外訊息。
+其他平台的標籤與內容各自不同，以該平台函式為準。
 
 ---
 
-### 3. AND/OR 邏輯支援
+## ibon 的 Shadow DOM
 
-**設定格式**：
-```json
-{
-  "date_auto_select": {
-    "date_keyword": "\"10/03\",\"10/04\",\"10/05\""  // OR 邏輯（逗號分隔）
-  }
-}
-```
+ibon 的日期按鈕放在 closed Shadow DOM 內，頁面腳本的 `querySelector` 找不到，必須透過 CDP。進入點是
+`nodriver_ibon_date_auto_select()`，它依序嘗試兩種方法：
 
-**AND 邏輯範例**（空格分隔）：
-```json
-{
-  "date_auto_select": {
-    "date_keyword": "\"10/03 週六\",\"10/04 週日\""  // "10/03" AND "週六"
-  }
-}
-```
+| 順序 | 函式 | 方法 | 特性 |
+|------|------|------|------|
+| 1 | `nodriver_ibon_date_auto_select_pierce()` | CDP `DOM.getDocument(pierce=True)` 穿透 Shadow DOM | 較快，優先使用 |
+| 2 | `nodriver_ibon_date_auto_select_domsnapshot()` | CDP DOMSnapshot 把整頁（含 Shadow DOM）攤平成一份結構 | 較慢但較穩，第一種失敗或丟出例外時才用 |
 
-**關鍵字解析**（v2025.12.18 標準：使用 `util.parse_keyword_string_to_array()`）：
-```python
-# v2025.12.18: 使用統一的關鍵字解析函式（推薦）
-import util
-keyword_array = util.parse_keyword_string_to_array(date_keyword)
-
-# 舊寫法（已棄用，但仍相容）：
-# import json
-# keyword_array = json.loads("[" + date_keyword + "]")
-
-# Example results:
-# Input: "\"10/03\",\"10/04\",\"10/05\""
-# Output: ["10/03", "10/04", "10/05"]  # OR logic
-
-# Input: "\"10/03 週六\",\"10/04 週日\""
-# Output: [["10/03", "週六"], ["10/04", "週日"]]  # AND logic within each
-```
-
-**`util.parse_keyword_string_to_array()` 優勢**：
-- 統一處理多種輸入格式（JSON 字串、純文字）
-- 自動處理空白和引號
-- 錯誤處理更完善，避免 JSONDecodeError
-
----
-
-### 4. Shadow DOM 穿透（iBon 專用）
-
-**範例來源**：iBon（`src/platforms/ibon.py`，`nodriver_ibon_date_auto_select` 系列）
-
-```python
-async def nodriver_ibon_date_auto_select(tab, config_dict):
-    """
-    使用 DOMSnapshot 平坦化策略穿透 closed Shadow DOM
-    """
-    # Step 1: Capture DOM snapshot (flattens Shadow DOM)
-    dom_snapshot_result = await tab.send(zendriver.cdp.dom_snapshot.capture_snapshot(
-        computed_styles=[]
-    ))
-
-    # Step 2: Parse flattened document
-    documents = dom_snapshot_result[0]  # DocumentSnapshot list
-    strings = dom_snapshot_result[1]    # String table
-
-    # Step 3: Find date buttons using flattened DOM
-    for doc in documents:
-        layout = doc.layout
-        for idx, node_id in enumerate(layout.node_index):
-            # Extract node attributes from flattened structure
-            node_name = strings[layout.styles[idx][0]] if layout.styles else None
-
-            if node_name and 'date-button' in node_name:
-                # Found date button in closed Shadow DOM
-                backend_node_id = layout.backend_node_id[idx]
-                # Click using CDP...
-```
-
-**為什麼需要 DOMSnapshot？**
-- iBon 使用 **closed Shadow DOM**（`shadowRoot.mode = 'closed'`）
-- 標準 DOM API 無法存取
-- DOMSnapshot 將 Shadow DOM **平坦化**為單一文件結構
-- 可直接查詢和操作 Shadow DOM 內部元素
+兩個函式各自讀取日期關鍵字與「日期自動遞補」，行為要保持一致；修改其中一個時要檢查另一個。
+Shadow DOM 的處理方式另見 [Shadow DOM 穿透指南](../06-api-reference/shadow_dom_pierce_guide.md)。
 
 ---
 
 ## 平台實作差異
 
-| 平台 | 選擇器型別 | Shadow DOM | 特殊處理 | 函式名稱 | 完成度 |
-|------|-----------|-----------|---------|---------|--------|
-| **KKTIX** | Table rows | ❌ 無 | 支援 register_status 區域 | `nodriver_kktix_date_auto_select()` | 100% ✅ |
-| **TixCraft** | Button list | ❌ 無 | 檢查 `data-href` 屬性 | `nodriver_tixcraft_date_auto_select()` | 95% ⚠️ |
-| **iBon** | Button list | ✅ Closed | **DOMSnapshot 平坦化**策略 | `nodriver_ibon_date_auto_select()` | 100% ✅ |
-| **TicketPlus** | `div#buyTicket div.sesstion-item` | ❌ 無 | 雙路徑：Vue data 導航 → 注入 JS 點擊 | `nodriver_ticketplus_date_auto_select()` | 100% ✅ |
-| **KHAM** | Table rows | ❌ 無 | 支援 3 網域變體 (kham/ticket/udn) | `nodriver_kham_date_auto_select()` | 100% ✅ |
-| **UDN** | Session blocks | ❌ 無 | 複用 KHAM 邏輯 (`div.yd_session-block`) | `nodriver_kham_date_auto_select()` | 100% ✅ |
+| 平台 | 模組 | 負責函式 | 特點 |
+|------|------|---------|------|
+| 拓元／添翼／Indievox | `tixcraft.py` | `nodriver_tixcraft_date_auto_select()` | 主要參考範例；優先取列內按鈕的 `data-href` 直接前往 |
+| Ticketmaster | `tixcraft.py` | `nodriver_ticketmaster_date_auto_select()` | 與拓元共用模組，頁面結構不同 |
+| KKTIX | `kktix.py` | `nodriver_kktix_date_auto_select()` | 活動列表頁的場次選擇 |
+| ibon | `ibon.py` | `nodriver_ibon_date_auto_select()` | Shadow DOM，兩種方法依序嘗試（見上） |
+| 遠大 | `ticketplus.py` | `nodriver_ticketplus_date_auto_select()` | 兩條選擇路徑（見下） |
+| 寬宏／年代／UDN | `kham.py` | `nodriver_kham_date_auto_select()` | 三個網站共用，依網域切換清單的選擇器 |
+| 全網 | `famiticket.py` | `nodriver_fami_date_auto_select()` | |
+| Cityline | `cityline.py` | `nodriver_cityline_date_auto_select()` | |
+| HKTicketing 系列 | `hkticketing.py` | `nodriver_hkticketing_date_auto_select()` 等 | 兩種網站架構各有一組函式 |
+| FANSI GO | `fansigo.py` | `nodriver_fansigo_date_auto_select()` | |
+| FunOne | `funone.py` | `nodriver_funone_date_auto_select()` | |
 
-**程式碼位置**（`src/platforms/`）：
-- **TixCraft**: `tixcraft.py`（`nodriver_tixcraft_date_auto_select`, 主要參考範例）⭐
-- KKTIX: `kktix.py`（`nodriver_kktix_date_auto_select`）
-- iBon: `ibon.py`（`nodriver_ibon_date_auto_select_pierce` / `nodriver_ibon_date_auto_select` / `nodriver_ibon_date_auto_select_domsnapshot`）
-- TicketPlus: `ticketplus.py`（`nodriver_ticketplus_date_auto_select`）
-- KHAM: `kham.py`（`nodriver_kham_date_auto_select`）
-- **UDN**: 複用 KHAM 邏輯，選擇器 `div.yd_session-block`
+各平台的頁面流程與注意事項見 `docs/04-implementation/platform-examples/` 內對應的平台文件。
 
 ---
 
@@ -294,197 +146,30 @@ Vue data 路徑在正式版 Vue 未暴露 `__vue__` 時會回傳 `ready:false`�
 
 ## 實作檢查清單
 
-- [ ] **關鍵字邏輯**
-  - [ ] 支援 AND 邏輯（空格分隔）
-  - [ ] 支援 OR 邏輯（逗號/分號分隔）
-  - [ ] 實作 Early Return Pattern
-  - [ ] 關鍵字優先順序遞減比對
-
-- [ ] **條件回退機制（Feature 003）**
-  - [ ] 實作 `date_auto_fallback` 開關
-  - [ ] 嚴格模式（false）：不自動選擇
-  - [ ] 自動模式（true）：回退到 `auto_select_mode`
-
-- [ ] **過濾機制**
-  - [ ] 過濾已售罄選項（`pass_date_is_sold_out`）
-  - [ ] 過濾 disabled 按鈕
-  - [ ] 套用排除關鍵字（`keyword_exclude`）
-
-- [ ] **選擇模式支援**
-  - [ ] `from top to bottom`（從第一個）
-  - [ ] `from bottom to top`（從最後一個）
-  - [ ] `center`（中間）
-  - [ ] `random`（隨機）
-
-- [ ] **除錯輸出**
-  - [ ] Verbose 模式除錯訊息
-  - [ ] 關鍵字比對記錄
-  - [ ] 回退觸發記錄
-
-- [ ] **錯誤處理**
-  - [ ] 無可用日期時的處理
-  - [ ] 點擊失敗時的重試機制
-  - [ ] 異常捕捉與記錄
-
----
-
-## 常見問題 (FAQ)
-
-### Q1: 為什麼需要 Early Return Pattern？
-
-**A**: 確保**優先順序較高的關鍵字先被比對**。
-
-**舊邏輯問題**（已棄用）：
-```python
-# ❌ 舊邏輯：掃描所有關鍵字，收集所有匹配，再選一個
-for keyword in ["10/03", "10/04", "10/05"]:
-    if keyword matches:
-        matched_list.append(...)  # 可能同時匹配多個
-# 最後從 matched_list 選一個（無法保證優先級）
-```
-
-**新邏輯優勢**：
-```python
-# ✅ 新邏輯：依序嘗試，第一個成功立即停止
-for keyword in ["10/03", "10/04", "10/05"]:
-    if keyword matches:
-        select_immediately()
-        break  # 立即停止，不嘗試後續關鍵字
-```
-
-**實務案例**：
-- 使用者設定：`"\"10/03 週六\",\"10/04 週日\",\"任意日期\""`
-- 期望：優先選 10/03，其次 10/04，最後才考慮其他
-- Early Return 確保：一旦 10/03 可用，立即選擇，不會因為「任意日期」比對更多而選錯
-
----
-
-### Q2: 條件回退什麼時候觸發？
-
-**A**: 當**所有關鍵字都無法比對**時，根據 `date_auto_fallback` 設定決定行為。
-
-**觸發條件**：
-```python
-if matched_blocks is None or len(matched_blocks) == 0:
-    if len(date_keyword) > 0:
-        # 有設定關鍵字，但都沒匹配 → 觸發條件回退
-```
-
-**行為**：
-1. **`date_auto_fallback = false`（預設）**：
-   - 返回 `False`
-   - 不選擇任何日期
-   - 等待使用者手動介入
-   - **用途**：避免誤購不想要的場次
-
-2. **`date_auto_fallback = true`**：
-   - 使用 `auto_select_mode` 從可用選項中選擇
-   - 自動完成購票流程
-   - **用途**：「只要能買到票就好」的情境
-
----
-
-### Q3: 如何處理 closed Shadow DOM（iBon）？
-
-**A**: 使用 **DOMSnapshot API** 將 Shadow DOM 平坦化。
-
-**問題**：
-- iBon 使用 `closed` Shadow DOM
-- 標準 API 無法存取：`element.shadowRoot === null`
-
-**解決方案**：
-```python
-# Step 1: Capture DOM snapshot (includes Shadow DOM)
-dom_snapshot = await tab.send(zendriver.cdp.dom_snapshot.capture_snapshot())
-
-# Step 2: Shadow DOM is now "flattened" into documents structure
-documents = dom_snapshot[0]
-strings = dom_snapshot[1]  # String table for attribute values
-
-# Step 3: Search flattened structure for elements
-for doc in documents:
-    for node in doc.layout.node_index:
-        # Can now access elements inside closed Shadow DOM
-```
-
-**優勢**：
-- 一次性獲取整個 DOM 結構（包括所有 Shadow DOM）
-- 不需要逐層打開 Shadow Root
-- 支援 `closed` 模式的 Shadow DOM
-
----
-
-### Q4: 關鍵字格式如何設定？
-
-**A**: 支援多種格式，統一由關鍵字解析邏輯處理。
-
-**格式 1：JSON 陣列格式（推薦）**
-```json
-{
-  "date_keyword": "\"10/03\",\"10/04\",\"10/05\""
-}
-```
-
-**格式 2：不帶引號（相容舊版）**
-```json
-{
-  "date_keyword": "10/03,10/04,10/05"
-}
-```
-
-**格式 3：AND 邏輯（空格分隔）**
-```json
-{
-  "date_keyword": "\"10/03 週六\",\"10/04 週日\""
-}
-```
-解析後：`[["10/03", "週六"], ["10/04", "週日"]]`
-
-**解析邏輯**（見 `implementation-guide.md`）：
-```python
-import json
-
-# Remove outer quotes if present
-keyword_clean = date_keyword.strip()
-if keyword_clean.startswith('"') and keyword_clean.endswith('"'):
-    keyword_clean = keyword_clean[1:-1]
-
-# Parse as JSON array
-keyword_array = [
-    kw.strip().strip('"').strip("'")
-    for kw in keyword_clean.split(',')
-    if kw.strip()
-]
-
-# Support AND logic (space-separated within keyword)
-for i, kw in enumerate(keyword_array):
-    if ' ' in kw:
-        keyword_array[i] = kw.split()  # Convert to list for AND logic
-```
+- [ ] **關鍵字**
+  - [ ] 用 `util.parse_keyword_string_to_array()` 解析
+  - [ ] 多組依序嘗試，第一組有結果就停止
+  - [ ] 組內以空格分開的字詞必須全部出現
+- [ ] **條件式遞補**
+  - [ ] 以 `config_dict.get('date_auto_fallback', False)` 讀取，預設關閉
+  - [ ] 關閉時不選；開啟時依排序方式從可購買的日期中選
+- [ ] **過濾**
+  - [ ] 已售完、按鈕停用、尚未開賣
+  - [ ] 排除關鍵字（先確認文字非空）
+  - [ ] 遞補時也只從過濾後的清單中選
+- [ ] **排序方式**：`from top to bottom`、`from bottom to top`、`center`、`random` 都交給 util 的函式處理
+- [ ] **沒選到時**
+  - [ ] 依 `advanced.auto_reload_page_interval` 決定是否重新整理，間隔 0 不重新整理
+  - [ ] 等待使用 `wait_before_reload()`，可被暫停與停止中斷
+- [ ] **除錯輸出**：使用 `DebugLogger`；一次選擇輸出一行結果與原因
+- [ ] **點選**：只在目標項目內找元素；點選後確認頁面確實前進
 
 ---
 
 ## 相關文件
 
-- 🔧 [KKTIX 參考實作](../04-implementation/platform-examples/kktix-reference.md)
-- 🔧 [iBon 參考實作](../04-implementation/platform-examples/ibon-reference.md) - Shadow DOM 範例
-- 📖 [12-Stage 標準](../02-development/ticket_automation_standard.md) - 完整 12 階段流程
-- 🏗️ [程式碼結構分析](../02-development/structure.md) - 函式位置索引
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2024 | 初版：基本日期選擇邏輯 |
-| v1.1 | 2025-10 | 新增 AND/OR 邏輯支援 |
-| v1.2 | 2025-11 | Feature 003: Early Return + Conditional Fallback |
-| **v1.3** | **2025-12-18** | **util 共用函式重構** |
-| v1.4 | 2026-08 | 補充 TicketPlus 雙路徑與排除關鍵字套用位置 |
-
-**v1.3 重大變更**：
-- ✅ 新增 `util.parse_keyword_string_to_array()` 統一關鍵字解析
-- ✅ 新增 `util.get_target_index_by_mode()` 統一選擇模式計算
-- ✅ 新增 `util.get_debug_mode()` 安全讀取 debug 設定
-- ✅ 簡化約 73 行重複程式碼
+- [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md) — 逐步流程、關鍵字格式、共用函式
+- [平台實作參考：KKTIX](../04-implementation/platform-examples/kktix-reference.md) — KKTIX 平台的實作參考，涵蓋問答式驗證碼、價格列表選擇、下一步按鈕的防重入、登入與 Cloudflare Turnstile、購票資格等技術重點
+- [平台實作參考：iBon](../04-implementation/platform-examples/ibon-reference.md) — iBon 平台的實作參考，涵蓋 closed Shadow DOM 的讀取與點選、新舊兩種頁面架構、live.map 快速路徑、驗證碼、驗證問題與卡友驗證等技術重點
+- [搶票自動化標準功能定義](../02-development/ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [函式結構分析與平台索引](../02-development/structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態

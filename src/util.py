@@ -1,6 +1,5 @@
 import json
 import os
-import pathlib
 import platform
 import random
 import re
@@ -8,6 +7,8 @@ import socket
 import subprocess
 import sys
 import threading
+import time
+import traceback
 from datetime import datetime
 from typing import Optional
 
@@ -87,7 +88,7 @@ def find_between( s, first, last ):
         end = s.index( last, start )
         ret = s[start:end]
     except ValueError:
-        pass
+        pass  # expected: a marker is missing, the caller gets ""
     return ret
 
 def is_arm():
@@ -180,8 +181,8 @@ def format_config_keyword_for_json(user_input):
                 key=list(tmp_json.keys())[0]
                 first_item=tmp_json[key]
                 user_input = str(first_item)
-            except Exception as exc:
-                pass
+            except Exception:
+                pass  # expected: not JSON, keep the text as typed
 
         # Handle array format
         if user_input[:1]=="[" and user_input[-1:]=="]":
@@ -236,6 +237,7 @@ def is_text_match_keyword(keyword_string, text, config_dict=None):
             keyword_array = json.loads("["+ keyword_string +"]")
         except Exception as exc:
             keyword_array = []
+            _warn_unparsable_once("keyword", keyword_string, exc)
         for item_list in keyword_array:
             if len(item_list) > 0:
                 if ' ' in item_list:
@@ -260,17 +262,14 @@ def save_json(config_dict, target_path):
     try:
         with open(target_path, 'w') as outfile:
             outfile.write(json_str)
-    except Exception as e:
-        pass
+    except Exception as exc:
+        # A settings file that was not written is lost work: always say so.
+        create_process_debug_logger().error(
+            f"[SAVE] could not write {os.path.basename(str(target_path))}: {describe_exception(exc)}")
 
 def write_string_to_file(filename, data):
-    outfile = None
-    if platform.system() == 'Windows':
-        outfile = open(filename, 'w', encoding='UTF-8')
-    else:
-        outfile = open(filename, 'w')
-
-    if not outfile is None:
+    encoding = 'UTF-8' if platform.system() == 'Windows' else None
+    with open(filename, 'w', encoding=encoding) as outfile:
         outfile.write("%s" % data)
 
 
@@ -288,16 +287,16 @@ def play_mp3(sound_filename):
             import winsound
             try:
                 winsound.PlaySound(sound_filename, winsound.SND_FILENAME)
-            except Exception as exc2:
-                pass
+            except Exception:
+                create_process_debug_logger().exception("[SOUND] playsound and winsound both failed:")
 
 
 def force_remove_file(filepath):
     if os.path.exists(filepath):
         try:
             os.remove(filepath)
-        except Exception as exc:
-            pass
+        except Exception:
+            pass  # cleanup: a file that is locked or already gone is not worth reporting
 
 
 def t_or_f(arg):
@@ -434,8 +433,8 @@ def is_all_alpha_or_numeric(text):
         try:
             if char.encode('UTF-8').isalpha():
                 alpha_count += 1
-        except Exception as exc:
-            pass
+        except Exception:
+            pass  # a character that cannot be encoded is simply not counted
 
         #if char.isnumeric():
         if char.isdigit():
@@ -606,17 +605,17 @@ def guess_answer_list_from_multi_options(tmp_text, config_dict=None):
 
                     matched_pattern = pattern
 
-    debug.log("matched pattern:", matched_pattern)
+    debug.log("[ANSWER] matched pattern:", matched_pattern)
 
     # default remove quota
     is_trim_quota = not check_answer_keep_symbol(tmp_text)
-    debug.log("is_trim_quota:", is_trim_quota)
+    debug.log("[ANSWER] is_trim_quota:", is_trim_quota)
 
     return_list = []
     if len(options_list) > 0:
         options_list_length = len(options_list)
-        debug.log("options_list_length:", options_list_length)
-        debug.log("options_list:", options_list)
+        debug.log("[ANSWER] options_list_length:", options_list_length)
+        debug.log("[ANSWER] options_list:", options_list)
         if options_list_length > 2:
             is_all_options_same_length = True
             options_length_count = {}
@@ -630,7 +629,7 @@ def guess_answer_list_from_multi_options(tmp_text, config_dict=None):
                 else:
                     options_length_count[current_option_length] = 1
 
-            debug.log("is_all_options_same_length:", is_all_options_same_length)
+            debug.log("[ANSWER] is_all_options_same_length:", is_all_options_same_length)
 
             if is_all_options_same_length:
                 return_list = []
@@ -722,7 +721,7 @@ def get_offical_hint_string_from_symbol(symbol, tmp_text, config_dict=None):
             if '【' in tmp_text and '】' in tmp_text:
                 hint_list = re.findall('【.*?】', tmp_text)
                 if not hint_list is None:
-                    debug.log("hint_list:", hint_list)
+                    debug.log("[ANSWER] hint_list:", hint_list)
                     for hint in hint_list:
                         if symbol in hint:
                             offical_hint_string = hint[1:-1]
@@ -731,7 +730,7 @@ def get_offical_hint_string_from_symbol(symbol, tmp_text, config_dict=None):
             if '(' in tmp_text and ')' in tmp_text:
                 hint_list = re.findall(r'\(.*?\)', tmp_text)
                 if not hint_list is None:
-                    debug.log(r"\(.*?\)hint_list:", hint_list)
+                    debug.log(r"[ANSWER] \(.*?\)hint_list:", hint_list)
                     for hint in hint_list:
                         if symbol in hint:
                             offical_hint_string = hint[1:-1]
@@ -740,7 +739,7 @@ def get_offical_hint_string_from_symbol(symbol, tmp_text, config_dict=None):
             if '[' in tmp_text and ']' in tmp_text:
                 hint_list = re.findall('[.*?]', tmp_text)
                 if not hint_list is None:
-                    debug.log("[.*?]hint_list:", hint_list)
+                    debug.log("[ANSWER] [.*?]hint_list:", hint_list)
                     for hint in hint_list:
                         if symbol in hint:
                             offical_hint_string = hint[1:-1]
@@ -810,7 +809,7 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
     if len(offical_hint_string_anwser) > 0:
         offical_hint_string = offical_hint_string.split(offical_hint_string_anwser)[0]
 
-    debug.log("offical_hint_string:", offical_hint_string)
+    debug.log("[ANSWER] offical_hint_string:", offical_hint_string)
 
     # try rule4:
     # get hint from rule 3: without '(' & '), but use "*"
@@ -920,7 +919,7 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
             offical_hint_string = tmp_text[star_index: space_index]
 
     if len(offical_hint_string) > 0:
-        debug.log("offical_hint_string_anwser:", offical_hint_string_anwser)
+        debug.log("[ANSWER] offical_hint_string_anwser:", offical_hint_string_anwser)
         my_anwser_formated = convert_string_to_pattern(offical_hint_string_anwser)
 
     my_options = tmp_text
@@ -939,8 +938,8 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                 star_index = tmp_text_org.find(target_symbol)
                 my_options = tmp_text_org[star_index-1:]
 
-    debug.log("tmp_text:", tmp_text)
-    debug.log("my_options:", my_options)
+    debug.log("[ANSWER] tmp_text:", tmp_text)
+    debug.log("[ANSWER] my_options:", my_options)
 
     if len(my_anwser_formated) > 0:
         allow_delimitor_symbols = ")].: }"
@@ -954,11 +953,11 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
             if maybe_delimitor in allow_delimitor_symbols:
                 my_answer_delimitor = maybe_delimitor
 
-    debug.log("my_answer_delimitor:", my_answer_delimitor)
+    debug.log("[ANSWER] my_answer_delimitor:", my_answer_delimitor)
 
     # default remove quota
     is_trim_quota = not check_answer_keep_symbol(tmp_text)
-    debug.log("is_trim_quota:", is_trim_quota)
+    debug.log("[ANSWER] is_trim_quota:", is_trim_quota)
 
     return_list = []
     if len(my_anwser_formated) > 0:
@@ -967,9 +966,9 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
             new_pattern = my_anwser_formated + '\\' + my_answer_delimitor
 
         return_list = re.findall(new_pattern, my_options)
-        debug.log("my_anwser_formated:", my_anwser_formated)
-        debug.log("new_pattern:", new_pattern)
-        debug.log("return_list:" , return_list)
+        debug.log("[ANSWER] my_anwser_formated:", my_anwser_formated)
+        debug.log("[ANSWER] new_pattern:", new_pattern)
+        debug.log("[ANSWER] return_list:" , return_list)
 
         if not return_list is None:
             if len(return_list) == 1:
@@ -988,7 +987,7 @@ def guess_answer_list_from_hint(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                     if len(my_answer_delimitor) > 0:
                         for idx in range(return_list_length):
                             return_list[idx]=return_list[idx].replace(my_answer_delimitor,'')
-                debug.log("cleaned return_list:" , return_list)
+                debug.log("[ANSWER] cleaned return_list:" , return_list)
 
         if return_list is None:
             return_list = []
@@ -1077,9 +1076,9 @@ def get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
     # guess answer list from multi-options: 【】() []
     if len(return_list)==0:
         return_list = guess_answer_list_from_multi_options(tmp_text, config_dict)
-    debug.log("captcha_text_div_text:", captcha_text_div_text)
+    debug.log("[ANSWER] captcha_text_div_text:", captcha_text_div_text)
     if len(return_list) > 0:
-        debug.log("found, guess_answer_list_from_multi_options:", return_list)
+        debug.log("[ANSWER] found, guess_answer_list_from_multi_options:", return_list)
 
     offical_hint_string_anwser = ""
     if len(return_list)==0:
@@ -1096,8 +1095,8 @@ def get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                     if mutiple >=3 :
                         is_match_factorial = True
 
-        debug.log("mutiple:", mutiple)
-        debug.log("is_match_factorial:", is_match_factorial)
+        debug.log("[ANSWER] mutiple:", mutiple)
+        debug.log("[ANSWER] is_match_factorial:", is_match_factorial)
         if is_match_factorial:
             is_match_factorial = False
             order_string_list = ['排列','排序','依序','順序','遞增','遞減','升冪','降冪','新到舊','舊到新','小到大','大到小','高到低','低到高']
@@ -1114,12 +1113,12 @@ def get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captch
                 return_list.append(''.join(item_tuple))
 
         if len(return_list) > 0:
-            debug.log("found, guess_answer_list_from_hint:", return_list)
+            debug.log("[ANSWER] found, guess_answer_list_from_hint:", return_list)
 
     if len(return_list)==0:
         return_list = guess_answer_list_from_symbols(captcha_text_div_text)
         if len(return_list) > 0:
-            debug.log("found, guess_answer_list_from_symbols:", return_list)
+            debug.log("[ANSWER] found, guess_answer_list_from_symbols:", return_list)
 
     return return_list
 
@@ -1147,7 +1146,7 @@ def get_matched_blocks_by_keyword_item_set(config_dict, auto_select_mode, keywor
         if len(row_text) > 0:
             # start to compare, normalize all.
             row_text = format_keyword_string(row_text)
-            debug.log("row_text:", row_text)
+            debug.log("[KEYWORD] row_text:", row_text)
 
             is_match_all = False
             if ' ' in keyword_item_set:
@@ -1268,8 +1267,57 @@ def get_debug_mode(config_dict):
         return False
 
 
+# Exceptions that mean the code itself is wrong, as opposed to the page not
+# being in the state we hoped for. A broad `except Exception` swallows both;
+# DebugLogger.exception() keeps the first kind visible.
+_PROGRAM_ERROR_TYPES = (NameError, ImportError, SyntaxError, NotImplementedError)
+
+
+def is_program_error(exc):
+    """True when a caught exception points at a bug rather than at the page.
+
+    NameError / ImportError / SyntaxError / NotImplementedError always count.
+    AttributeError and TypeError count unless they are about None: touching a
+    missing element ("'NoneType' object has no attribute 'click'") is the
+    normal way a page that has not rendered yet shows up, and is not a bug.
+    """
+    if isinstance(exc, _PROGRAM_ERROR_TYPES):
+        return True
+    if isinstance(exc, (AttributeError, TypeError)):
+        return "NoneType" not in str(exc)
+    return False
+
+
+def describe_exception(exc):
+    """One line for a caught exception: type, message and where it was raised.
+
+    The location is the innermost frame that belongs to this project, so a
+    failure deep inside a library still points at our own line.
+    """
+    text = f"{type(exc).__name__}: {exc}"
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    location = None
+    tb = getattr(exc, "__traceback__", None)
+    while tb is not None:
+        frame_file = os.path.abspath(tb.tb_frame.f_code.co_filename)
+        if location is None or frame_file.startswith(project_dir):
+            location = (os.path.basename(frame_file), tb.tb_lineno, tb.tb_frame.f_code.co_name)
+        tb = tb.tb_next
+    if location:
+        text += f" ({location[0]}:{location[1]} in {location[2]})"
+    return text
+
+
 class DebugLogger:
-    """Unified debug output. Timestamp controlled by show_timestamp setting."""
+    """Unified output with three levels.
+
+    log()   - detail, shown only when "verbose" is on.
+    warn()  - always shown, prefixed with [WARNING].
+    error() - always shown, prefixed with [ERROR].
+
+    Timestamp, instance tag, repeat suppression and the log file are handled
+    by OutputRouter, which every print() goes through.
+    """
 
     def __init__(self, config_dict=None, enabled=None):
         if enabled is not None:
@@ -1284,6 +1332,46 @@ class DebugLogger:
             return
         text = " ".join(str(a) for a in args)
         print(text)
+
+    def _always(self, level, args):
+        if not args:
+            return
+        text = " ".join(str(a) for a in args)
+        if not text.lstrip().startswith(level):
+            text = f"{level} {text}"
+        print(text)
+
+    def warn(self, *args):
+        self._always("[WARNING]", args)
+
+    def error(self, *args):
+        self._always("[ERROR]", args)
+
+    def exception(self, tag, exc=None):
+        """Report a caught exception without deciding its level at the call site.
+
+        A program error (see is_program_error) is always shown; anything else
+        follows the verbose switch like log(). Use this instead of
+        `except Exception: pass`. Inside an except block `exc` can be left
+        out: the exception being handled is used.
+        """
+        if exc is None:
+            exc = sys.exc_info()[1]
+        if exc is None:
+            self.log(tag)
+            return
+        try:
+            message = f"{tag} {describe_exception(exc)}".strip()
+            is_bug = is_program_error(exc)
+        except Exception:
+            # Reporting runs inside except blocks on the hot path; an exception
+            # whose own __str__ fails must not turn into a second failure there.
+            message = f"{tag} {type(exc).__name__}"
+            is_bug = True
+        if is_bug:
+            self.error(message)
+        else:
+            self.log(message)
 
 
 def create_debug_logger(config_dict=None, enabled=None):
@@ -1322,6 +1410,350 @@ def get_reload_interval(config_dict, default=0):
     return max(interval, min(upper, round(random.uniform(interval, upper), 2)))
 
 
+_UNPARSABLE_REPORTED = set()
+_UNPARSABLE_REPORT_LIMIT = 50
+
+
+def _warn_unparsable_once(label, text, exc, show_text=True):
+    """Warn once per distinct value that a keyword-style setting cannot be parsed.
+
+    The matchers run on every loop (about every 50 ms), and without this the
+    setting is silently treated as empty. Answers may be personal, so callers
+    pass show_text=False for them and only the length is printed.
+    """
+    key = (label, text)
+    if key in _UNPARSABLE_REPORTED or len(_UNPARSABLE_REPORTED) >= _UNPARSABLE_REPORT_LIMIT:
+        return
+    _UNPARSABLE_REPORTED.add(key)
+    shown = repr(text) if show_text else f"{len(text)} characters"
+    create_process_debug_logger().warn(
+        f"[KEYWORD] {label} is not in the expected format and is ignored: {shown} ({type(exc).__name__})")
+
+
+def create_process_debug_logger():
+    """DebugLogger for a function that is not handed config_dict.
+
+    Follows the verbose setting of the running bot, which it reads from the
+    installed OutputRouter; without a router only warn() / error() and program
+    errors are shown.
+    """
+    import builtins
+    router = builtins.print
+    config = router._config if isinstance(router, OutputRouter) else None
+    return DebugLogger(config if isinstance(config, dict) else None)
+
+
+CONST_LOG_DIR = "logs"
+CONST_LOG_KEEP_DAYS = 7
+CONST_LOG_DEDUPE_SECONDS_DEFAULT = 1
+CONST_LOG_DEDUPE_MAX_ENTRIES = 500
+CONST_LOG_MIN_SECRET_LENGTH = 6
+CONST_LOG_SECRET_ACCOUNT_KEYS = ("tixcraft_sid", "ibonqware", "funone_session_cookie", "fansigo_cookie")
+CONST_LOG_SECRET_ADVANCED_KEYS = ("discord_webhook_url", "telegram_bot_token")
+CONST_LOG_MASK = "***"
+_LOG_FILE_NAME_RE = re.compile(r'^[A-Za-z0-9_-]{1,32}_(\d{8})\.log$')
+_LOG_TOKEN_PATTERNS = (
+    re.compile(r'(discord(?:app)?\.com/api/webhooks/\d+/)[\w-]+'),
+    re.compile(r'(api\.telegram\.org/bot)\d+:[\w-]+'),
+)
+_LOG_SEPARATOR_RE = re.compile(r'^\s*(\[[^\]]*\]\s*)*[=\-*_#~. ]*$')
+_LOG_REPEAT_SUFFIX_RE = re.compile(r' \(repeated \d+ more times(?:, last at [\d:]+)?\)$')
+_LOG_URL_LINE_RE = re.compile(r'^https?://\S+$')
+_LOG_LEADING_TAG_RE = re.compile(r'^(\[[^\]]+\])(.*)$', re.S)
+_ANSI_RESET = "\033[0m"
+_ANSI_DIM = "\033[2m"
+_ANSI_BOLD = "\033[1m"
+_ANSI_LINE_COLORS = (("[ERROR]", "\033[91m"), ("[WARNING]", "\033[93m"), ("[SUCCESS]", "\033[92m"))
+_ANSI_TAG = "\033[36m"
+
+
+def enable_console_colors(stream=None):
+    """True when ANSI colors can be written to this console.
+
+    Off when the output is not a terminal (piped or redirected) or NO_COLOR is
+    set. On Windows the console has to be switched to VT mode first; consoles
+    older than Windows 10 refuse, and then colors stay off.
+    """
+    stream = stream if stream is not None else sys.stdout
+    if os.environ.get("NO_COLOR"):
+        return False
+    try:
+        if not stream.isatty():
+            return False
+    except Exception:
+        return False
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return False
+        enable_vt = 0x0004  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+        if mode.value & enable_vt:
+            return True
+        return bool(kernel32.SetConsoleMode(handle, mode.value | enable_vt))
+    except Exception:
+        return False
+
+
+def colorize_log_line(text):
+    """ANSI-colored copy of one log line, for the console only.
+
+    [ERROR] lines are red, [WARNING] yellow and [SUCCESS] green; a line that
+    is only a URL (printed when the page changes) is bold; otherwise the
+    leading [TAG] is cyan. A trailing repeat count is dimmed.
+    """
+    suffix = ""
+    match = _LOG_REPEAT_SUFFIX_RE.search(text)
+    if match:
+        text, suffix = text[:match.start()], text[match.start():]
+    stripped = text.lstrip()
+    for marker, color in _ANSI_LINE_COLORS:
+        if stripped.startswith(marker):
+            body = f"{color}{text}{_ANSI_RESET}"
+            break
+    else:
+        if _LOG_URL_LINE_RE.match(stripped):
+            body = f"{_ANSI_BOLD}{text}{_ANSI_RESET}"
+        else:
+            tag = _LOG_LEADING_TAG_RE.match(text)
+            body = f"{_ANSI_TAG}{tag.group(1)}{_ANSI_RESET}{tag.group(2)}" if tag else text
+    if suffix:
+        body += f"{_ANSI_DIM}{suffix}{_ANSI_RESET}"
+    return body
+
+
+class OutputRouter:
+    """Single exit for everything the bot prints (installed over builtins.print).
+
+    For each line it: masks configured secrets, collapses a line that repeats
+    within `advanced.log_dedupe_seconds` (the main loop runs every 50 ms), adds
+    the optional [HH:MM:SS] timestamp and, for a named instance, the
+    [instance] tag, writes it to the console (in color when the console
+    supports it and `advanced.log_color` is on) and, when
+    `advanced.log_to_file` is on, appends it to logs/<instance>_<YYYYMMDD>.log
+    next to the program.
+
+    The config dict is read on every call, so these settings follow hot reload.
+    """
+
+    def __init__(self, write, config_dict=None, instance_id=CONST_DEFAULT_INSTANCE_ID,
+                 show_timestamp=False, clock=time.time, color=False):
+        self._write = write
+        self._config = config_dict
+        self._instance_id = instance_id
+        # The default instance runs alone in most setups, where a [default] on
+        # every line is noise; named instances share a console, so they keep it.
+        self._instance_tag = "" if instance_id == CONST_DEFAULT_INSTANCE_ID else f"[{instance_id}]"
+        self._color = color
+        self._show_timestamp = show_timestamp
+        self._clock = clock
+        self._seen = {}        # text -> [last_emit_time, suppressed_count, last_seen_time]
+        self._pending = set()  # texts with suppressed_count > 0
+        self._file = None
+        self._file_day = ""
+        self._file_failed = False
+        self._pruned = False
+        # Notification and sound helpers print from worker threads.
+        self._lock = threading.RLock()
+
+    # ---- settings -------------------------------------------------------
+    def _advanced(self):
+        config = self._config if isinstance(self._config, dict) else {}
+        advanced = config.get("advanced", {})
+        return advanced if isinstance(advanced, dict) else {}
+
+    def _dedupe_seconds(self):
+        value = self._advanced().get("log_dedupe_seconds", CONST_LOG_DEDUPE_SECONDS_DEFAULT)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            return CONST_LOG_DEDUPE_SECONDS_DEFAULT
+        return value
+
+    def _log_to_file(self):
+        return bool(self._advanced().get("log_to_file", True)) and not self._file_failed
+
+    def _use_color(self):
+        return self._color and bool(self._advanced().get("log_color", True))
+
+    # ---- secrets --------------------------------------------------------
+    def _secrets(self):
+        config = self._config if isinstance(self._config, dict) else {}
+        values = []
+        accounts = config.get("accounts", {})
+        if isinstance(accounts, dict):
+            for key, value in accounts.items():
+                if key.endswith("_password") or key in CONST_LOG_SECRET_ACCOUNT_KEYS:
+                    values.append(value)
+        advanced = self._advanced()
+        for key in CONST_LOG_SECRET_ADVANCED_KEYS:
+            values.append(advanced.get(key, ""))
+        secrets = {v.strip() for v in values if isinstance(v, str) and len(v.strip()) >= CONST_LOG_MIN_SECRET_LENGTH}
+        return sorted(secrets, key=len, reverse=True)
+
+    def _mask(self, text):
+        for secret in self._secrets():
+            if secret in text:
+                text = text.replace(secret, CONST_LOG_MASK)
+        for pattern in _LOG_TOKEN_PATTERNS:
+            text = pattern.sub(r'\1' + CONST_LOG_MASK, text)
+        return text
+
+    # ---- output ---------------------------------------------------------
+    def __call__(self, *args, **kwargs):
+        if kwargs:
+            # end= / sep= / file= / flush=: a caller that formats its own
+            # output; pass it through with the prefix only, still masked.
+            masked = tuple(self._mask(str(a)) for a in args)
+            self._write(*self._prefix(), *masked, **kwargs)
+            return
+        text = self._mask(" ".join(str(a) for a in args))
+        with self._lock:
+            now = self._clock()
+            interval = self._dedupe_seconds()
+            self._flush_stale(now, interval)
+            if interval > 0 and not _LOG_SEPARATOR_RE.match(text):
+                entry = self._seen.get(text)
+                if entry is not None and now - entry[0] < interval:
+                    entry[1] += 1
+                    entry[2] = now
+                    self._pending.add(text)
+                    return
+                repeated = entry[1] if entry is not None else 0
+                self._seen[text] = [now, 0, now]
+                self._pending.discard(text)
+                if len(self._seen) > CONST_LOG_DEDUPE_MAX_ENTRIES:
+                    self._forget_oldest()
+                if repeated:
+                    text = f"{text} (repeated {repeated} more times)"
+            self._emit(text)
+
+    def _prefix(self, color=False):
+        parts = []
+        if self._show_timestamp:
+            stamp = datetime.now().strftime("[%H:%M:%S]")
+            parts.append(f"{_ANSI_DIM}{stamp}{_ANSI_RESET}" if color else stamp)
+        if self._instance_tag:
+            parts.append(self._instance_tag)
+        return parts
+
+    def _emit(self, text):
+        color = self._use_color()
+        self._write(*self._prefix(color), colorize_log_line(text) if color else text)
+        self._write_file(text)
+
+    @staticmethod
+    def _late_count(text, repeated, last_seen):
+        # Printed after the line stopped repeating, so say when that was:
+        # without it the count reads like a fresh occurrence.
+        return f"{text} (repeated {repeated} more times, last at {datetime.fromtimestamp(last_seen).strftime('%H:%M:%S')})"
+
+    def _flush_stale(self, now, interval):
+        # A line that stopped repeating still owes its count.
+        for text in list(self._pending):
+            entry = self._seen.get(text)
+            if entry is None:
+                self._pending.discard(text)
+            elif now - entry[2] >= interval:
+                self._pending.discard(text)
+                repeated, entry[1] = entry[1], 0
+                self._emit(self._late_count(text, repeated, entry[2]))
+
+    def _forget_oldest(self):
+        keep = sorted(self._seen.items(), key=lambda item: item[1][2])[len(self._seen) // 2:]
+        dropped = set(self._seen) - {text for text, _ in keep}
+        for text in dropped & self._pending:
+            self._emit(self._late_count(text, self._seen[text][1], self._seen[text][2]))
+        self._pending -= dropped
+        self._seen = dict(keep)
+
+    # ---- log file -------------------------------------------------------
+    def _log_dir(self):
+        return os.path.join(get_app_root(), CONST_LOG_DIR)
+
+    def _prune_old_files(self, log_dir):
+        self._pruned = True
+        today = datetime.now()
+        for name in os.listdir(log_dir):
+            match = _LOG_FILE_NAME_RE.match(name)
+            if not match:
+                continue
+            try:
+                age_days = (today - datetime.strptime(match.group(1), "%Y%m%d")).days
+                if age_days > CONST_LOG_KEEP_DAYS:
+                    os.remove(os.path.join(log_dir, name))
+            except (ValueError, OSError):
+                continue
+
+    def _write_file(self, text):
+        if not self._log_to_file():
+            return
+        stamp = datetime.now()
+        day = stamp.strftime("%Y%m%d")
+        try:
+            if self._file is None or day != self._file_day:
+                if self._file is not None:
+                    self._file.close()
+                log_dir = self._log_dir()
+                os.makedirs(log_dir, exist_ok=True)
+                if not self._pruned:
+                    self._prune_old_files(log_dir)
+                path = os.path.join(log_dir, f"{self._instance_id}_{day}.log")
+                self._file = open(path, "a", encoding="utf-8", errors="backslashreplace", buffering=1)
+                self._file_day = day
+            # The file name already says which instance this is.
+            self._file.write(f"{stamp.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+        except OSError as exc:
+            self._file_failed = True
+            self._file = None
+            self._write(*self._prefix(), f"[WARNING] log file disabled, cannot write to {self._log_dir()}: {exc}")
+
+    def write_file_only(self, text):
+        """Record text in the log file without printing it (uncaught tracebacks)."""
+        with self._lock:
+            self._write_file(self._mask(text))
+
+    def flush(self):
+        """Emit pending repeat counts; call before the program exits."""
+        with self._lock:
+            self._flush_stale(float("inf"), 0)
+
+
+def install_output_router(config_dict=None, show_timestamp=False):
+    """Route every print() of this process through an OutputRouter."""
+    import builtins
+    current = builtins.print
+    write = current._write if isinstance(current, OutputRouter) else current
+    router = OutputRouter(write, config_dict, get_instance_id(), show_timestamp,
+                          color=enable_console_colors())
+    builtins.print = router
+    return router
+
+
+def flush_output_router():
+    """Emit repeat counts still held back; call when the program is about to exit."""
+    import builtins
+    router = builtins.print
+    if isinstance(router, OutputRouter):
+        router.flush()
+
+
+def log_traceback_to_file(header):
+    """Write the traceback of the exception being handled to the log file only."""
+    import builtins
+    router = builtins.print
+    if isinstance(router, OutputRouter):
+        router.write_file_only(header + "\n" + traceback.format_exc())
+
+
+def log_uncaught_exception():
+    """Copy the active traceback into the log file; the console gets it from Python itself."""
+    flush_output_router()
+    log_traceback_to_file("[ERROR] uncaught exception, the program is stopping:")
+
+
 def parse_keyword_string_to_array(keyword_string):
     """
     Parse keyword string to array using JSON format.
@@ -1356,7 +1788,8 @@ def parse_keyword_string_to_array(keyword_string):
         return []
     try:
         return json.loads("[" + keyword_string + "]")
-    except:
+    except Exception:
+        # Silent on purpose: callers fall back to their own parsing (see docstring).
         return []
 
 
@@ -1383,6 +1816,7 @@ def is_row_match_keyword(keyword_string, row_text):
             keyword_array = json.loads("["+ keyword_string +"]")
         except Exception as exc:
             keyword_array = []
+            _warn_unparsable_once("keyword", keyword_string, exc)
         for item_list in keyword_array:
             if len(item_list) > 0:
                 if ' ' in item_list:
@@ -1454,7 +1888,7 @@ def guess_tixcraft_question(driver, question_text, config_dict=None):
         if '【' in formated_html_text and '】' in formated_html_text:
             pass
 
-    debug.log("formated_html_text:", formated_html_text)
+    debug.log("[ANSWER] formated_html_text:", formated_html_text)
 
     # start to guess answer
     inferred_answer_string = None
@@ -1492,6 +1926,7 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
             local_array = json.loads("["+ user_guess_string +"]")
         except Exception as exc:
             local_array = []
+            _warn_unparsable_once("answer list in settings", user_guess_string, exc, show_text=False)
 
     # load from internet.
     # Resolve per-instance path so concurrent instances read their own answers.
@@ -1501,8 +1936,8 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
         try:
             with open(answer_file_path, "r") as text_file:
                 user_guess_string = text_file.readline()
-        except Exception as e:
-            pass
+        except Exception:
+            create_process_debug_logger().exception("[ANSWER] reading the online answer file failed:")
 
     if len(user_guess_string) > 0:
         # Direct JSON parsing (same logic as date_keyword in KKTIX date selection)
@@ -1510,6 +1945,7 @@ def get_answer_list_from_user_guess_string(config_dict, CONST_MAXBOT_ANSWER_ONLI
             online_array = json.loads("["+ user_guess_string +"]")
         except Exception as exc:
             online_array = []
+            _warn_unparsable_once("online answer file", user_guess_string, exc, show_text=False)
 
     # An unquoted number parses to int; callers strip() and compare strings.
     return [str(item) for item in local_array + online_array]
@@ -1606,267 +2042,6 @@ def check_answer_keep_symbol(captcha_text_div_text):
         is_need_keep_symbol = True
 
     return is_need_keep_symbol
-
-def kktix_get_web_datetime(registrationsNewApp_div, config_dict=None):
-    debug = create_debug_logger(config_dict)
-
-    web_datetime = None
-
-    is_found_web_datetime = False
-
-    el_web_datetime_list = None
-    if not registrationsNewApp_div is None:
-        try:
-            el_web_datetime_list = registrationsNewApp_div.find_elements(By.TAG_NAME, 'td')
-        except Exception as exc:
-            debug.log("find td.ng-binding Exception")
-            debug.log(exc)
-            pass
-        #print("is_found_web_datetime", is_found_web_datetime)
-
-    if not el_web_datetime_list is None:
-        el_web_datetime_list_count = len(el_web_datetime_list)
-        if el_web_datetime_list_count > 0:
-            el_web_datetime = None
-            for el_web_datetime in el_web_datetime_list:
-                el_web_datetime_text = None
-                try:
-                    el_web_datetime_text = el_web_datetime.text
-                    debug.log("el_web_datetime_text:", el_web_datetime_text)
-                except Exception as exc:
-                    debug.log('parse web datetime fail:')
-                    debug.log(exc)
-                    pass
-
-                if not el_web_datetime_text is None:
-                    if len(el_web_datetime_text) > 0:
-                        now = datetime.now()
-                        #print("now:", now)
-                        for guess_year in range(now.year,now.year+3):
-                            current_year = str(guess_year)
-                            if current_year in el_web_datetime_text:
-                                if '/' in el_web_datetime_text:
-                                    web_datetime = el_web_datetime_text
-                                    is_found_web_datetime = True
-                                    break
-                        if is_found_web_datetime:
-                            break
-    else:
-        print("find td.ng-binding fail")
-
-    debug.log('is_found_web_datetime:', is_found_web_datetime)
-    debug.log('web_datetime:', web_datetime)
-
-    return web_datetime
-
-def get_answer_string_from_web_date(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, registrationsNewApp_div, captcha_text_div_text, config_dict=None):
-    debug = create_debug_logger(config_dict)
-
-    inferred_answer_string = None
-
-    is_need_parse_web_datetime = False
-    # '半形阿拉伯數字' & '半形數字'
-    if '半形' in captcha_text_div_text and '字' in captcha_text_div_text:
-        if '演出日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-        if '活動日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-        if '表演日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-        if '開始日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-        if '演唱會日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-        if '展覽日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-        if '音樂會日期' in captcha_text_div_text:
-            is_need_parse_web_datetime = True
-    if 'the date of the show you purchased' in captcha_text_div_text:
-        is_need_parse_web_datetime = True
-
-    debug.log("is_need_parse_web_datetime:", is_need_parse_web_datetime)
-
-    if is_need_parse_web_datetime:
-        web_datetime = kktix_get_web_datetime(registrationsNewApp_div, config_dict)
-        if not web_datetime is None:
-            debug.log("web_datetime:", web_datetime)
-
-            captcha_text_formatted = format_question_string(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captcha_text_div_text)
-            debug.log("captcha_text_formatted", captcha_text_formatted)
-
-            my_datetime_foramted = None
-
-            # MMDD
-            if my_datetime_foramted is None:
-                if '4位半形' in captcha_text_formatted:
-                    my_datetime_foramted = "%m%d"
-
-            # for "如為2月30日，請輸入0230"
-            if my_datetime_foramted is None:
-                right_part = ""
-                if CONST_EXAMPLE_SYMBOL in captcha_text_formatted:
-                    right_part = captcha_text_formatted.split(CONST_EXAMPLE_SYMBOL)[1]
-
-                if CONST_INPUT_SYMBOL in right_part:
-                    right_part = right_part.split(CONST_INPUT_SYMBOL)[1]
-                    number_text = find_continuous_number(right_part)
-
-                    my_anwser_formated = convert_string_to_pattern(number_text, dynamic_length=False)
-                    if my_anwser_formated == "[\\d][\\d][\\d][\\d][\\d][\\d][\\d][\\d]":
-                        my_datetime_foramted = "%Y%m%d"
-                    if my_anwser_formated == "[\\d][\\d][\\d][\\d]":
-                        my_datetime_foramted = "%m%d"
-                    #print("my_datetime_foramted:", my_datetime_foramted)
-
-            debug.log("my_datetime_foramted", my_datetime_foramted)
-
-            if my_datetime_foramted is None:
-                now = datetime.now()
-                for guess_year in range(now.year-4,now.year+2):
-                    current_year = str(guess_year)
-                    if current_year in captcha_text_formatted:
-                        my_hint_index = captcha_text_formatted.find(current_year)
-                        my_hint_anwser = captcha_text_formatted[my_hint_index:]
-                        #print("my_hint_anwser:", my_hint_anwser)
-                        # get after.
-                        my_delimitor_symbol = CONST_EXAMPLE_SYMBOL
-                        if my_delimitor_symbol in my_hint_anwser:
-                            my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                            my_hint_anwser = my_hint_anwser[my_delimitor_index+len(my_delimitor_symbol):]
-                        #print("my_hint_anwser:", my_hint_anwser)
-                        # get before.
-                        my_delimitor_symbol = '，'
-                        if my_delimitor_symbol in my_hint_anwser:
-                            my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                            my_hint_anwser = my_hint_anwser[:my_delimitor_index]
-                        my_delimitor_symbol = '。'
-                        if my_delimitor_symbol in my_hint_anwser:
-                            my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                            my_hint_anwser = my_hint_anwser[:my_delimitor_index]
-                        # PS: space may not is delimitor...
-                        my_delimitor_symbol = ' '
-                        if my_delimitor_symbol in my_hint_anwser:
-                            my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                            my_hint_anwser = my_hint_anwser[:my_delimitor_index]
-                        #remove last char.
-                        remove_last_char_list = [')','(','.','。','）','（','[',']']
-                        for check_char in remove_last_char_list:
-                            if my_hint_anwser[-1:]==check_char:
-                                my_hint_anwser = my_hint_anwser[:-1]
-
-                        my_anwser_formated = convert_string_to_pattern(my_hint_anwser, dynamic_length=False)
-                        if my_anwser_formated == "[\\d][\\d][\\d][\\d][\\d][\\d][\\d][\\d]":
-                            my_datetime_foramted = "%Y%m%d"
-                        if my_anwser_formated == "[\\d][\\d][\\d][\\d]/[\\d][\\d]/[\\d][\\d]":
-                            my_datetime_foramted = "%Y/%m/%d"
-
-                        debug.log("my_hint_anwser:", my_hint_anwser)
-                        debug.log("my_anwser_formated:", my_anwser_formated)
-                        debug.log("my_datetime_foramted:", my_datetime_foramted)
-                        break
-
-            if not my_datetime_foramted is None:
-                my_delimitor_symbol = ' '
-                if my_delimitor_symbol in web_datetime:
-                    web_datetime = web_datetime[:web_datetime.find(my_delimitor_symbol)]
-                date_time = datetime.strptime(web_datetime,"%Y/%m/%d")
-                debug.log("our web date_time:", date_time)
-                ans = None
-                try:
-                    if not date_time is None:
-                        ans = date_time.strftime(my_datetime_foramted)
-                except Exception as exc:
-                    pass
-                inferred_answer_string = ans
-                debug.log("web date_time anwser:", ans)
-
-    return inferred_answer_string
-
-def get_answer_string_from_web_time(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, registrationsNewApp_div, captcha_text_div_text, config_dict=None):
-    debug = create_debug_logger(config_dict)
-
-    inferred_answer_string = None
-
-    # parse '演出時間'
-    is_need_parse_web_time = False
-    if '半形' in captcha_text_div_text:
-        if '演出時間' in captcha_text_div_text:
-            is_need_parse_web_time = True
-        if '表演時間' in captcha_text_div_text:
-            is_need_parse_web_time = True
-        if '開始時間' in captcha_text_div_text:
-            is_need_parse_web_time = True
-        if '演唱會時間' in captcha_text_div_text:
-            is_need_parse_web_time = True
-        if '展覽時間' in captcha_text_div_text:
-            is_need_parse_web_time = True
-        if '音樂會時間' in captcha_text_div_text:
-            is_need_parse_web_time = True
-        if 'the time of the show you purchased' in captcha_text_div_text:
-            is_need_parse_web_time = True
-
-    #print("is_need_parse_web_time", is_need_parse_web_time)
-    if is_need_parse_web_time:
-        web_datetime = None
-        if not registrationsNewApp_div is None:
-            web_datetime = kktix_get_web_datetime(registrationsNewApp_div, config_dict)
-        if not web_datetime is None:
-            tmp_text = format_question_string(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captcha_text_div_text)
-
-            my_datetime_foramted = None
-
-            if my_datetime_foramted is None:
-                my_hint_anwser = tmp_text
-
-                my_delimitor_symbol = CONST_EXAMPLE_SYMBOL
-                if my_delimitor_symbol in my_hint_anwser:
-                    my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                    my_hint_anwser = my_hint_anwser[my_delimitor_index+len(my_delimitor_symbol):]
-                #print("my_hint_anwser:", my_hint_anwser)
-                # get before.
-                my_delimitor_symbol = '，'
-                if my_delimitor_symbol in my_hint_anwser:
-                    my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                    my_hint_anwser = my_hint_anwser[:my_delimitor_index]
-                my_delimitor_symbol = '。'
-                if my_delimitor_symbol in my_hint_anwser:
-                    my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                    my_hint_anwser = my_hint_anwser[:my_delimitor_index]
-                # PS: space may not is delimitor...
-                my_delimitor_symbol = ' '
-                if my_delimitor_symbol in my_hint_anwser:
-                    my_delimitor_index = my_hint_anwser.find(my_delimitor_symbol)
-                    my_hint_anwser = my_hint_anwser[:my_delimitor_index]
-                my_anwser_formated = convert_string_to_pattern(my_hint_anwser, dynamic_length=False)
-                #print("my_hint_anwser:", my_hint_anwser)
-                #print("my_anwser_formated:", my_anwser_formated)
-                if my_anwser_formated == "[\\d][\\d][\\d][\\d]":
-                    my_datetime_foramted = "%H%M"
-                    if '12小時' in tmp_text:
-                        my_datetime_foramted = "%I%M"
-
-                if my_anwser_formated == "[\\d][\\d]:[\\d][\\d]":
-                    my_datetime_foramted = "%H:%M"
-                    if '12小時' in tmp_text:
-                        my_datetime_foramted = "%I:%M"
-
-            if not my_datetime_foramted is None:
-                date_delimitor_symbol = '('
-                if date_delimitor_symbol in web_datetime:
-                    date_delimitor_symbol_index = web_datetime.find(date_delimitor_symbol)
-                    if date_delimitor_symbol_index > 8:
-                        web_datetime = web_datetime[:date_delimitor_symbol_index-1]
-                date_time = datetime.strptime(web_datetime,"%Y/%m/%d %H:%M")
-                #print("date_time:", date_time)
-                ans = None
-                try:
-                    ans = date_time.strftime(my_datetime_foramted)
-                except Exception as exc:
-                    pass
-                inferred_answer_string = ans
-                #print("my_anwser:", ans)
-
-    return inferred_answer_string
 
 def get_answer_list_from_question_string(registrationsNewApp_div, captcha_text_div_text, config_dict=None):
     debug = create_debug_logger(config_dict)
@@ -1968,7 +2143,7 @@ def get_answer_list_from_question_string(registrationsNewApp_div, captcha_text_d
 
         is_match_input_quota_text = False
         if len(formated_html_text) <= 30:
-            debug.log("formated_html_text:", formated_html_text)
+            debug.log("[ANSWER] formated_html_text:", formated_html_text)
             if not '\n' in formated_html_text:
                 if '【' in formated_html_text and '】' in formated_html_text:
                     is_match_input_quota_text = True
@@ -2001,14 +2176,6 @@ def get_answer_list_from_question_string(registrationsNewApp_div, captcha_text_d
             inferred_answer_string = find_between(captcha_text_div_text, "【", "】")
             inferred_answer_string = inferred_answer_string.strip()
             #print("find captcha text:" , inferred_answer_string)
-
-    # parse '演出日期'
-    if inferred_answer_string is None:
-        inferred_answer_string = get_answer_string_from_web_date(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, registrationsNewApp_div, captcha_text_div_text, config_dict)
-
-    # parse '演出時間'
-    if inferred_answer_string is None:
-        inferred_answer_string = get_answer_string_from_web_time(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, registrationsNewApp_div, captcha_text_div_text, config_dict)
 
     # name of event.
     if inferred_answer_string is None:
@@ -2050,12 +2217,12 @@ def get_answer_list_from_question_string(registrationsNewApp_div, captcha_text_d
     if inferred_answer_string is None:
         if not is_combine_two_question:
             answer_list = get_answer_list_by_question(CONST_EXAMPLE_SYMBOL, CONST_INPUT_SYMBOL, captcha_text_div_text, config_dict)
-            debug.log("guess answer list:", answer_list)
+            debug.log("[ANSWER] guess answer list:", answer_list)
         else:
-            debug.log("skip to guess answer because of combine question...")
+            debug.log("[ANSWER] skip to guess answer because of combine question...")
 
     else:
-        debug.log("got an inferred_answer_string:", inferred_answer_string)
+        debug.log("[ANSWER] got an inferred_answer_string:", inferred_answer_string)
         answer_list = [inferred_answer_string]
 
     return answer_list
@@ -2109,7 +2276,10 @@ def kktix_get_event_code(url):
     #print('event_code:',event_code)
     return event_code
 
-def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", kktix_account = "", kktix_password="", window_size="", headless="", instance=""):
+def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", window_size="", headless="", instance=""):
+    # Account names and passwords are never passed here: the child reads them
+    # from its settings file, and a command line is visible to every process
+    # on the machine (Task Manager, ps).
     cmd_argument = []
     if len(filename) > 0:
         cmd_argument.append('--input=' + filename)
@@ -2118,10 +2288,6 @@ def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", kkt
         cmd_argument.append('--instance=' + instance)
     if len(homepage) > 0:
         cmd_argument.append('--homepage=' + homepage)
-    if len(kktix_account) > 0:
-        cmd_argument.append('--kktix_account=' + kktix_account)
-    if len(kktix_password) > 0:
-        cmd_argument.append('--kktix_password=' + kktix_password)
     if len(window_size) > 0:
         cmd_argument.append('--window_size=' + window_size)
     if len(headless) > 0:
@@ -2158,6 +2324,17 @@ def launch_maxbot(script_name="nodriver_tixcraft", filename="", homepage="", kkt
             msg=str(exc)
             print("exeption:", msg)
             pass
+
+def get_launch_input_path():
+    """The --input settings file this process was started with, or "" for settings.json."""
+    argv = sys.argv[1:]
+    for i, arg in enumerate(argv):
+        if arg.startswith("--input="):
+            return arg.split("=", 1)[1]
+        if arg == "--input" and i + 1 < len(argv):
+            return argv[i + 1]
+    return ""
+
 
 def parse_nodriver_result(result):
     """
@@ -2321,7 +2498,7 @@ def send_discord_webhook(
         return response.status_code in (200, 204)
     except (requests.RequestException, ValueError) as exc:
         safe_msg = str(exc).replace(webhook_url, "***") if webhook_url else str(exc)
-        debug.log(f"[Discord Webhook] Send failed: {safe_msg}")
+        debug.log(f"[DISCORD WEBHOOK] Send failed: {safe_msg}")
         return False
 
 
@@ -2432,10 +2609,10 @@ def send_telegram_message(
                 any_success = True
             else:
                 desc = result.get("description", "HTTP %d" % response.status_code)
-                debug.log(f"[Telegram] Send to {cid} failed: {desc}")
+                debug.log(f"[TELEGRAM] Send to {cid} failed: {desc}")
         except (requests.RequestException, ValueError) as exc:
             safe_msg = str(exc).replace(bot_token, "***") if bot_token else str(exc)
-            debug.log(f"[Telegram] Send to {cid} failed: {safe_msg}")
+            debug.log(f"[TELEGRAM] Send to {cid} failed: {safe_msg}")
     return any_success
 
 
@@ -2522,14 +2699,14 @@ async def verify_cf_with_templates(tab, templates: list = None, show_debug: bool
     # Step 1: Try built-in template first (English version)
     try:
         if show_debug:
-            print("[CF] Trying built-in template...")
+            print("[CLOUDFLARE] Trying built-in template...")
         await tab.verify_cf(flash=show_debug)
         if show_debug:
-            print("[CF] Success with built-in template")
+            print("[CLOUDFLARE] Success with built-in template")
         return True
     except Exception as exc:
         if show_debug:
-            print(f"[CF] Built-in template failed: {exc}")
+            print(f"[CLOUDFLARE] Built-in template failed: {exc}")
 
     # Step 2: Try custom templates
     if templates is None:
@@ -2537,28 +2714,28 @@ async def verify_cf_with_templates(tab, templates: list = None, show_debug: bool
 
     if not templates:
         if show_debug:
-            print("[CF] No custom templates found")
+            print("[CLOUDFLARE] No custom templates found")
         return False
 
     for template_path in templates:
         try:
             template_name = os.path.basename(template_path)
             if show_debug:
-                print(f"[CF] Trying template: {template_name}")
+                print(f"[CLOUDFLARE] Trying template: {template_name}")
 
             await tab.verify_cf(template_image=template_path, flash=show_debug)
 
             if show_debug:
-                print(f"[CF] Success with template: {template_name}")
+                print(f"[CLOUDFLARE] Success with template: {template_name}")
             return True
 
         except Exception as exc:
             if show_debug:
-                print(f"[CF] Template {template_name} failed: {exc}")
+                print(f"[CLOUDFLARE] Template {template_name} failed: {exc}")
             continue
 
     if show_debug:
-        print("[CF] All templates failed")
+        print("[CLOUDFLARE] All templates failed")
     return False
 
 

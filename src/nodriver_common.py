@@ -24,7 +24,9 @@ import chrome_downloader
 try:
     import ddddocr
 except Exception:
-    pass
+    # Without ddddocr every captcha OCR path fails later with a NameError that
+    # no longer says why; report the import failure itself.
+    util.create_process_debug_logger().exception("[OCR] ddddocr could not be imported, captcha OCR is unavailable:")
 
 
 # ===== Constants =====
@@ -206,8 +208,8 @@ def get_config_dict(args):
                 config_dict = json.load(json_data)
                 config_dict = settings.migrate_config(config_dict)
         except Exception as e:
-            print(f"[ERROR] Failed to load settings: {config_filepath}")
-            print(f"[ERROR] {e}")
+            util.create_process_debug_logger().error(
+                f"[SETTINGS] Failed to load settings: {config_filepath}: {util.describe_exception(e)}")
             config_dict = None
 
         if config_dict is not None:
@@ -228,6 +230,15 @@ def get_config_dict(args):
             # Update the config_dict based on the arguments
             for arg, path in arg_to_path.items():
                 value = getattr(args, arg)
+                if arg == "headless" and isinstance(value, str) and len(value) > 0:
+                    # --headless=false is a non-empty string, which used to be
+                    # stored as is and read as true.
+                    value = value.strip().lower() in ("1", "true", "yes", "on")
+                    d = config_dict
+                    for key in path[:-1]:
+                        d = d[key]
+                    d[path[-1]] = value
+                    continue
                 if value and len(str(value)) > 0:
                     d = config_dict
                     for key in path[:-1]:
@@ -321,7 +332,7 @@ def send_telegram_notification(config_dict, stage, platform_name):
         )
     elif bot_token or chat_id:
         debug = util.create_debug_logger(config_dict)
-        debug.log("[Telegram] partial config: bot_token or chat_id is missing")
+        debug.log("[TELEGRAM] partial config: bot_token or chat_id is missing")
 
 
 # ===== DOM Tools =====
@@ -392,8 +403,8 @@ async def nodriver_force_check_checkbox(tab, checkbox_element):
 
             is_finish_checkbox_click = bool(result)
 
-        except Exception as exc:
-            pass
+        except Exception:
+            util.create_process_debug_logger().exception("[CHECKBOX] force check failed:")
 
     return is_finish_checkbox_click
 
@@ -409,7 +420,7 @@ async def nodriver_check_checkbox_enhanced(tab, select_query, config_dict=None):
     is_checkbox_checked = False
 
     try:
-        debug.log(f"Checking checkbox: {select_query}")
+        debug.log(f"[CHECKBOX] Checking checkbox: {select_query}")
 
         selector_js = json.dumps(select_query)
         result = await tab.evaluate(f'''
@@ -432,13 +443,13 @@ async def nodriver_check_checkbox_enhanced(tab, select_query, config_dict=None):
 
         if isinstance(result, dict):
             is_checkbox_checked = bool(result.get('ok'))
-            debug.log(f"Checkbox result: {is_checkbox_checked} ({result.get('reason')})")
+            debug.log(f"[CHECKBOX] Checkbox result: {is_checkbox_checked} ({result.get('reason')})")
         else:
             is_checkbox_checked = bool(result)
-            debug.log(f"Checkbox result: {is_checkbox_checked}")
+            debug.log(f"[CHECKBOX] Checkbox result: {is_checkbox_checked}")
 
-    except Exception as exc:
-        debug.log(f"Checkbox error: {exc}")
+    except Exception:
+        debug.exception("[CHECKBOX] Checkbox error:")
 
     return is_checkbox_checked
 
@@ -446,39 +457,15 @@ async def nodriver_check_checkbox(tab, selector, max_retries=2):
     """
     Check a checkbox element with retry mechanism.
     Returns: True if successfully checked, False otherwise
+
+    Delegates to nodriver_check_checkbox_enhanced: the old body only forced
+    .checked when click() threw, but a click cancelled by the page never throws,
+    so it reported failure and retried forever instead.
     """
     for attempt in range(max_retries):
-        try:
-            # Use pure JavaScript to avoid Element serialization issues
-            is_checked = await tab.evaluate(f'''
-                (function() {{
-                    const checkbox = document.querySelector('{selector}');
-                    if (!checkbox) return false;
-
-                    // If already checked, return true
-                    if (checkbox.checked) return true;
-
-                    // Try to click
-                    try {{
-                        checkbox.click();
-                        return checkbox.checked;
-                    }} catch(e) {{
-                        // Fallback: directly set checked property
-                        checkbox.checked = true;
-                        return checkbox.checked;
-                    }}
-                }})();
-            ''')
-
-            if is_checked:
-                return True
-
-            await tab.sleep(0.1)
-
-        except Exception as exc:
-            if attempt == max_retries - 1:
-                print(f"[CHECKBOX] Failed to check {selector}: {exc}")
-
+        if await nodriver_check_checkbox_enhanced(tab, selector):
+            return True
+        await asyncio.sleep(0.1)
     return False
 
 async def nodriver_get_text_by_selector(tab, my_css_selector, attribute='innerHTML'):
@@ -492,7 +479,7 @@ async def nodriver_get_text_by_selector(tab, my_css_selector, attribute='innerHT
             # only this case to remove tags
             if attribute=="innerText":
                 div_text = util.remove_html_tags(div_text)
-    except Exception as exc:
+    except Exception:
         print("find verify textbox fail")
         pass
 
@@ -698,8 +685,8 @@ async def nodriver_current_url(tab, config_dict=None):
             str_exc = ""
             try:
                 str_exc = str(exc)
-            except Exception as exc2:
-                pass
+            except Exception:
+                pass  # an exception whose __str__ fails: classify it as an unknown error
             is_silent, is_exit_error = classify_url_error(str_exc)
             if is_exit_error:
                 is_quit_bot = True
@@ -718,9 +705,9 @@ async def nodriver_current_url(tab, config_dict=None):
                 # on purpose - no auto-reconnect, no forced quit - so the user
                 # decides what to do (issue #374).
                 count = get_url_error_count()
-                print(f"[URL ERROR] Browser connection lost: {count} consecutive "
+                print(f"[ERROR] [URL] Browser connection lost: {count} consecutive "
                       f"websocket failures ({str_exc[:80]}).")
-                print("[URL ERROR] The bot cannot read the page URL and will keep "
+                print("[ERROR] [URL] The bot cannot read the page URL and will keep "
                       "idling. Please close the browser and restart the bot.")
 
         url_array = []
@@ -771,10 +758,10 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
             for t in targets:
                 url_str = str(t.url) if t.url else ""
                 if "challenges.cloudflare" in url_str:
-                    debug.log("[CF DETECT] Cloudflare target found via CDP")
+                    debug.log("[CLOUDFLARE] Cloudflare target found via CDP")
                     return True
         except Exception:
-            pass
+            debug.exception("[CLOUDFLARE] CDP target lookup failed, trying the next layer:")
 
         # Layer 2: JS DOM detection (fast, catches some cases)
         try:
@@ -783,10 +770,10 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
                 ' || document.querySelector(\'.cf-turnstile\'))'
             )
             if cf_dom:
-                debug.log("[CF DETECT] Cloudflare DOM element found")
+                debug.log("[CLOUDFLARE] Cloudflare DOM element found")
                 return True
         except Exception:
-            pass
+            debug.exception("[CLOUDFLARE] DOM lookup failed, trying the next layer:")
 
         # Layer 3: HTML keyword detection (full-page interstitial fallback)
         html_content = await tab.get_content()
@@ -807,11 +794,11 @@ async def detect_cloudflare_challenge(tab, show_debug=False):
 
         detected = any(indicator in html_lower for indicator in cloudflare_indicators)
         if detected:
-            debug.log("[CF DETECT] Cloudflare keywords found in HTML")
+            debug.log("[CLOUDFLARE] Cloudflare keywords found in HTML")
         return detected
 
     except Exception as exc:
-        debug.log(f"Cloudflare detection error: {exc}")
+        debug.log(f"[CLOUDFLARE] Cloudflare detection error: {exc}")
         return False
 
 def _find_cf_iframe_in_dom(node, depth=0):
@@ -1068,7 +1055,7 @@ async def nodriver_current_url_safe(tab):
     try:
         url = await tab.evaluate('window.location.href')
     except Exception:
-        return ""
+        return ""  # expected while the page is navigating; callers treat "" as unknown
     return url if isinstance(url, str) else ""
 
 
@@ -1175,7 +1162,7 @@ async def handle_cloudflare_challenge(tab, config_dict, max_retry=None):
                     else:
                         debug.log("[CLOUDFLARE] verify_cf_with_templates failed (fallback)")
                 except Exception:
-                    pass
+                    debug.exception("[CLOUDFLARE] verify_cf_with_templates raised (fallback):")
 
             wait_time = CLOUDFLARE_WAIT_TIME + (retry_count * 2)
 
@@ -1256,6 +1243,32 @@ async def asyncio_sleep_with_pause_check(seconds, config_dict=None):
     await asyncio.sleep(seconds)
     return False  # not paused
 
+CONST_RELOAD_WAIT_STEP = 0.5
+
+
+async def wait_before_reload(seconds, config_dict=None, step=CONST_RELOAD_WAIT_STEP):
+    """Wait before a polling reload, giving up as soon as pause or stop is requested.
+
+    The other sleep helpers check pause once, before sleeping, so a 30 s
+    reload interval left the pause and stop buttons without effect for up to
+    30 s. This one checks every `step` seconds. Returns True when the wait was
+    cut short; the caller should then skip the reload and return, and the main
+    loop handles the pause or stop on its next pass.
+    """
+    loop = asyncio.get_running_loop()
+    try:
+        deadline = loop.time() + max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        deadline = loop.time()
+    while True:
+        if await check_and_handle_pause(config_dict) or await check_and_handle_quit(config_dict):
+            return True
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            return False
+        await asyncio.sleep(min(step, remaining))
+
+
 async def evaluate_with_pause_check(tab, javascript_code, config_dict=None):
     """execute JavaScript with pause state check"""
     if await check_and_handle_pause(config_dict):
@@ -1265,7 +1278,7 @@ async def evaluate_with_pause_check(tab, javascript_code, config_dict=None):
         return result
     except Exception as exc:
         # Always print JS execution errors for debugging
-        print(f"[JS ERROR] JavaScript execution failed: {exc}")
+        print(f"[ERROR] [JS] JavaScript execution failed: {exc}")
         traceback.print_exc()
         return None
 
@@ -1285,7 +1298,7 @@ async def with_pause_check(task_func, config_dict, *args, **kwargs):
             try:
                 await task
             except asyncio.CancelledError:
-                pass
+                pass  # expected: the task was cancelled just above because of pause
             return None
         await asyncio.sleep(0.05)  # check every 50ms
 
@@ -1391,8 +1404,9 @@ def get_extension_config(config_dict, args=None):
     webdriver_dir = os.path.join(app_root, "webdriver")
     chrome_path = chrome_downloader.ensure_chrome_available(download_dir=webdriver_dir)
     if not chrome_path:
-        print("[ERROR] Chrome not found and download failed.")
-        print("[ERROR] Please install Chrome manually or check your internet connection.")
+        util.create_debug_logger(config_dict).error(
+            "[BROWSER] Chrome not found and download failed. "
+            "Please install Chrome manually or check your internet connection.")
         raise FileNotFoundError("Could not find or download Chrome browser")
 
     # Normal mode: auto-detect (host=None, port=None) to let NoDriver start the browser
@@ -1636,7 +1650,7 @@ async def nodriver_get_captcha_image_from_dom_snapshot(tab, config_dict):
                         if hasattr(doc.nodes, 'backend_node_id') and idx < len(doc.nodes.backend_node_id):
                             img_backend_node_id = doc.nodes.backend_node_id[idx]
 
-                            debug.log(f"[CAPTCHA] Found CANVAS element")
+                            debug.log("[CAPTCHA] Found CANVAS element")
                             break
 
                 if img_backend_node_id:
@@ -1734,7 +1748,7 @@ async def nodriver_get_captcha_image_from_dom_snapshot(tab, config_dict):
 
     except Exception as exc:
         if debug.enabled:
-            debug.log(f"[CAPTCHA ERROR] Exception: {exc}")
+            debug.log(f"[CAPTCHA] Exception: {exc}")
             import traceback
             traceback.print_exc()
 

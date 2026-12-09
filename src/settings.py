@@ -4,11 +4,8 @@ import asyncio
 import base64
 import json
 import os
-import platform
 import re
 import shutil
-import subprocess
-import sys
 import threading
 import time
 import webbrowser
@@ -21,28 +18,12 @@ from tornado.web import StaticFileHandler
 import requests
 import util
 
-from typing import (
-    Dict,
-    Any,
-    Union,
-    Optional,
-    Awaitable,
-    Tuple,
-    List,
-    Callable,
-    Iterable,
-    Generator,
-    Type,
-    TypeVar,
-    cast,
-    overload,
-)
-
 try:
     import ddddocr
 except Exception as exc:
-    print(f"[WARNING] ddddocr module not available: {exc}")
-    print("[WARNING] OCR captcha auto-solve will be disabled.")
+    util.create_debug_logger().warn(
+        f"[OCR] ddddocr module not available ({util.describe_exception(exc)}); "
+        "OCR captcha auto-solve will be disabled.")
 
 # Get script directory for resource paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -254,6 +235,13 @@ def get_default_config():
     config_dict["advanced"]["headless"] = False
     config_dict["advanced"]["verbose"] = True
     config_dict["advanced"]["show_timestamp"] = True
+    # Console output is also written to logs/<instance>_<date>.log (kept 7 days).
+    config_dict["advanced"]["log_to_file"] = True
+    # The same line is printed at most once per this many seconds; 0 turns it off.
+    config_dict["advanced"]["log_dedupe_seconds"] = 1
+    # Color the console output (errors red, warnings yellow); ignored when the
+    # console cannot show colors or the output is redirected.
+    config_dict["advanced"]["log_color"] = True
     config_dict["advanced"]["auto_guess_options"] = False
     config_dict["advanced"]["user_guess_string"] = ""
     config_dict["advanced"]["discount_code"] = ""
@@ -296,7 +284,7 @@ def read_last_url_from_file(profile_name=""):
             with open(last_url_filepath, "r", encoding="utf-8") as text_file:
                 text = text_file.readline().strip()
         except Exception as e:
-            print(f"[ERROR] Failed to read last_url from {last_url_filepath}: {e}")
+            util.create_debug_logger().error(f"[SERVER] Failed to read last_url from {last_url_filepath}: {util.describe_exception(e)}")
     return text
 
 def list_instance_ids():
@@ -412,8 +400,9 @@ def load_json(profile_name=""):
             with open(config_filepath, encoding='utf-8') as json_data:
                 config_dict = json.load(json_data)
         except Exception as e:
-            print(f"[ERROR] Failed to load {config_filepath}: {e}")
-            print("[ERROR] Settings file may be corrupted. Using default settings.")
+            util.create_debug_logger().error(
+                f"[SETTINGS] Failed to load {config_filepath}: {util.describe_exception(e)}. "
+                "Settings file may be corrupted. Using default settings.")
             config_dict = get_default_config()
     else:
         config_dict = get_default_config()
@@ -443,7 +432,7 @@ def maxbot_idle(profile_name=""):
         with open(idle_filepath, "w") as text_file:
             text_file.write("")
     except Exception as e:
-        print(f"[ERROR] Failed to create idle file: {e}")
+        util.create_debug_logger().error(f"[CONTROL] Failed to create idle file: {util.describe_exception(e)}")
 
 def maxbot_resume(profile_name=""):
     idle_filepath = get_instance_state_filepath(profile_name, CONST_MAXBOT_INT28_FILE)
@@ -459,7 +448,7 @@ def maxbot_stop(profile_name=""):
         with open(stop_filepath, "w") as text_file:
             text_file.write("")
     except Exception as e:
-        print(f"[ERROR] Failed to create stop file: {e}")
+        util.create_debug_logger().error(f"[CONTROL] Failed to create stop file: {util.describe_exception(e)}")
 
 def launch_maxbot(profile_name="", instance_override=""):
     global launch_counter
@@ -503,7 +492,8 @@ def launch_maxbot(profile_name="", instance_override=""):
 
     # instance_override (dup-RUN) becomes --instance so a second instance of the
     # same profile gets its own state dir; main() prefers --instance over stem.
-    threading.Thread(target=util.launch_maxbot, args=(script_name,input_filepath,"","","",window_size,), kwargs={"instance": instance_override}).start()
+    threading.Thread(target=util.launch_maxbot, args=(script_name, input_filepath),
+                     kwargs={"window_size": window_size, "instance": instance_override}).start()
 
 def change_maxbot_status_by_keyword():
     # Per-instance schedule: every profile (incl. default) pauses/resumes its
@@ -552,7 +542,7 @@ def clean_tmp_file():
             try:
                 os.remove(os.path.join(Root_Dir, item))
             except Exception as e:
-                print(f"[WARNING] Failed to remove {item}: {e}")
+                util.create_debug_logger().warn(f"[CLEANUP] Failed to remove {item}: {util.describe_exception(e)}")
 
     # Remove orphan instance state dirs whose profile json no longer exists.
     # Note: instances launched with a custom --instance name (no matching
@@ -568,7 +558,7 @@ def clean_tmp_file():
                     shutil.rmtree(item_path)
                     print(f"[CLEANUP] Removed orphan instance dir: {item}")
                 except Exception as e:
-                    print(f"[WARNING] Failed to remove orphan instance dir {item}: {e}")
+                    util.create_debug_logger().warn(f"[CLEANUP] Failed to remove orphan instance dir {item}: {util.describe_exception(e)}")
 
 class NoCacheStaticFileHandler(StaticFileHandler):
     """Custom StaticFileHandler that prevents stale settings UI assets."""
@@ -579,7 +569,47 @@ class NoCacheStaticFileHandler(StaticFileHandler):
             self.set_header('Pragma', 'no-cache')
             self.set_header('Expires', '0')
 
-class QuestionHandler(tornado.web.RequestHandler):
+# Hosts the settings page can legitimately be opened on. The server binds to
+# loopback only, so anything else in a Host header is a rebinding attempt.
+CONST_LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+
+def is_local_same_origin_request(request):
+    """True when a request comes from the settings page itself or a local tool.
+
+    Binding to loopback keeps other machines out, but any web page open in the
+    user's browser can still send requests here. Three checks, all on headers a
+    page script cannot set:
+      - Host must name a loopback address (stops DNS rebinding).
+      - Origin, when sent, must be this server.
+      - Sec-Fetch-Site, when sent, must be same-origin or none. This covers
+        cross-site GETs such as <img src=...>, which carry no Origin.
+    Non-browser clients send neither of the last two and are let through.
+    """
+    host = (request.headers.get("Host") or "").strip().lower()
+    if host.startswith("["):
+        hostname = host[:host.find("]") + 1]
+    else:
+        hostname = host.split(":")[0]
+    if hostname not in CONST_LOOPBACK_HOSTS:
+        return False
+
+    origin = request.headers.get("Origin")
+    if origin is not None and origin.strip().lower() != "http://" + host:
+        return False
+
+    fetch_site = request.headers.get("Sec-Fetch-Site")
+    if fetch_site is not None and fetch_site.strip().lower() not in ("same-origin", "none"):
+        return False
+
+    return True
+
+class LocalOnlyHandler(tornado.web.RequestHandler):
+    """Base class for every settings API endpoint; see is_local_same_origin_request."""
+    def prepare(self):
+        if not is_local_same_origin_request(self.request):
+            raise tornado.web.HTTPError(403)
+
+class QuestionHandler(LocalOnlyHandler):
     def get(self):
         """Read the instance's MAXBOT_QUESTION.txt and return its content"""
         profile_name = self.get_query_argument("profile", "")
@@ -604,17 +634,17 @@ class QuestionHandler(tornado.web.RequestHandler):
             "question": question_text
         })
 
-class VersionHandler(tornado.web.RequestHandler):
+class VersionHandler(LocalOnlyHandler):
     def get(self):
         self.write({"version":self.application.version})
 
-class ShutdownHandler(tornado.web.RequestHandler):
+class ShutdownHandler(LocalOnlyHandler):
     def get(self):
         global GLOBAL_SERVER_SHUTDOWN
         GLOBAL_SERVER_SHUTDOWN = True
         self.write({"showdown": GLOBAL_SERVER_SHUTDOWN})
 
-class StatusHandler(tornado.web.RequestHandler):
+class StatusHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -626,7 +656,7 @@ class StatusHandler(tornado.web.RequestHandler):
         url = read_last_url_from_file(profile_name)
         self.write({"status": not is_paused, "last_url": url})
 
-class InstancesHandler(tornado.web.RequestHandler):
+class InstancesHandler(LocalOnlyHandler):
     """Multi-instance overview: one row per instance with liveness, pause
     state and last URL. The dashboard polls this; per-instance pause/resume
     and 'pause all' reuse the existing /pause /resume endpoints per id."""
@@ -634,7 +664,7 @@ class InstancesHandler(tornado.web.RequestHandler):
         instances = [get_instance_status(name) for name in list_instance_ids()]
         self.write({"instances": instances})
 
-class PauseHandler(tornado.web.RequestHandler):
+class PauseHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -644,7 +674,7 @@ class PauseHandler(tornado.web.RequestHandler):
         maxbot_idle(profile_name)
         self.write({"pause": True})
 
-class ResumeHandler(tornado.web.RequestHandler):
+class ResumeHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -654,7 +684,7 @@ class ResumeHandler(tornado.web.RequestHandler):
         maxbot_resume(profile_name)
         self.write({"resume": True})
 
-class StopHandler(tornado.web.RequestHandler):
+class StopHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -664,7 +694,7 @@ class StopHandler(tornado.web.RequestHandler):
         maxbot_stop(profile_name)
         self.write({"stop": True})
 
-class RunHandler(tornado.web.RequestHandler):
+class RunHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -683,7 +713,7 @@ class RunHandler(tornado.web.RequestHandler):
         launch_maxbot(profile_name, instance_override)
         self.write({"run": True, "profile": display_name})
 
-class LoadJsonHandler(tornado.web.RequestHandler):
+class LoadJsonHandler(LocalOnlyHandler):
     def get(self):
         profile_name = self.get_query_argument("profile", "")
         if profile_name and not is_valid_profile_name(profile_name):
@@ -700,7 +730,7 @@ class LoadJsonHandler(tornado.web.RequestHandler):
 
         self.write(config_dict)
 
-class ResetJsonHandler(tornado.web.RequestHandler):
+class ResetJsonHandler(LocalOnlyHandler):
     def get(self):
         # Reset only applies to the default profile; named profiles are
         # managed via /profiles (delete and recreate instead).
@@ -713,7 +743,7 @@ class ResetJsonHandler(tornado.web.RequestHandler):
         util.save_json(config_dict, config_filepath)
         self.write(config_dict)
 
-class SaveJsonHandler(tornado.web.RequestHandler):
+class SaveJsonHandler(LocalOnlyHandler):
     def post(self):
         _body = None
         is_pass_check = True
@@ -730,6 +760,11 @@ class SaveJsonHandler(tornado.web.RequestHandler):
                 error_code = 1002
                 pass
 
+        if is_pass_check and not isinstance(_body, dict):
+            is_pass_check = False
+            error_message = "wrong json format"
+            error_code = 1002
+
         profile_name = self.get_query_argument("profile", "")
         if is_pass_check and profile_name and not is_valid_profile_name(profile_name):
             is_pass_check = False
@@ -739,31 +774,36 @@ class SaveJsonHandler(tornado.web.RequestHandler):
         if is_pass_check:
             config_filepath = get_profile_filepath(profile_name)
             os.makedirs(os.path.dirname(config_filepath), exist_ok=True)
-            config_dict = _body
+            # Fill missing sections and keys from the defaults, so the checks
+            # below never index into something the payload left out.
+            config_dict = migrate_config(_body)
 
-            if config_dict["kktix"]["max_dwell_time"] > 0:
-                if config_dict["kktix"]["max_dwell_time"] < 15:
-                    # min value is 15 seconds.
-                    config_dict["kktix"]["max_dwell_time"] = 15
+            def is_number(value):
+                return isinstance(value, (int, float)) and not isinstance(value, bool)
 
-            if config_dict["advanced"]["reset_browser_interval"] > 0:
-                if config_dict["advanced"]["reset_browser_interval"] < 20:
-                    # min value is 20 seconds.
-                    config_dict["advanced"]["reset_browser_interval"] = 20
+            max_dwell_time = config_dict["kktix"]["max_dwell_time"]
+            if is_number(max_dwell_time) and 0 < max_dwell_time < 15:
+                # min value is 15 seconds.
+                config_dict["kktix"]["max_dwell_time"] = 15
+
+            reset_browser_interval = config_dict["advanced"]["reset_browser_interval"]
+            if is_number(reset_browser_interval) and 0 < reset_browser_interval < 20:
+                # min value is 20 seconds.
+                config_dict["advanced"]["reset_browser_interval"] = 20
 
             # due to cloudflare.
-            if ".cityline.com" in config_dict["homepage"]:
+            if ".cityline.com" in str(config_dict["homepage"]):
                 config_dict["webdriver_type"] = CONST_WEBDRIVER_TYPE_NODRIVER
 
             util.save_json(config_dict, config_filepath)
 
         if not is_pass_check:
-            self.set_status(401)
+            self.set_status(400)
             self.write(dict(error=dict(message=error_message,code=error_code)))
 
         self.finish()
 
-class ProfilesHandler(tornado.web.RequestHandler):
+class ProfilesHandler(LocalOnlyHandler):
     """Manage instance profiles (full settings.json copies under profiles/)."""
 
     def get(self):
@@ -830,12 +870,8 @@ class ProfilesHandler(tornado.web.RequestHandler):
             return
         self.write({"success": True})
 
-class SendkeyHandler(tornado.web.RequestHandler):
+class SendkeyHandler(LocalOnlyHandler):
     def post(self):
-        self.set_header("Access-Control-Allow-Origin", "*")
-        self.set_header("Access-Control-Allow-Headers", "x-requested-with")
-        self.set_header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-
         _body = None
         is_pass_check = True
         errorMessage = ""
@@ -851,16 +887,21 @@ class SendkeyHandler(tornado.web.RequestHandler):
                 errorCode = 1001
                 pass
 
-        if is_pass_check:
+        if is_pass_check and isinstance(_body, dict) and "token" in _body:
+            # The token becomes a filename: hold it to the profile-name
+            # alphabet so it cannot carry a path.
+            token = _body["token"]
+            if not isinstance(token, str) or not is_valid_profile_name(token):
+                self.set_status(400)
+                self.write({"return": False, "error": "invalid token"})
+                return
             app_root = util.get_app_root()
-            if "token" in _body:
-                tmp_file = _body["token"] + ".tmp"
-                config_filepath = os.path.join(app_root, tmp_file)
-                util.save_json(_body, config_filepath)
+            config_filepath = os.path.join(app_root, token + ".tmp")
+            util.save_json(_body, config_filepath)
 
         self.write({"return": True})
 
-class TestDiscordWebhookHandler(tornado.web.RequestHandler):
+class TestDiscordWebhookHandler(LocalOnlyHandler):
     ALLOWED_HOSTS = ("discord.com", "discordapp.com")
 
     def post(self):
@@ -906,16 +947,16 @@ class TestDiscordWebhookHandler(tornado.web.RequestHandler):
         try:
             response = requests.post(webhook_url, json=payload, timeout=5.0)
             if response.status_code in (200, 204):
-                debug.log("[Discord Webhook] Test OK")
+                debug.log("[DISCORD WEBHOOK] Test OK")
                 self.write({"success": True, "message": "ok"})
             else:
-                debug.log("[Discord Webhook] Test failed: HTTP %d" % response.status_code)
+                debug.log("[DISCORD WEBHOOK] Test failed: HTTP %d" % response.status_code)
                 self.write({"success": False, "message": "HTTP %d" % response.status_code})
         except Exception as exc:
-            debug.log("[Discord Webhook] Test failed: %s" % str(exc))
+            debug.log("[DISCORD WEBHOOK] Test failed: %s" % str(exc))
             self.write({"success": False, "message": str(exc)})
 
-class TestTelegramHandler(tornado.web.RequestHandler):
+class TestTelegramHandler(LocalOnlyHandler):
     def post(self):
         try:
             body = json.loads(self.request.body)
@@ -972,25 +1013,21 @@ class TestTelegramHandler(tornado.web.RequestHandler):
                 errors.append(f"{cid}: {safe_msg}")
 
         if ok_count == len(chat_ids):
-            debug.log("[Telegram] Test OK (%d chat(s))" % ok_count)
+            debug.log("[TELEGRAM] Test OK (%d chat(s))" % ok_count)
             self.write({"success": True, "message": "ok"})
         elif ok_count > 0:
-            debug.log("[Telegram] Test partial: %d/%d OK" % (ok_count, len(chat_ids)))
+            debug.log("[TELEGRAM] Test partial: %d/%d OK" % (ok_count, len(chat_ids)))
             self.write({"success": True, "message": "%d/%d OK, errors: %s" % (ok_count, len(chat_ids), "; ".join(errors))})
         else:
             msg = "; ".join(errors)
-            debug.log("[Telegram] Test failed: %s" % msg)
+            debug.log("[TELEGRAM] Test failed: %s" % msg)
             self.write({"success": False, "message": msg})
 
-class OcrHandler(tornado.web.RequestHandler):
+class OcrHandler(LocalOnlyHandler):
     def get(self):
         self.write({"answer": "1234"})
 
     def post(self):
-        self.set_header("Access-Control-Allow-Origin", "*")
-        self.set_header("Access-Control-Allow-Headers", "x-requested-with")
-        self.set_header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-
         _body = None
         is_pass_check = True
         errorMessage = ""
@@ -1025,12 +1062,12 @@ class OcrHandler(tornado.web.RequestHandler):
             try:
                 ocr_answer = self.application.ocr.classification(img_base64)
                 print("ocr_answer:", ocr_answer)
-            except Exception as exc:
+            except Exception:
                 pass
 
         self.write({"answer": ocr_answer})
 
-class QueryHandler(tornado.web.RequestHandler):
+class QueryHandler(LocalOnlyHandler):
     def format_config_keyword_for_json(self, user_input):
         if len(user_input) > 0:
             # Remove any existing quotes first
@@ -1054,7 +1091,7 @@ class QueryHandler(tornado.web.RequestHandler):
         answer_text = ""
         try:
             answer_text = txt_answer_value.get().strip()
-        except Exception as exc:
+        except Exception:
             pass
         answer_text_output = self.compose_as_json(answer_text)
         #print("answer_text_output:", answer_text_output)
@@ -1103,10 +1140,11 @@ async def main_server():
 
     # Validate port range
     if not isinstance(server_port, int) or server_port < 1024 or server_port > 65535:
-        print(f"[WARNING] Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
+        util.create_debug_logger().warn(f"[SERVER] Invalid server_port: {server_port}, using default: {CONST_SERVER_PORT}")
         server_port = CONST_SERVER_PORT
 
-    app.listen(server_port)
+    # Loopback only: /load returns the whole settings.json, credentials included.
+    app.listen(server_port, address="127.0.0.1")
     print("server running on port:", server_port)
 
     url = "http://127.0.0.1:" + str(server_port) + "/settings.html"

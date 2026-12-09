@@ -2,7 +2,7 @@
 
 **文件說明**：引導開發者完成 Tickets Hunter 環境設定、依賴套件安裝與開發環境準備
 **目標受眾**：開發者。一般使用者請改看 [guide/installation.md](../../guide/installation.md)
-**最後更新**：2026-09-15
+**最後更新**：2026-12-10
 
 ---
 
@@ -13,8 +13,8 @@
 |------|------|------|
 | **Python** | **3.11**（推薦 3.11.9） | 完整支援所有功能 |
 | Python | 3.12 | 可能支援，部分套件相容性待驗證 |
-| Python | 3.10 以下 | ❌ 不支援（Pillow 13、tornado 6.6 需要 3.11 以上） |
-| Python | 3.13+ | ❌ 不支援（ddddocr 不相容） |
+| Python | 3.10 以下 | 不支援（Pillow 13、tornado 6.6 需要 3.11 以上） |
+| Python | 3.13+ | 不支援（ddddocr 不相容） |
 | **Chrome** | 90+ | 建議使用最新穩定版 |
 | **作業系統** | Windows 10/11 | 主要支援平台 |
 | 作業系統 | macOS / Linux | 部分功能支援 |
@@ -67,23 +67,26 @@ pip install -r requirement.txt
 
 ---
 
-## WebDriver 模式選擇
+## 瀏覽器驅動
 
-在設定介面的「瀏覽器設定」中選擇，或直接編輯 `settings.json` 的 `webdriver_type`：
+搶票程式固定使用 zendriver（nodriver 的活躍 fork）驅動 Chrome，沒有其他模式可以選擇。`settings.json` 裡的 `webdriver_type` 是舊版留下的欄位，目前程式不會讀取。
 
-| 模式 | 值 | 說明 | 推薦度 |
-|------|-----|------|--------|
-| **ZenDriver** | `"nodriver"` | 最強反偵測，支援 12 個平台（後端為 zendriver，nodriver 的活躍 fork） | ⭐⭐⭐ 推薦 |
-| Chrome | `"chrome"` | 傳統模式，維護中 | ⭐ |
+### 支援平台（17 個）
 
-### ZenDriver 支援平台（13 個完全支援）
+| 模組 | 平台 |
+|------|------|
+| `tixcraft.py` | 拓元、添翼、獨立音樂、Ticketmaster SG |
+| `kktix.py` | KKTIX |
+| `ibon.py` | iBon |
+| `ticketplus.py` | 遠大 TicketPlus |
+| `kham.py` | 寬宏 KHAM、年代售票、UDN 售票網 |
+| `famiticket.py` | FamiTicket |
+| `cityline.py` | Cityline 買飛 |
+| `hkticketing.py` | HK Ticketing 快達票、澳門銀河、Ticketek |
+| `fansigo.py` | FANSI GO |
+| `funone.py` | FunOne |
 
-| 類別 | 平台 | 完成度 |
-|------|------|--------|
-| **TixCraft Family** | 拓元、添翼、獨立音樂 | 95% |
-| **台灣主流** | KKTIX、TicketPlus、iBon | 95% |
-| **年代/寬宏** | KHAM、年代售票、UDN | 90-100% |
-| **其他** | TicketMaster、HK Ticketing、FamiTicket、FunOne | 89-98% |
+各平台的實作狀態見 [專案架構概覽](project_overview.md#平台支援狀態)。Urbtix 雖然出現在設定介面的首頁選單中，但尚未實作，選了不會動作。
 
 ---
 
@@ -116,9 +119,7 @@ python nodriver_tixcraft.py --input path/to/settings.json
 ## 除錯模式
 
 ### 詳細輸出（verbose）
-```bash
-python nodriver_tixcraft.py --verbose
-```
+在設定介面的「進階設定」開啟「輸出詳細除錯訊息」（對應 `settings.json` 的 `advanced.verbose`，預設已開啟）。這個功能沒有對應的命令列參數。
 
 ### 快速測試指令
 ```bash
@@ -134,21 +135,17 @@ timeout 30 python -u src/nodriver_tixcraft.py --input src/settings.json
 
 ## 多設定檔執行
 
-編輯 `src/config_launcher.json`：
-```json
-{
-  "profiles": [
-    "settings.json",
-    "settings_profile2.json"
-  ]
-}
-```
+每個設定檔對應一個獨立的搶票實例。
 
-執行：
+**圖形介面（推薦）**：在設定介面上方的「實例設定檔」列新增設定檔，各自按「搶票」啟動。
+
+**命令列**：
 ```bash
 cd tickets_hunter/src
-python config_launcher.py
+python nodriver_tixcraft.py --input settings_A.json
 ```
+
+運作機制見[多開實例](../03-mechanisms/17-multi-instance.md)。
 
 ---
 
@@ -241,60 +238,6 @@ TicketPlus 搶票耗時: 1.823 秒
 
 ---
 
-## 常見問題
-
-### Python 版本問題
-
-**問題**：`ModuleNotFoundError` 或套件安裝失敗
-
-**解決**：確認使用 Python 3.11
-```bash
-python --version
-
-# 使用 virtualenv 隔離環境
-python -m venv .venv
-.venv\Scripts\activate  # Windows
-source .venv/bin/activate  # Mac/Linux
-pip install -r requirement.txt
-```
-
-### OCR 功能無法使用
-
-**問題**：`ModuleNotFoundError: No module named 'ddddocr'`
-
-**解決**：
-```bash
-pip install ddddocr
-```
-
-### ZenDriver 連線失敗
-
-**問題**：`Connection refused` 或 `Cannot connect to browser`
-
-**解決**：
-1. 確認沒有其他 Chrome 實例在執行
-2. 關閉所有 Chrome 視窗後重試
-3. 檢查防火牆設定
-
-### 程式立即暫停
-
-**問題**：程式啟動後立即進入暫停狀態
-
-**解決**：刪除暫停標記檔案
-```bash
-rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
-```
-
-### 編碼錯誤 (cp950)
-
-**問題**：`UnicodeEncodeError: 'cp950' codec can't encode character`
-
-**解決**：
-1. 確認 Python 程式碼中沒有 emoji
-2. 設定環境變數：`set PYTHONIOENCODING=utf-8`
-
----
-
 ## 進階設定
 
 ### 瀏覽器 Profile 設定
@@ -380,14 +323,62 @@ rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
 
 ---
 
-## 相關文件
+## 故障排除
 
-| 文件 | 說明 |
-|------|------|
-| [專案概覽](./project_overview.md) | 整體架構介紹 |
-| [開發規範](../02-development/development_guide.md) | 開發者指南 |
-| [ZenDriver API](../06-api-reference/zendriver_api_guide.md) | ZenDriver 技術文件 |
+### 安裝套件失敗或出現 ModuleNotFoundError
+
+**症狀**：`ModuleNotFoundError` 或套件安裝失敗
+**原因**：使用的 Python 版本不在支援範圍內，或套件裝到了別的環境
+**解法**：確認使用 Python 3.11
+```bash
+python --version
+
+# 使用 virtualenv 隔離環境
+python -m venv .venv
+.venv\Scripts\activate  # Windows
+source .venv/bin/activate  # Mac/Linux
+pip install -r requirement.txt
+```
+
+### OCR 功能無法使用
+
+**症狀**：`ModuleNotFoundError: No module named 'ddddocr'`
+**原因**：沒有安裝 `ddddocr` 套件
+**解法**：
+```bash
+pip install ddddocr
+```
+
+### ZenDriver 連線失敗
+
+**症狀**：`Connection refused` 或 `Cannot connect to browser`
+**原因**：已有其他 Chrome 實例在執行，或連線被防火牆擋下
+**解法**：
+1. 確認沒有其他 Chrome 實例在執行
+2. 關閉所有 Chrome 視窗後重試
+3. 檢查防火牆設定
+
+### 程式啟動後立即暫停
+
+**症狀**：程式啟動後立即進入暫停狀態
+**原因**：上一次執行留下了暫停標記檔案
+**解法**：刪除暫停標記檔案
+```bash
+rm -f MAXBOT_INT28_IDLE.txt src/MAXBOT_INT28_IDLE.txt
+```
+
+### 出現 cp950 編碼錯誤
+
+**症狀**：`UnicodeEncodeError: 'cp950' codec can't encode character`
+**原因**：Windows 主控台預設使用 cp950，無法輸出 emoji 等字元
+**解法**：
+1. 確認 Python 程式碼中沒有 emoji
+2. 設定環境變數：`set PYTHONIOENCODING=utf-8`
 
 ---
 
-**最後更新**: 2026-09-15
+## 相關文件
+
+- [專案架構概覽](project_overview.md) — 整體架構介紹
+- [程式開發規範指南](../02-development/development_guide.md) — 開發者指南
+- [Zendriver API 使用指南](../06-api-reference/zendriver_api_guide.md) — ZenDriver 技術文件

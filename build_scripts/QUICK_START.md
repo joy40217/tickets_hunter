@@ -19,7 +19,7 @@ build_scripts\build_and_test.bat
 ### 功能特點
 
 ✅ **自動化依賴管理**
-- 自動檢測並安裝 requirement.txt 所有依賴
+- 自動偵測並安裝 requirement.txt 所有依賴
 - 自動安裝 PyInstaller
 
 ✅ **完整打包流程**

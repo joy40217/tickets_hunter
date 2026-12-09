@@ -12,13 +12,7 @@ import os
 import random
 import re
 import time
-import traceback
 import webbrowser
-
-try:
-    import ddddocr
-except Exception:
-    pass
 
 from zendriver import cdp
 
@@ -26,6 +20,7 @@ import util
 from nodriver_common import (
     check_and_handle_pause,
     sleep_with_pause_check,
+    wait_before_reload,
     convert_remote_object,
     nodriver_check_checkbox,
     nodriver_check_checkbox_enhanced,
@@ -210,6 +205,12 @@ def _process_queue_it_state(url, state, current_time):
     return False, None
 
 
+# Recovery reloads keep running when the interval is 0, but wait at least this
+# long first, so a ticket page that is still loading is not reloaded on every
+# main-loop pass.
+CONST_RECOVERY_RELOAD_MIN_WAIT = 1.0
+
+
 def _is_page_reload_enabled(config_dict, debug, log_tag):
     """True when auto_reload_page_interval allows a polling reload (issue #396).
 
@@ -219,7 +220,8 @@ def _is_page_reload_enabled(config_dict, debug, log_tag):
     on most of them once per 50ms main-loop pass. A value <= 0 now skips
     those polling reloads. Recovery reloads (TixCraft ticket page, issue
     #174; Ticketmaster after 30 retries, issue #378) do not use this check
-    and keep their original behavior.
+    and still reload at 0; the TixCraft ticket page then waits
+    CONST_RECOVERY_RELOAD_MIN_WAIT first.
     The skip is logged once per call site. A site's mark is cleared the next
     time that same site runs with an interval above 0, so a change between
     two values <= 0 is not logged again. The mark is only set while verbose
@@ -267,6 +269,7 @@ async def nodriver_tixcraft_redirect(tab, url):
             try:
                 has_buy_link = await tab.evaluate(js)
             except Exception:
+                util.create_process_debug_logger().exception("[TIXCRAFT] checking for the buy link failed:")
                 has_buy_link = False
             if not has_buy_link:
                 return ret
@@ -280,8 +283,8 @@ async def nodriver_tixcraft_redirect(tab, url):
                 except:
                     pass  # timeout 沒關係，讓後續邏輯處理
                 ret = True
-            except Exception as exec1:
-                pass
+            except Exception:
+                util.create_process_debug_logger().exception("[TIXCRAFT] opening the game list page failed:")
     return ret
 
 # ============================================
@@ -317,16 +320,16 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
             import json
             zone_info = json.loads(zone_string)
             if debug.enabled:
-                debug.log(f"[TICKETMASTER ZONE] Parsed zone_info via string extraction ({len(zone_info)} zones)")
+                debug.log(f"[TICKETMASTER AREA] Parsed zone_info via string extraction ({len(zone_info)} zones)")
                 if len(zone_info) > 0:
                     sample_id = list(zone_info.keys())[0]
                     sample = zone_info[sample_id]
                     if isinstance(sample, dict) and "groupName" in sample:
-                        debug.log(f"[TICKETMASTER ZONE] Sample zone '{sample_id}' groupName: {sample['groupName']}")
+                        debug.log(f"[TICKETMASTER AREA] Sample zone '{sample_id}' groupName: {sample['groupName']}")
             return zone_info
 
-    except Exception as exc:
-        debug.log(f"[TICKETMASTER ZONE] String extraction failed: {exc}")
+    except Exception:
+        debug.exception("[TICKETMASTER AREA] String extraction failed:")
 
     # Try method 2: Direct JavaScript evaluation (fallback)
     try:
@@ -369,8 +372,7 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
 
             if debug.enabled:
                 zone_type = "dict" if isinstance(zone_info, dict) else "list"
-                debug.log(f"[TICKETMASTER ZONE] Successfully parsed zone_info ({len(zone_info)} zones, type: {zone_type})")
-                debug.log(f"[TICKETMASTER ZONE] RemoteObject converted to standard format")
+                debug.log(f"[TICKETMASTER AREA] Successfully parsed zone_info ({len(zone_info)} zones, type: {zone_type})")
 
                 # Print detailed structure for debugging
                 if len(zone_info) > 0:
@@ -381,63 +383,59 @@ async def nodriver_ticketmaster_parse_zone_info(tab, config_dict):
                             sample_id = "index_0"
 
                             # Diagnostic for List format
-                            debug.log(f"[TICKETMASTER ZONE] List first item type: {type(sample)}")
+                            debug.log(f"[TICKETMASTER AREA] List first item type: {type(sample)}")
 
                             if isinstance(sample, dict):
                                 sample_keys = list(sample.keys())[:10]  # First 10 keys
-                                debug.log(f"[TICKETMASTER ZONE] List item keys (first 10): {sample_keys}")
+                                debug.log(f"[TICKETMASTER AREA] List item keys (first 10): {sample_keys}")
 
                                 # Check for zone_id fields
                                 zone_id_field = None
                                 for field in ["sectionCode", "id", "zoneId", "areaNo"]:
                                     if field in sample:
                                         zone_id_field = field
-                                        debug.log(f"[TICKETMASTER ZONE] Found zone_id field: '{field}' = '{sample.get(field)}'")
+                                        debug.log(f"[TICKETMASTER AREA] Found zone_id field: '{field}' = '{sample.get(field)}'")
                                         break
 
                                 if not zone_id_field:
-                                    debug.log(f"[TICKETMASTER ZONE] WARNING: No zone_id field found (sectionCode, id, zoneId, areaNo)")
+                                    debug.log("[TICKETMASTER AREA] WARNING: No zone_id field found (sectionCode, id, zoneId, areaNo)")
 
                             elif isinstance(sample, (list, tuple)):
-                                debug.log(f"[TICKETMASTER ZONE] List item is tuple/list with {len(sample)} elements")
+                                debug.log(f"[TICKETMASTER AREA] List item is tuple/list with {len(sample)} elements")
                                 if len(sample) > 0:
-                                    debug.log(f"[TICKETMASTER ZONE] First element type: {type(sample[0])}")
+                                    debug.log(f"[TICKETMASTER AREA] First element type: {type(sample[0])}")
                                     if isinstance(sample[0], str):
-                                        debug.log(f"[TICKETMASTER ZONE] First element (zone_id): {sample[0]}")
+                                        debug.log(f"[TICKETMASTER AREA] First element (zone_id): {sample[0]}")
                                 if len(sample) > 1:
-                                    debug.log(f"[TICKETMASTER ZONE] Second element type: {type(sample[1])}")
+                                    debug.log(f"[TICKETMASTER AREA] Second element type: {type(sample[1])}")
                                     zone_data = sample[1]
                                     if isinstance(zone_data, dict):
                                         # Check if conversion successful
                                         if "groupName" in zone_data:
-                                            debug.log(f"[TICKETMASTER ZONE] [OK] groupName found: {zone_data.get('groupName')}")
+                                            debug.log(f"[TICKETMASTER AREA] [OK] groupName found: {zone_data.get('groupName')}")
                                         elif "type" in zone_data and "value" in zone_data:
-                                            debug.log(f"[TICKETMASTER ZONE] [FAIL] Still RemoteObject format (has 'type' and 'value' keys)")
-                                            # Try to convert again
-                                            zone_data = convert_remote_object(zone_data)
-                                            # Update in the list
-                                            sample[1] = zone_data
-                                            zone_info[0] = sample
-                                            if "groupName" in zone_data:
-                                                debug.log(f"[TICKETMASTER ZONE] [OK] After re-conversion, groupName found: {zone_data.get('groupName')}")
+                                            # Diagnostics only: get_ticketmaster_target_area converts
+                                            # every such item itself. This block used to convert and
+                                            # write back the first item, so verbose changed the data.
+                                            debug.log("[TICKETMASTER AREA] First zone still in RemoteObject format, it is converted when areas are matched")
                                         else:
-                                            debug.log(f"[TICKETMASTER ZONE] zone_data keys: {list(zone_data.keys())[:10]}")
+                                            debug.log(f"[TICKETMASTER AREA] zone_data keys: {list(zone_data.keys())[:10]}")
                             else:
-                                debug.log(f"[TICKETMASTER ZONE] WARNING: Unknown list item format")
+                                debug.log("[TICKETMASTER AREA] WARNING: Unknown list item format")
                         else:
                             # Dict format
                             sample_id = list(zone_info.keys())[0]
                             sample = zone_info[sample_id]
-                            debug.log(f"[TICKETMASTER ZONE] Sample zone_id: {sample_id}")
+                            debug.log(f"[TICKETMASTER AREA] Sample zone_id: {sample_id}")
 
                         sample_keys = list(sample.keys()) if isinstance(sample, dict) else []
                         if sample_keys:
-                            debug.log(f"[TICKETMASTER ZONE] Sample structure keys: {sample_keys[:10]}")  # First 10 keys
-                    except Exception as diag_exc:
-                        debug.log(f"[TICKETMASTER ZONE] Diagnostic logging failed: {diag_exc}")
+                            debug.log(f"[TICKETMASTER AREA] Sample structure keys: {sample_keys[:10]}")  # First 10 keys
+                    except Exception:
+                        debug.exception("[TICKETMASTER AREA] Diagnostic logging failed:")
 
-    except Exception as exc:
-        debug.log(f"[TICKETMASTER ZONE] JavaScript evaluation failed: {exc}")
+    except Exception:
+        debug.exception("[TICKETMASTER AREA] JavaScript evaluation failed:")
 
     return zone_info
 
@@ -530,12 +528,11 @@ def get_ticketmaster_target_area(config_dict, area_keyword_item, zone_info):
             if "price" in zone_data and len(zone_data["price"]) > 0:
                 row_text += " " + zone_data["price"][0].get("ticketPrice", "")
         except:
-            pass
+            debug.exception("[TICKETMASTER AREA] reading a zone entry failed:")
 
         if debug.enabled:
             # Show human-readable zone info instead of just zone_id
             display_name = f"{group_name} {description}".strip() if group_name or description else zone_id
-            debug.log(f"[TICKETMASTER AREA] Processing zone: {zone_id} ({display_name})")
 
         if not row_text.strip():
             continue
@@ -658,8 +655,8 @@ async def nodriver_ticketmaster_get_ticketPriceList(tab, config_dict):
     except asyncio.TimeoutError:
         debug.log("[TICKETMASTER TICKET] Timeout waiting for mapContainer")
         return None
-    except Exception as e:
-        debug.log(f"[TICKETMASTER TICKET] Error: {e}")
+    except Exception:
+        debug.exception("[TICKETMASTER TICKET] Error:")
         return None
 
 # ============================================
@@ -714,7 +711,6 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
         debug.log("[TICKETMASTER DATE] No dates found on page")
         return False
 
-    debug.log(f"[TICKETMASTER DATE] Found {len(area_list)} date blocks")
 
     # Filter date blocks
     for row in area_list:
@@ -722,6 +718,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
             row_html = await row.get_html()
             row_text = util.remove_html_tags(row_html)
         except:
+            debug.exception("[TICKETMASTER DATE] reading a date row failed, stopping the scan:")
             break
 
         if not row_text:
@@ -759,12 +756,12 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
             row_text = util.remove_html_tags(row_html)
             formated_area_list_text.append(row_text)
         except:
+            debug.exception("[TICKETMASTER DATE] reading the text of a date row failed:")
             formated_area_list_text.append("")
 
     # T004-T008: Early return pattern (Feature 003)
     if not date_keyword:
         matched_blocks = formated_area_list
-        debug.log(f"[TICKETMASTER DATE KEYWORD] No keyword specified, using all {len(formated_area_list)} dates")
     else:
         # Early return pattern - iterate keywords in priority order
         matched_blocks = []
@@ -778,12 +775,9 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
 
             # T005: Start checking keywords log
             debug.log(f"[TICKETMASTER DATE KEYWORD] Start checking keywords in order: {keyword_array}")
-            debug.log(f"[TICKETMASTER DATE KEYWORD] Total keyword groups: {len(keyword_array)}")
-            debug.log(f"[TICKETMASTER DATE KEYWORD] Checking against {len(formated_area_list_text)} available dates...")
 
             # Iterate keywords in priority order (early return)
             for keyword_index, keyword_item_set in enumerate(keyword_array):
-                debug.log(f"[TICKETMASTER DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item_set}")
 
                 # Check all rows for this keyword
                 for i, row_text in enumerate(formated_area_list_text):
@@ -791,9 +785,10 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                     is_match = False
 
                     if isinstance(keyword_item_set, str):
-                        # OR logic: single keyword
-                        normalized_keyword = re.sub(r'\s+', ' ', keyword_item_set)
-                        is_match = normalized_keyword in normalized_row_text
+                        # Single keyword: space-separated words are ANDed ("週六 19:30"
+                        # needs both words), as the settings help and guide describe.
+                        keyword_parts = re.sub(r'\s+', ' ', keyword_item_set).strip().split(' ')
+                        is_match = all(kw in normalized_row_text for kw in keyword_parts)
                     elif isinstance(keyword_item_set, list):
                         # AND logic: all keywords must match
                         normalized_keywords = [re.sub(r'\s+', ' ', kw) for kw in keyword_item_set]
@@ -811,40 +806,30 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                         matched_blocks = [formated_area_list[i]]
                         target_row_found = True
                         keyword_matched_index = keyword_index
-                        debug.log(f"[TICKETMASTER DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item_set}'")
-                        debug.log(f"[TICKETMASTER DATE SELECT] Selected date: {row_text[:80]} (keyword match)")
+                        debug.log(f"[TICKETMASTER DATE SELECT] Selected date: {row_text[:80]} (keyword #{keyword_index + 1} '{keyword_item_set}' matched)")
                         break  # Early Return - stop checking other rows
 
                 if target_row_found:
                     # EARLY RETURN: Stop checking further keywords
                     break
 
-            # T007: All keywords failed log
-            if not target_row_found:
-                debug.log(f"[TICKETMASTER DATE KEYWORD] All keywords failed to match")
 
-        except Exception as e:
-            debug.log(f"[TICKETMASTER DATE KEYWORD] Parsing error: {e}")
+        except Exception:
+            debug.exception("[TICKETMASTER DATE KEYWORD] Parsing error:")
             matched_blocks = []
 
     # Match result summary
-    debug.log(f"[TICKETMASTER DATE KEYWORD] ========================================")
-    debug.log(f"[TICKETMASTER DATE KEYWORD] Match Summary:")
-    debug.log(f"[TICKETMASTER DATE KEYWORD]   Total dates available: {len(formated_area_list) if formated_area_list else 0}")
-    debug.log(f"[TICKETMASTER DATE KEYWORD]   Total dates matched: {len(matched_blocks) if matched_blocks else 0}")
-    debug.log(f"[TICKETMASTER DATE KEYWORD] ========================================")
+    debug.log(f"[TICKETMASTER DATE KEYWORD] {len(matched_blocks) if matched_blocks else 0} of {len(formated_area_list) if formated_area_list else 0} available dates matched")
 
     # T018-T020: Conditional fallback based on date_auto_fallback switch
     if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and formated_area_list is not None and len(formated_area_list) > 0:
         if date_auto_fallback:
             # T018: Fallback enabled - use auto_select_mode
-            debug.log(f"[TICKETMASTER DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[TICKETMASTER DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
+            debug.log(f"[TICKETMASTER DATE FALLBACK] No keyword matched, auto fallback: selecting available date based on date_select_order='{auto_select_mode}'")
             matched_blocks = formated_area_list
         else:
             # T019: Fallback disabled - strict mode
-            debug.log(f"[TICKETMASTER DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[TICKETMASTER DATE SELECT] No date selected")
+            debug.log("[TICKETMASTER DATE SELECT] No date selected: no keyword matched and date_auto_fallback is off")
 
     # Select target
     if formated_area_list is None or len(formated_area_list) == 0:
@@ -871,7 +856,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                         if known_id:
                             known_target_ids.add(known_id)
                 except Exception:
-                    pass
+                    debug.exception("[TICKETMASTER DATE] listing the open tabs failed:")
 
                 await link_element.click()
                 is_date_clicked = True
@@ -887,11 +872,11 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
                         await extra_tab.close()
                         debug.log("[TICKETMASTER DATE] Closed the tab opened by the click")
                     except Exception:
-                        pass
+                        debug.exception("[TICKETMASTER DATE] closing the tab opened by the click failed:")
                     await tab.sleep(0.2)
 
-        except Exception as exc:
-            debug.log(f"[TICKETMASTER DATE] Failed to click link: {exc}")
+        except Exception:
+            debug.exception("[TICKETMASTER DATE] Failed to click link:")
 
     # Auto reload if no match
     if auto_reload_coming_soon_page_enable and not is_date_clicked and len(formated_area_list) == 0 and _is_page_reload_enabled(config_dict, debug, "TICKETMASTER DATE"):
@@ -909,7 +894,7 @@ async def nodriver_ticketmaster_date_auto_select(tab, config_dict):
             await tab.reload()
             await tab.sleep(0.3)
         except:
-            pass
+            debug.exception("[TICKETMASTER DATE] auto reload failed:")
 
     return is_date_clicked
 
@@ -925,7 +910,6 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
 
     area_keyword = config_dict.get("area_auto_select", {}).get("area_keyword", "").strip()
 
-    debug.log(f"[TICKETMASTER AREA] area_keyword: {area_keyword}")
 
     is_need_refresh = False
     matched_blocks = None
@@ -936,11 +920,9 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
     if area_keyword:
         area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
 
-        debug.log(f"[TICKETMASTER AREA] Parsed keyword groups: {area_keyword_array}")
 
         # Early Return Pattern: Try each keyword group with priority
         for idx, area_keyword_item in enumerate(area_keyword_array):
-            debug.log(f"[TICKETMASTER AREA] Trying keyword group {idx + 1}/{len(area_keyword_array)}: '{area_keyword_item}'")
 
             is_need_refresh, matched_blocks = get_ticketmaster_target_area(config_dict, area_keyword_item, zone_info)
 
@@ -971,7 +953,6 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
         try:
             # Execute JavaScript to select area
             click_area_javascript = f'areaTicket("{target_area}", "map");'
-            debug.log(f"[TICKETMASTER AREA] Executing: {click_area_javascript}")
 
             await tab.evaluate(click_area_javascript)
 
@@ -990,8 +971,8 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
 
             debug.log(f"[TICKETMASTER AREA] Selected zone: {target_area}")
 
-        except Exception as exc:
-            debug.log(f"[TICKETMASTER AREA] Failed to execute JavaScript: {exc}")
+        except Exception:
+            debug.exception("[TICKETMASTER AREA] Failed to execute JavaScript:")
 
     # Auto refresh if needed (only when keyword is specified but no match)
     if is_need_refresh:
@@ -1002,12 +983,12 @@ async def nodriver_ticketmaster_area_auto_select(tab, config_dict, zone_info):
             # Keyword specified but no match → might need to wait for availability
             debug.log("[TICKETMASTER AREA] No areas matched keyword, reloading page...")
             try:
-                reload_interval = util.get_reload_interval(config_dict)
-                if reload_interval > 0:
-                    await tab.sleep(reload_interval)
-                await tab.reload()
+                interval = util.get_reload_interval(config_dict)
+                # wait_before_reload ends early on pause or stop; skip the reload then.
+                if not (interval > 0 and await wait_before_reload(interval, config_dict)):
+                    await tab.reload()
             except:
-                pass
+                debug.exception("[TICKETMASTER AREA] auto reload failed:")
         elif not area_keyword:
             # No keyword but no areas → likely a data parsing issue, don't reload
             debug.log("[TICKETMASTER AREA] No areas available (possible zone_info parsing issue)")
@@ -1028,14 +1009,15 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
     # Get ticket price list (area must already be selected by caller)
     table_select = await nodriver_ticketmaster_get_ticketPriceList(tab, config_dict)
     if not table_select:
+        debug.log("[TICKETMASTER TICKET] Ticket price list not found, cannot set the ticket number")
         return False
 
     # Find select element
     select_element = None
     try:
         select_element = await table_select.query_selector('select')
-    except Exception as exc:
-        debug.log(f"[TICKETMASTER TICKET] Failed to find select: {exc}")
+    except Exception:
+        debug.exception("[TICKETMASTER TICKET] Failed to find select:")
         return False
 
     if not select_element:
@@ -1046,7 +1028,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
     try:
         await select_element.update()
     except:
-        pass
+        debug.exception("[TICKETMASTER TICKET] refreshing the ticket select element failed:")
 
     # Check if element is enabled
     try:
@@ -1055,8 +1037,8 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
         if is_disabled:
             debug.log("[TICKETMASTER TICKET] Select element is disabled")
             return False
-    except Exception as exc:
-        debug.log(f"[TICKETMASTER TICKET] Failed to check disabled status: {exc}")
+    except Exception:
+        debug.exception("[TICKETMASTER TICKET] Failed to check disabled status:")
         pass
 
     # Ticketmaster shares the TixCraft backend but has its own DOM, so it needs
@@ -1081,7 +1063,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
                 }})();
             ''')
         except:
-            pass
+            debug.exception("[TICKETMASTER TICKET] reading the selected ticket number failed:")
 
     if current_value and current_value != "0" and current_value.isnumeric():
         # A leftover value from an earlier round (or from the site itself) must
@@ -1100,7 +1082,7 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
                     await auto_mode_button.click()
                     debug.log("[TICKETMASTER TICKET] Clicked #autoMode button")
             except:
-                pass
+                debug.exception("[TICKETMASTER TICKET] clicking #autoMode failed:")
             return True
         debug.log(f"[TICKETMASTER TICKET] Existing ticket number {current_value} "
                   f"does not satisfy target {ticket_number}, re-selecting")
@@ -1179,14 +1161,14 @@ async def nodriver_ticketmaster_assign_ticket_number(tab, config_dict):
                     await auto_mode_button.click()
                     debug.log("[TICKETMASTER TICKET] Clicked #autoMode button")
             except:
-                pass
+                debug.exception("[TICKETMASTER TICKET] clicking #autoMode failed:")
             return True
         else:
             debug.log(f"[TICKETMASTER TICKET] Failed to set ticket number: {result.get('error') if result else 'no result'}")
             return False
 
-    except Exception as exc:
-        debug.log(f"[TICKETMASTER TICKET] Exception setting ticket number: {exc}")
+    except Exception:
+        debug.exception("[TICKETMASTER TICKET] Exception setting ticket number:")
         return False
 
 # ============================================
@@ -1374,7 +1356,7 @@ async def nodriver_ticketmaster_captcha(tab, config_dict, ocr, captcha_browser):
 
                         if modal_content and isinstance(modal_content, dict) and modal_content.get('found'):
                             error_detected = True
-                            debug.log(f"[TICKETMASTER CAPTCHA] Error modal detected")
+                            debug.log("[TICKETMASTER CAPTCHA] Error modal detected")
 
                             # Try to click confirm/OK button to dismiss modal
                             dismiss_result = await tab.evaluate('''
@@ -1530,7 +1512,7 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
         input_info = util.parse_nodriver_result(input_info)
 
         if not input_info or not input_info.get('exists', False):
-            debug.log("[VERIFY FORM] Input field not found:", input_text_css)
+            debug.log("[TIXCRAFT VERIFY FORM] Input field not found:", input_text_css)
             return is_answer_sent, fail_list
 
         # TixCraft binds the ajax submit handler on jQuery ready. Submitting
@@ -1554,8 +1536,8 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
 
         inputed_value = input_info.get('value', '')
 
-        debug.log(f"[VERIFY FORM] Current input value: '{inputed_value}'")
-        debug.log(f"[VERIFY FORM] Answer to fill: '{inferred_answer_string}'")
+        debug.log(f"[TIXCRAFT VERIFY FORM] Current input value: '{inputed_value}'")
+        debug.log(f"[TIXCRAFT VERIFY FORM] Answer to fill: '{inferred_answer_string}'")
 
         if len(inferred_answer_string) > 0:
             # Fill the answer if different from current value
@@ -1573,7 +1555,7 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     }})()
                 ''')
 
-                debug.log(f"[VERIFY FORM] Filled answer: {inferred_answer_string}")
+                debug.log(f"[TIXCRAFT VERIFY FORM] Filled answer: {inferred_answer_string}")
 
             # Submit the form
             is_button_clicked = False
@@ -1602,7 +1584,7 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     }})()
                 ''')
                 is_button_clicked = True
-                debug.log("[VERIFY FORM] Submitted by Enter key")
+                debug.log("[TIXCRAFT VERIFY FORM] Submitted by Enter key")
             elif len(next_step_button_css) > 0:
                 # Click the submit button
                 try:
@@ -1610,15 +1592,15 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     if btn:
                         await btn.click()
                         is_button_clicked = True
-                        debug.log(f"[VERIFY FORM] Clicked submit button: {next_step_button_css}")
+                        debug.log(f"[TIXCRAFT VERIFY FORM] Clicked submit button: {next_step_button_css}")
                 except Exception as btn_exc:
-                    debug.log(f"[VERIFY FORM] Failed to click button: {btn_exc}")
+                    debug.log(f"[TIXCRAFT VERIFY FORM] Failed to click button: {btn_exc}")
 
             if is_button_clicked:
                 _state.pop("verify_ready_wait", None)
                 is_answer_sent = True
                 fail_list.append(inferred_answer_string)
-                debug.log(f"[VERIFY FORM] Answer sent, attempt #{len(fail_list)}")
+                debug.log(f"[TIXCRAFT VERIFY FORM] Answer sent, attempt #{len(fail_list)}")
 
                 # Wait and check for alert
                 await asyncio.sleep(0.3)
@@ -1634,10 +1616,10 @@ async def nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fa
                     }})()
                 ''')
                 await asyncio.sleep(check_input_interval)
-                debug.log("[VERIFY FORM] No answer, focused input field")
+                debug.log("[TIXCRAFT VERIFY FORM] No answer, focused input field")
 
     except Exception as exc:
-        debug.log(f"[VERIFY FORM] Error: {exc}")
+        debug.log(f"[TIXCRAFT VERIFY FORM] Error: {exc}")
 
     return is_answer_sent, fail_list
 
@@ -1666,7 +1648,7 @@ async def nodriver_tixcraft_input_check_code(tab, config_dict, fail_list, questi
         if len(answer_list)==0:
             discount_code_fallback = (config_dict["advanced"].get("discount_code") or "").strip()
             if discount_code_fallback and _is_serial_code_question(question_text):
-                debug.log("[VERIFY] Using discount_code as serial-code fallback answer")
+                debug.log("[TIXCRAFT VERIFY] Using discount_code as serial-code fallback answer")
                 answer_list = [discount_code_fallback]
 
         inferred_answer_string = ""
@@ -1675,8 +1657,8 @@ async def nodriver_tixcraft_input_check_code(tab, config_dict, fail_list, questi
                 inferred_answer_string = answer_item
                 break
 
-        debug.log("inferred_answer_string:", inferred_answer_string)
-        debug.log("answer_list:", answer_list)
+        debug.log("[TIXCRAFT VERIFY] inferred_answer_string:", inferred_answer_string)
+        debug.log("[TIXCRAFT VERIFY] answer_list:", answer_list)
 
         # PS: auto-focus() when empty inferred_answer_string with empty inputed text value.
         input_text_css = "input[name='checkCode']"
@@ -1686,6 +1668,23 @@ async def nodriver_tixcraft_input_check_code(tab, config_dict, fail_list, questi
         is_answer_sent, fail_list = await nodriver_fill_verify_form(tab, config_dict, inferred_answer_string, fail_list, input_text_css, next_step_button_css, submit_by_enter, check_input_interval)
 
     return fail_list
+
+def _tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword=""):
+    """Why nodriver_tixcraft_date_auto_select ended without opening a date, in one phrase."""
+    if not area_list:
+        return "no date rows on the page"
+    if is_coming_soon:
+        return "sale has not started (countdown on the page)"
+    if not formated_area_list:
+        return (f"none of the {len(area_list)} dates is available "
+                "(sold out, excluded by keyword_exclude, or no buy button)")
+    if not matched_blocks:
+        return (f"none of the {len(formated_area_list)} available dates matched {date_keyword} "
+                "and date_auto_fallback is off")
+    if target_area:
+        return "the selected date could not be clicked"
+    return "no date chosen"
+
 
 async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name):
     debug = util.create_debug_logger(config_dict)
@@ -1733,7 +1732,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         try:
             area_list = await tab.query_selector_all('#gameList > table > tbody > tr')
         except:
-            pass
+            debug.exception("[DATE SELECT] query for the #gameList rows failed:")
 
     # Language detection for coming soon
     is_coming_soon = False
@@ -1747,6 +1746,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         try:
             _state['html_lang'] = await tab.evaluate('document.documentElement.lang') or 'en-US'
         except:
+            debug.exception("[DATE SELECT] reading the page language failed, assuming en-US:")
             _state['html_lang'] = 'en-US'
     html_lang = _state['html_lang']
 
@@ -1765,7 +1765,7 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 "Array.from(document.querySelectorAll('#gameList > table > tbody > tr')).map(r => r.outerHTML)"
             )
         except:
-            pass
+            debug.exception("[DATE SELECT] reading all date rows in one call failed, reading them one by one:")
         for i, row in enumerate(area_list):
             try:
                 if all_row_htmls and i < len(all_row_htmls):
@@ -1774,15 +1774,16 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                     row_html = await row.get_html()
                 row_text = util.remove_html_tags(row_html)
             except:
+                debug.exception("[DATE SELECT] reading a date row failed, stopping the scan:")
                 break
 
             if row_text and not util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
                 # Check coming soon
                 if all(cond in row_text for cond in coming_soon_condictions_list):
                     is_coming_soon = True
-                    debug.log(f"[DATE SELECT] Detected coming soon countdown")
+                    debug.log("[DATE SELECT] Detected coming soon countdown")
                     if auto_reload_coming_soon_page_enable:
-                        debug.log(f"[DATE SELECT] auto_reload_coming_soon_page=true, will reload and retry")
+                        debug.log("[DATE SELECT] auto_reload_coming_soon_page=true, will reload and retry")
                         break
                     else:
                         # Skip this row (don't add to formated_area_list)
@@ -1807,8 +1808,8 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         # T004-T008: NEW LOGIC - Early return pattern (Feature 003)
         # Keyword priority matching: first match wins and stops immediately
         if not date_keyword:
+            # Reported with the selected date below, or with the reason when none is left.
             matched_blocks = formated_area_list
-            debug.log(f"[DATE KEYWORD] No keyword specified, using all {len(formated_area_list)} dates")
         else:
             # NEW: Early return pattern - iterate keywords in order
             matched_blocks = []
@@ -1820,24 +1821,20 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 import re
                 keyword_array = json.loads("[" + date_keyword + "]")
 
-                # T005: Start checking keywords log
-                debug.log(f"[DATE KEYWORD] Start checking keywords in order: {keyword_array}")
-                debug.log(f"[DATE KEYWORD] Total keyword groups: {len(keyword_array)}")
-                debug.log(f"[DATE KEYWORD] Checking against {len(formated_area_list_text)} available dates...")
+                # T005: the keywords are named in the line that reports the outcome.
 
                 # NEW: Iterate keywords in priority order (early return)
                 for keyword_index, keyword_item_set in enumerate(keyword_array):
-                    debug.log(f"[DATE KEYWORD] Checking keyword #{keyword_index + 1}: {keyword_item_set}")
-
                     # Check all rows for this keyword
                     for i, row_text in enumerate(formated_area_list_text):
                         normalized_row_text = re.sub(r'\s+', ' ', row_text)
                         is_match = False
 
                         if isinstance(keyword_item_set, str):
-                            # OR logic: single keyword
-                            normalized_keyword = re.sub(r'\s+', ' ', keyword_item_set)
-                            is_match = normalized_keyword in normalized_row_text
+                            # Single keyword: space-separated words are ANDed ("週六 19:30"
+                            # needs both words), as the settings help and guide describe.
+                            keyword_parts = re.sub(r'\s+', ' ', keyword_item_set).strip().split(' ')
+                            is_match = all(kw in normalized_row_text for kw in keyword_parts)
                         elif isinstance(keyword_item_set, list):
                             # AND logic: all keywords must match
                             normalized_keywords = [re.sub(r'\s+', ' ', kw) for kw in keyword_item_set]
@@ -1849,20 +1846,18 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                             matched_blocks = [formated_area_list[i]]
                             target_row_found = True
                             keyword_matched_index = keyword_index
-                            debug.log(f"[DATE KEYWORD] Keyword #{keyword_index + 1} matched: '{keyword_item_set}'")
-                            debug.log(f"[DATE SELECT] Selected date: {row_text[:80]} (keyword match)")
+                            debug.log(f"[DATE SELECT] Selected date: {row_text[:80]} (keyword #{keyword_index + 1} '{keyword_item_set}' matched)")
                             break
 
                     if target_row_found:
                         # EARLY RETURN: Stop checking further keywords
                         break
 
-                # T007: All keywords failed log
-                if not target_row_found:
-                    debug.log(f"[DATE KEYWORD] All keywords failed to match")
+                # T007: "no keyword matched" is reported by the fallback line or,
+                # with fallback off, by the reason logged before the reload.
 
-            except Exception as e:
-                debug.log(f"[DATE KEYWORD] Parsing error: {e}")
+            except Exception:
+                debug.exception("[DATE KEYWORD] Parsing error:")
                 # On error, use mode selection
                 matched_blocks = []
 
@@ -1870,20 +1865,17 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
     if matched_blocks is not None and len(matched_blocks) == 0 and date_keyword and formated_area_list is not None and len(formated_area_list) > 0:
         if date_auto_fallback:
             # T018: Fallback enabled - use auto_select_mode
-            debug.log(f"[DATE FALLBACK] date_auto_fallback=true, triggering auto fallback")
-            debug.log(f"[DATE FALLBACK] Selecting available date based on date_select_order='{auto_select_mode}'")
+            debug.log(f"[DATE FALLBACK] None of the {len(formated_area_list)} available dates matched {date_keyword}, date_auto_fallback=true: choosing by date_select_order='{auto_select_mode}'")
             matched_blocks = formated_area_list
         else:
-            # T019: Fallback disabled - strict mode (no selection, but still reload)
-            debug.log(f"[DATE FALLBACK] date_auto_fallback=false, fallback is disabled")
-            debug.log(f"[DATE SELECT] No date selected")
-            # Don't return - let reload logic execute below
-            # matched_blocks remains None (no selection will be made)
+            # T019: Fallback disabled - strict mode (no selection, but still reload).
+            # Don't return - let reload logic execute below; the reason is
+            # logged there, together with the reload.
+            pass
 
     # T020: Handle case when formated_area_list is empty or None (all options excluded or sold out)
     if formated_area_list is None or len(formated_area_list) == 0:
-        debug.log(f"[DATE FALLBACK] No available options after exclusion")
-        # Don't return - let reload logic execute at function end
+        # Don't return - let reload logic execute at function end, which logs why.
         is_date_clicked = False
         target_area = None  # Skip selection when no options available
     elif matched_blocks is None or len(matched_blocks) == 0:
@@ -1893,18 +1885,16 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
     else:
         target_area = util.get_target_item_from_matched_list(matched_blocks, auto_select_mode)
 
-    if debug.enabled:
-        if target_area and matched_blocks:
-            # Find which index was selected
-            try:
-                target_index = matched_blocks.index(target_area) if target_area in matched_blocks else -1
-                debug.log(f"[DATE SELECT] Auto-select mode: {auto_select_mode}")
-                debug.log(f"[DATE SELECT] Selected target: #{target_index + 1}/{len(matched_blocks)}")
-            except:
-                debug.log(f"[DATE SELECT] Auto-select mode: {auto_select_mode}")
-                debug.log(f"[DATE SELECT] Target selected from {len(matched_blocks)} matched dates")
-        elif not matched_blocks or len(matched_blocks) == 0:
-            debug.log(f"[DATE SELECT] No target selected (matched_blocks is empty)")
+    # A keyword match was already reported with its date; here only a choice
+    # among all available dates (no keyword, or fallback) needs saying.
+    if debug.enabled and target_area and matched_blocks and matched_blocks is formated_area_list:
+        no_keyword_note = "" if date_keyword else ", no date keyword"
+        try:
+            target_index = matched_blocks.index(target_area)
+            debug.log(f"[DATE SELECT] Selected date #{target_index + 1} of {len(matched_blocks)}: "
+                      f"{formated_area_list_text[target_index][:80]} (date_select_order: {auto_select_mode}{no_keyword_note})")
+        except:
+            debug.log(f"[DATE SELECT] Selected a date from {len(matched_blocks)} candidates (date_select_order: {auto_select_mode}{no_keyword_note})")
 
     is_date_clicked = False
 
@@ -1915,8 +1905,6 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
         # IMPORTANT: Search within target_area, not the whole page
         click_method_used = None
         try:
-            debug.log("[DATE SELECT] Trying button[data-href] method within target_area...")
-
             # Method 1: button[data-href] within target_area (tixcraft/indievox specific)
             # 使用 NoDriver Element API 取得 data-href
             button_with_href = await target_area.query_selector('button[data-href]')
@@ -1927,81 +1915,79 @@ async def nodriver_tixcraft_date_auto_select(tab, url, config_dict, domain_name)
                 button_attrs = button_with_href.attrs or {}
                 data_href = button_attrs.get('data-href')
 
-                if debug.enabled:
-                    if data_href:
-                        debug.log(f"[DATE SELECT] button[data-href] found in target_area: {data_href}")
-                    else:
-                        debug.log("[DATE SELECT] button[data-href] found but no href value")
+                if not data_href:
+                    debug.log("[DATE SELECT] button[data-href] found but no href value")
 
                 if data_href:
-                    debug.log("[DATE SELECT] Navigating via button[data-href]...")
                     await tab.get(data_href)
                     is_date_clicked = True
                     click_method_used = "button[data-href]"
-                    debug.log("[DATE SELECT] Successfully navigated via button[data-href]")
+                    debug.log(f"[DATE SELECT] Opened the date via button[data-href]: {data_href}")
             else:
-                debug.log("[DATE SELECT] No button[data-href] in target_area, will try fallback methods")
-        except Exception as e:
-            debug.log(f"[DATE SELECT] button[data-href] method failed: {e}")
+                debug.log("[DATE SELECT] No button[data-href] in the date row, trying a link or button")
+        except Exception:
+            debug.exception("[DATE SELECT] button[data-href] method failed:")
 
         # Method 2: regular link or button click
         if not is_date_clicked:
             try:
-                debug.log("[DATE SELECT] Trying link <a[href]> method within target_area...")
-
                 # Try link first (ticketmaster, etc)
                 link = await target_area.query_selector('a[href]')
                 if link:
-                    debug.log("[DATE SELECT] Link found in target_area, clicking...")
                     await link.click()
                     is_date_clicked = True
                     click_method_used = "link <a[href]>"
-                    debug.log("[DATE SELECT] Successfully clicked via link")
+                    debug.log("[DATE SELECT] Clicked the date via its link")
                 else:
-                    debug.log("[DATE SELECT] No link found, trying regular button within target_area...")
-
                     # Try regular button
                     button = await target_area.query_selector('button')
                     if button:
-                        debug.log("[DATE SELECT] Regular button found in target_area, clicking...")
                         await button.click()
                         is_date_clicked = True
                         click_method_used = "regular button"
-                        debug.log("[DATE SELECT] Successfully clicked via regular button")
+                        debug.log("[DATE SELECT] Clicked the date via its button")
                     else:
-                        debug.log("[DATE SELECT] No clickable element found in target_area")
-            except Exception as e:
-                debug.log(f"[DATE SELECT] Click error: {e}")
+                        debug.log("[DATE SELECT] No link or button in the date row")
+            except Exception:
+                debug.exception("[DATE SELECT] Click error:")
 
-        # Final summary
-        if debug.enabled:
-            if is_date_clicked and click_method_used:
-                debug.log(f"[DATE SELECT] ========================================")
-                debug.log(f"[DATE SELECT] Date selection completed successfully")
-                debug.log(f"[DATE SELECT] Method used: {click_method_used}")
-                debug.log(f"[DATE SELECT] ========================================")
-            elif not is_date_clicked:
-                debug.log(f"[DATE SELECT] ========================================")
-                debug.log("[DATE SELECT] All click methods failed")
-                debug.log(f"[DATE SELECT] ========================================")
+    # Auto refresh if no date was selected (for strict mode or sold out scenarios).
+    # One line says why nothing was opened and what happens next.
+    is_reload_enabled = not is_date_clicked and _is_page_reload_enabled(config_dict, debug, "DATE SELECT")
+    # Read once, so the logged seconds equal the actual wait (the range setting draws a new value per call).
+    reload_interval = util.get_reload_interval(config_dict) if is_reload_enabled else 0
+    if not is_date_clicked:
+        debug.log(f"[DATE SELECT] No date selected: "
+                  f"{_tixcraft_no_date_reason(area_list, formated_area_list, matched_blocks, target_area, is_coming_soon, date_keyword)}; "
+                  + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
+    if is_reload_enabled:
+        # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket). The
+        # wait ends early on pause or stop, which the main loop then handles.
+        if reload_interval > 0 and await wait_before_reload(reload_interval, config_dict):
+            debug.log("[DATE SELECT] Reload cancelled: pause or stop requested")
+            return is_date_clicked
 
-    # Auto refresh if no date was selected (for strict mode or sold out scenarios)
-    if not is_date_clicked and _is_page_reload_enabled(config_dict, debug, "DATE SELECT"):
-        # Simple wait mode (consistent with TicketPlus/iBon/FamiTicket)
-        interval = util.get_reload_interval(config_dict)
-        if interval > 0:
-            debug.log(f"[DATE SELECT] Waiting {interval}s before reload...")
-            await asyncio.sleep(interval)
-
-        debug.log(f"[DATE SELECT] No date selected, reloading page...")
+        debug.log("[DATE SELECT] Reloading the page")
         try:
             await tab.reload()
         except Exception:
-            pass
+            debug.exception("[DATE SELECT] page reload failed:")
 
     return is_date_clicked
 
+def _tixcraft_area_counts(stats):
+    """'20 areas: 5 excluded by keyword_exclude, 3 with too few seats' from a scan's stats."""
+    parts = []
+    if stats.get("excluded"):
+        parts.append(f"{stats['excluded']} excluded by keyword_exclude")
+    if stats.get("short"):
+        parts.append(f"{stats['short']} with too few seats")
+    total = f"{stats.get('total', 0)} areas"
+    return f"{total}: {', '.join(parts)}" if parts else total
+
+
 async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
+    """Select and click an area on the TixCraft area page. Returns True when an area was clicked."""
     # 函數開始時檢查暫停
     if await check_and_handle_pause(config_dict):
         return False
@@ -2013,8 +1999,6 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         debug.log("[AREA SELECT] Main switch is disabled, skipping area selection")
         return False
 
-    import json
-
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
     auto_select_mode = config_dict["area_auto_select"]["mode"]
     area_auto_fallback = config_dict.get('area_auto_fallback', False)  # T021: Safe access for new field
@@ -2022,10 +2006,12 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
     try:
         el = await tab.query_selector('.zone')
     except:
-        return
+        debug.exception("[AREA SELECT] query for the .zone block failed:")
+        return False
 
     if not el:
-        return
+        debug.log("[AREA SELECT] No area list (.zone) on the page yet")
+        return False
 
     # Batch pre-fetch: one JS call to get all area text and font data
     area_list_cache = None
@@ -2040,75 +2026,77 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
         """)
         if area_list_cache and area_text_cache and len(area_list_cache) != len(area_text_cache):
             area_text_cache = None
-        if area_text_cache:
-            debug.log(f"[AREA KEYWORD] Batch pre-fetch: {len(area_text_cache)} areas cached")
     except:
+        debug.exception("[AREA SELECT] reading the area list failed:")
         area_list_cache = None
         area_text_cache = None
 
     is_need_refresh = False
+    is_area_clicked = False
     matched_blocks = None
+    scan_stats = {}       # filled by nodriver_get_tixcraft_target_area, for the one-line summary
+    selection_note = ""   # how the selected area was chosen
 
     if area_keyword:
         # Parse keywords using JSON to avoid splitting keywords containing commas (e.g., "5,600")
         # Format: "\"keyword1\",\"keyword2\"" → ['keyword1', 'keyword2']
         # Supports OR logic - iterates through keywords until match found
         area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
+        if not area_keyword_array:
+            # Stage 5: a hand-edited settings.json (e.g. VIP;1F, or no quotes) does not
+            # parse, and the empty list used to mean "never select, reload forever"
+            # with fallback skipped too. Say so once and split it the simple way.
+            if _state.get("area_keyword_warned") != area_keyword:
+                _state["area_keyword_warned"] = area_keyword
+                debug.warn("[TIXCRAFT AREA] the setting 'area keyword' is not in the expected format; "
+                           "re-save it from the settings page. Splitting it on ';' or ',' for now.")
+            delimiter = util.CONST_KEYWORD_DELIMITER if util.CONST_KEYWORD_DELIMITER in area_keyword else ','
+            area_keyword_array = [k.strip().strip('"').strip("'") for k in area_keyword.split(delimiter)]
+            area_keyword_array = [k for k in area_keyword_array if k]
         area_keyword_array = list(dict.fromkeys(area_keyword_array))
 
-        # T012: Start checking keywords log
-        debug.log(f"[AREA KEYWORD] Start checking keywords in order: {area_keyword_array}")
-        debug.log(f"[AREA KEYWORD] Total keyword groups: {len(area_keyword_array)}")
-
-        # T011: Early return pattern - iterate keywords in priority order
+        # T011: Early return pattern - iterate keywords in priority order.
+        # The outcome is logged once, with the selected area or the reason.
         keyword_matched = False
         for keyword_index, area_keyword_item in enumerate(area_keyword_array):
-            debug.log(f"[AREA KEYWORD] Checking keyword #{keyword_index + 1}: {area_keyword_item}")
-
             is_need_refresh, matched_blocks = await nodriver_get_tixcraft_target_area(
                 el, config_dict, area_keyword_item,
-                area_list_cache=area_list_cache, area_text_cache=area_text_cache)
+                area_list_cache=area_list_cache, area_text_cache=area_text_cache, stats=scan_stats)
 
             if not is_need_refresh:
-                # T013: Keyword matched log
                 keyword_matched = True
-                debug.log(f"[AREA KEYWORD] Keyword #{keyword_index + 1} matched: '{area_keyword_item}'")
+                selection_note = f"keyword #{keyword_index + 1} '{area_keyword_item}' matched"
                 break
-
-        # T014: All keywords failed log
-        if not keyword_matched:
-            debug.log(f"[AREA KEYWORD] All keywords failed to match")
 
         # T022-T024: NEW - Conditional fallback based on area_auto_fallback switch
         is_fallback_selection = False  # Track selection type for logging
         if is_need_refresh and matched_blocks is None:
             if area_auto_fallback:
                 # T022: Fallback enabled - use auto_select_mode without keyword
-                debug.log(f"[AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
-                debug.log(f"[AREA FALLBACK] Selecting available area based on area_select_order='{auto_select_mode}'")
                 is_need_refresh, matched_blocks = await nodriver_get_tixcraft_target_area(
                     el, config_dict, "",
-                    area_list_cache=area_list_cache, area_text_cache=area_text_cache)
+                    area_list_cache=area_list_cache, area_text_cache=area_text_cache, stats=scan_stats)
                 is_fallback_selection = True  # Mark as fallback selection
+                selection_note = (f"no area matched {area_keyword}, area_auto_fallback=true: "
+                                  f"chosen by area_select_order='{auto_select_mode}'")
             else:
                 # T023: Fallback disabled - strict mode (no selection, but still reload)
-                debug.log(f"[AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
-                debug.log(f"[AREA SELECT] No area selected")
-                # Don't return - let reload logic execute below
+                # Don't return - let reload logic execute below, which logs why.
                 # matched_blocks remains None (no selection will be made)
                 # is_need_refresh remains True (will trigger reload)
+                pass
     else:
         is_need_refresh, matched_blocks = await nodriver_get_tixcraft_target_area(
             el, config_dict, "",
-            area_list_cache=area_list_cache, area_text_cache=area_text_cache)
+            area_list_cache=area_list_cache, area_text_cache=area_text_cache, stats=scan_stats)
         # No keyword specified, treat as mode-based selection (similar to fallback)
         if not area_keyword:
             is_fallback_selection = True
+            selection_note = f"no area keyword, area_select_order='{auto_select_mode}'"
 
     # T024: Handle case when matched_blocks is empty or None (all options excluded or sold out)
     if matched_blocks is None or len(matched_blocks) == 0:
-        debug.log(f"[AREA FALLBACK] No available options after exclusion")
-        # Don't return - let reload logic execute below
+        # Don't return - let reload logic execute below, which logs why.
         is_need_refresh = True  # Ensure reload will happen
         target_area = None  # Skip selection when no options available
     else:
@@ -2122,57 +2110,68 @@ async def nodriver_tixcraft_area_auto_select(tab, url, config_dict):
                 area_html = await target_area.get_html()
                 area_text = util.remove_html_tags(area_html)
                 area_text = area_text[:80] if area_text else "Unknown"
-                selection_type = "fallback" if is_fallback_selection else "keyword match"
-                debug.log(f"[AREA SELECT] Selected area: {area_text} ({selection_type})")
+                debug.log(f"[AREA SELECT] Selected area: {area_text} ({selection_note}; {_tixcraft_area_counts(scan_stats)})")
             except:
-                pass  # If text extraction fails, skip logging
+                debug.exception("[AREA SELECT] reading the text of the selected area failed:")
 
         try:
             await target_area.click()
+            is_area_clicked = True
         except:
+            debug.exception("[AREA SELECT] click on the area failed, trying a script click:")
             try:
                 # Element.apply, not Element.evaluate: zendriver defines
                 # evaluate on Tab only and Element.__getattr__ returns None for
                 # unknown names, so .evaluate(...) is a TypeError.
                 await target_area.apply('(el) => el.click()')
+                is_area_clicked = True
             except:
-                pass
+                debug.exception("[AREA SELECT] script click on the area failed too:")
 
-    # Auto refresh if needed (simple wait mode, consistent with TicketPlus/iBon/FamiTicket)
-    if is_need_refresh and _is_page_reload_enabled(config_dict, debug, "AREA SELECT"):
-        interval = util.get_reload_interval(config_dict)
-        if interval > 0:
-            debug.log(f"[AREA SELECT] Waiting {interval}s before reload...")
-            await asyncio.sleep(interval)
+    # Auto refresh if needed (simple wait mode, consistent with TicketPlus/iBon/FamiTicket).
+    # One line says why nothing was selected and what happens next.
+    is_reload_enabled = is_need_refresh and _is_page_reload_enabled(config_dict, debug, "AREA SELECT")
+    # Read once, so the logged seconds equal the actual wait (the range setting draws a new value per call).
+    reload_interval = util.get_reload_interval(config_dict) if is_reload_enabled else 0
+    if is_need_refresh:
+        if not scan_stats.get("total"):
+            reason = "no areas on the page"
+        elif area_keyword and not area_auto_fallback:
+            reason = f"no area matched {area_keyword} ({_tixcraft_area_counts(scan_stats)}), area_auto_fallback is off"
+        else:
+            reason = f"no usable area ({_tixcraft_area_counts(scan_stats)})"
+        debug.log(f"[AREA SELECT] No area selected: {reason}; "
+                  + (f"reloading in {reload_interval}s" if is_reload_enabled else "auto reload is off"))
+    if is_reload_enabled:
+        # The wait ends early on pause or stop, which the main loop then handles.
+        if reload_interval > 0 and await wait_before_reload(reload_interval, config_dict):
+            debug.log("[AREA SELECT] Reload cancelled: pause or stop requested")
+            return is_area_clicked
 
-        debug.log(f"[AREA SELECT] Page reloading...")
+        debug.log("[AREA SELECT] Reloading the page")
         try:
             await tab.reload()
         except Exception:
-            pass
+            debug.exception("[AREA SELECT] page reload failed:")
+
+    return is_area_clicked
 
 async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
-                                            area_list_cache=None, area_text_cache=None):
+                                            area_list_cache=None, area_text_cache=None, stats=None):
+    """Scan the area list for usable areas matching area_keyword_item.
+
+    Nothing is logged per area: when `stats` (a dict) is given it receives
+    total / excluded / short (too few seats) / matched counts, and the caller
+    reports the outcome in one line.
+    """
     area_auto_select_mode = config_dict["area_auto_select"]["mode"]
     debug = util.create_debug_logger(config_dict)
     is_need_refresh = False
     matched_blocks = None
-
-    # Display keyword information
-    if debug.enabled:
-        debug.log(f"[AREA KEYWORD] ========================================")
-        if area_keyword_item:
-            keyword_parts = area_keyword_item.split(' ')
-            debug.log(f"[AREA KEYWORD] Raw input: '{area_keyword_item}'")
-            debug.log(f"[AREA KEYWORD] Parsed (AND logic): {keyword_parts}")
-            debug.log(f"[AREA KEYWORD] Total sub-keywords: {len(keyword_parts)}")
-            debug.log(f"[AREA KEYWORD] Auto-select mode: {area_auto_select_mode}")
-        else:
-            debug.log(f"[AREA KEYWORD] No keyword specified, matching all areas")
-            debug.log(f"[AREA KEYWORD] Auto-select mode: {area_auto_select_mode}")
+    counts = stats if stats is not None else {}
+    counts.update(total=0, excluded=0, short=0, matched=0)
 
     if not el:
-        debug.log(f"[AREA KEYWORD] Element is None, cannot select area")
         return True, None
 
     if area_list_cache is not None:
@@ -2181,7 +2180,7 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
         try:
             area_list = await el.query_selector_all('a')
         except:
-            debug.log(f"[AREA KEYWORD] Failed to query area list")
+            debug.log("[AREA KEYWORD] Failed to query area list")
             return True, None
 
     if not area_list or len(area_list) == 0:
@@ -2193,16 +2192,14 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
             try:
                 listed_count = len(await el.query_selector_all('li'))
             except Exception:
-                pass
+                debug.exception("[AREA KEYWORD] counting the listed areas failed:")
         if listed_count > 0:
             debug.log(f"[AREA KEYWORD] No clickable area: all {listed_count} listed areas are sold out")
         else:
-            debug.log(f"[AREA KEYWORD] No areas found")
+            debug.log("[AREA KEYWORD] No areas found")
         return True, None
 
-    debug.log(f"[AREA KEYWORD] Found {len(area_list)} area(s) to check")
-    debug.log(f"[AREA KEYWORD] ========================================")
-
+    counts["total"] = len(area_list)
     matched_blocks = []
     area_index = 0
     for row in area_list:
@@ -2219,42 +2216,24 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                 break
 
         if not row_text or util.reset_row_text_if_match_keyword_exclude(config_dict, row_text):
-            debug.log(f"[AREA KEYWORD] [{area_index}] Excluded by keyword_exclude")
+            counts["excluded"] += 1
             continue
-
-        debug.log(f"[AREA KEYWORD] [{area_index}/{len(area_list)}] Checking: {row_text[:80]}...")
 
         row_text = util.format_keyword_string(row_text)
 
-        # Check keyword match
+        # Check keyword match (space-separated parts are ANDed)
         if area_keyword_item:
             keyword_parts = area_keyword_item.split(' ')
-
-            debug.log(f"[AREA KEYWORD]   Matching AND keywords: {keyword_parts}")
-
-            # Check each keyword individually for detailed feedback
             match_results = {}
             for kw in keyword_parts:
                 formatted_kw = util.format_keyword_string(kw)
                 kw_match = formatted_kw in row_text
                 match_results[kw] = kw_match
 
-                if debug.enabled:
-                    status = "PASS" if kw_match else "FAIL"
-                    debug.log(f"[AREA KEYWORD]     {status} '{kw}': {kw_match}")
-
             is_match = all(match_results.values())
-
-            if debug.enabled:
-                if is_match:
-                    debug.log(f"[AREA KEYWORD]   All AND keywords matched")
-                else:
-                    debug.log(f"[AREA KEYWORD]   AND logic failed")
 
             if not is_match:
                 continue
-        else:
-            debug.log(f"[AREA KEYWORD]   No keyword filter, accepting this area")
 
         # Check seat availability for multiple tickets
         allow_less_tickets = config_dict.get("tixcraft", {}).get("allow_less_tickets", False)
@@ -2272,8 +2251,6 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                 if font_text:
                     font_text = font_text.strip()
 
-                    debug.log(f"[AREA KEYWORD]   Checking seats: {font_text}")
-
                     # The count is embedded in localized text, never a bare
                     # number: "剩餘 1" (zh) / "1 seat(s) remaining" (en). The old
                     # "@1@".."@9@" substring test therefore never matched and
@@ -2286,20 +2263,16 @@ async def nodriver_get_tixcraft_target_area(el, config_dict, area_keyword_item,
                     if seats_match:
                         remaining = int(seats_match.group())
                         if remaining < config_dict["ticket_number"]:
-                            debug.log(f"[AREA KEYWORD]   Insufficient seats (need {config_dict['ticket_number']}, only {remaining} available)")
+                            counts["short"] += 1
                             continue
-                        debug.log(f"[AREA KEYWORD]   Sufficient seats available ({remaining})")
-                    else:
-                        debug.log(f"[AREA KEYWORD]   No seat count in '{font_text}', keeping this area")
             except:
-                pass
+                debug.exception("[AREA KEYWORD] reading an area row failed:")
 
         matched_blocks.append(row)
-
-        debug.log(f"[AREA KEYWORD]   → Area added to matched list (total: {len(matched_blocks)})")
+        counts["matched"] = len(matched_blocks)
 
         if area_auto_select_mode == util.CONST_FROM_TOP_TO_BOTTOM:
-            debug.log(f"[AREA KEYWORD]   Mode is '{area_auto_select_mode}', stopping at first match")
+            # First match wins in this mode, so the rest are not scanned.
             break
 
     if not matched_blocks:
@@ -2384,9 +2357,13 @@ async def nodriver_ticket_number_select_fill(tab, select_obj, ticket_number, sel
         result = util.parse_nodriver_result(result)
         if isinstance(result, dict):
             is_ticket_number_assigned = result.get('success', False)
+            if not is_ticket_number_assigned:
+                # The page script says why; without this the caller only sees False.
+                util.create_process_debug_logger().log(
+                    f"[TIXCRAFT TICKET SELECT] Ticket number {ticket_number} not set: {result.get('error', 'no reason returned')}")
 
-    except Exception as exc:
-        pass
+    except Exception:
+        util.create_process_debug_logger().exception("[TIXCRAFT TICKET SELECT] setting the ticket number by script failed:")
 
     return is_ticket_number_assigned
 
@@ -2412,34 +2389,30 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
     form_select_list = []
     try:
         form_select_list = await tab.query_selector_all('.mobile-select')
-    except Exception as exc:
-        debug.log("Failed to find .mobile-select")
+    except Exception:
+        debug.log("[TIXCRAFT TICKET] Failed to find .mobile-select")
 
     # 如果沒找到 .mobile-select，嘗試其他選擇器
     if len(form_select_list) == 0:
         try:
             form_select_list = await tab.query_selector_all('select[id*="TicketForm_ticketPrice_"]')
-        except Exception as exc:
-            debug.log("Failed to find ticket selector")
+        except Exception:
+            debug.log("[TIXCRAFT TICKET] Failed to find ticket selector")
 
     form_select_count = len(form_select_list)
 
-    if form_select_count > 0:
-        debug.log(f"[TICKET SELECT] Found {form_select_count} select element(s)")
-
     # Get area keyword configuration
-    import json
     area_keyword = config_dict["area_auto_select"]["area_keyword"].strip()
     area_auto_fallback = config_dict.get('area_auto_fallback', False)
     auto_select_mode = config_dict["area_auto_select"]["mode"]
 
     # Parse keywords using JSON
     area_keyword_array = util.parse_keyword_string_to_array(area_keyword)
-    if area_keyword_array:
-        debug.log(f"[TICKET SELECT] Area keywords: {area_keyword_array}")
 
-    # 過濾並收集票種資訊（包含票種名稱）
+    # 過濾並收集票種資訊（包含票種名稱）。Skipped types are counted and
+    # reported with the outcome instead of one line each.
     valid_ticket_types = []
+    skipped = {"disabled": 0, "sold out": 0, "excluded by keyword_exclude": 0}
     sold_out_keywords = ["選購一空", "已售完", "Sold out", "No tickets available", "空席なし", "完売した"]
 
     # 使用 NoDriver Element API 檢查每個 select 元素
@@ -2454,7 +2427,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             is_select_disabled = 'disabled' in select_attrs
 
             if is_select_disabled:
-                debug.log(f"[TICKET SELECT] Skipping disabled select: {select_id}")
+                skipped["disabled"] += 1
                 continue
 
             # 檢查 option 元素
@@ -2479,12 +2452,12 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                         option_text not in sold_out_keywords):
                         has_valid_option = True
 
-                except Exception as opt_exc:
-                    debug.log(f"[TICKET SELECT] Error checking option: {opt_exc}")
+                except Exception:
+                    debug.exception("[TIXCRAFT TICKET SELECT] Error checking option:")
                     continue
 
             if not has_valid_option:
-                debug.log(f"[TICKET SELECT] Skipping select (all options sold out or disabled): {select_id}")
+                skipped["sold out"] += 1
                 continue
 
             # 嘗試獲取票種名稱（從父元素 <tr> 中的 <h4> 或 <td> 提取）
@@ -2512,8 +2485,8 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                         name_html = await name_element.get_html()
                         ticket_type_name = util.remove_html_tags(name_html)
 
-            except Exception as name_exc:
-                debug.log(f"[TICKET SELECT] Failed to extract ticket type name: {name_exc}")
+            except Exception:
+                debug.exception("[TIXCRAFT TICKET SELECT] Failed to extract ticket type name:")
 
             # Apply keyword_exclude here so keyword matching and fallback share one
             # clean candidate list -- an excluded ticket type can never be picked
@@ -2524,7 +2497,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
             # empty text, so a ticket type whose name could not be read would
             # otherwise count as excluded and drop out of the fallback too.
             if ticket_type_name and util.reset_row_text_if_match_keyword_exclude(config_dict, ticket_type_name):
-                debug.log(f"[TICKET SELECT] Excluded by keyword_exclude: '{ticket_type_name}'")
+                skipped["excluded by keyword_exclude"] += 1
                 continue
 
             # 加入 valid_ticket_types
@@ -2535,15 +2508,16 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 'index': idx
             })
 
-            debug.log(f"[TICKET SELECT] Valid ticket type: {select_id} - '{ticket_type_name}'")
+        except Exception:
+            debug.exception("[TIXCRAFT TICKET SELECT] Error checking select element:")
 
-        except Exception as exc:
-            debug.log(f"[TICKET SELECT] Error checking select element: {exc}")
-
-    debug.log(f"[TICKET SELECT] Valid ticket types: {len(valid_ticket_types)}/{form_select_count}")
+    type_counts = f"{form_select_count} ticket types, {len(valid_ticket_types)} usable"
+    skipped_text = ", ".join(f"{count} {label}" for label, count in skipped.items() if count)
+    if skipped_text:
+        type_counts += f"; {skipped_text}"
 
     if len(valid_ticket_types) == 0:
-        debug.log("[TICKET SELECT] Warning: All ticket types are sold out or disabled")
+        debug.log(f"[TIXCRAFT TICKET SELECT] No ticket type selected: none is usable ({type_counts})")
         return False, None, None
 
     # Keyword matching logic (similar to area selection)
@@ -2551,10 +2525,7 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
     is_keyword_matched = False
 
     if area_keyword_array:
-        debug.log(f"[TICKET SELECT] Starting keyword matching with {len(area_keyword_array)} keyword(s)")
-
         for keyword_index, keyword_item in enumerate(area_keyword_array):
-            debug.log(f"[TICKET SELECT] Checking keyword #{keyword_index + 1}: '{keyword_item}'")
 
             # Check each valid ticket type
             for ticket_info in valid_ticket_types:
@@ -2574,32 +2545,28 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 if is_match:
                     matched_ticket = ticket_info
                     is_keyword_matched = True
-                    debug.log(f"[TICKET SELECT]   [OK] Keyword matched: '{ticket_name}'")
+                    debug.log(f"[TIXCRAFT TICKET SELECT] Selected ticket type: '{ticket_name}' "
+                              f"(keyword #{keyword_index + 1} '{keyword_item}' matched; {type_counts})")
                     break
 
             if matched_ticket:
                 break  # Early return: first match wins
 
-        if not matched_ticket:
-            debug.log(f"[TICKET SELECT] All keywords failed to match")
-
     # Single option auto-select: when only one valid ticket type exists, select it
     # directly. keyword_exclude was already applied while collecting candidates.
     if not matched_ticket and len(valid_ticket_types) == 1:
         matched_ticket = valid_ticket_types[0]
-        debug.log(f"[TICKET SELECT] Single option auto-select: '{matched_ticket['name']}'")
+        debug.log(f"[TIXCRAFT TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' (the only usable one"
+                  + (f", no keyword matched; {type_counts})" if area_keyword_array else f"; {type_counts})"))
 
     # Fallback logic (similar to area selection)
     if not matched_ticket:
         if area_keyword_array and not area_auto_fallback:
             # Strict mode: no keyword match and fallback disabled
-            debug.log(f"[TICKET SELECT] area_auto_fallback=false, fallback is disabled")
-            debug.log(f"[TICKET SELECT] No ticket type selected")
+            debug.log(f"[TIXCRAFT TICKET SELECT] No ticket type selected: none matched {area_keyword} ({type_counts}), area_auto_fallback is off")
             return False, None, None
         else:
-            # Fallback enabled or no keyword specified
-            if area_keyword_array:
-                debug.log(f"[TICKET SELECT] area_auto_fallback=true, using fallback selection")
+            # Fallback enabled or no keyword specified (reported with the selection below)
 
             # Select based on auto_select_mode
             matched_ticket = util.get_target_item_from_matched_list(
@@ -2613,8 +2580,10 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                     break
 
             if matched_ticket:
-                selection_type = "fallback" if area_keyword_array else "mode-based"
-                debug.log(f"[TICKET SELECT] Selected ticket type ({selection_type}): '{matched_ticket['name']}'")
+                selection_type = (f"none matched {area_keyword}, area_auto_fallback=true" if area_keyword_array
+                                  else "no area keyword")
+                debug.log(f"[TIXCRAFT TICKET SELECT] Selected ticket type: '{matched_ticket['name']}' "
+                          f"({selection_type}, area_select_order='{auto_select_mode}'; {type_counts})")
 
     # Use the matched ticket select
     select_obj = matched_ticket['select'] if matched_ticket else None
@@ -2645,9 +2614,9 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
                 is_allowed_less_count = allow_less_tickets and 0 < current_ticket_number < target_ticket_number
                 if is_expected_count or is_allowed_less_count:
                     is_ticket_number_assigned = True
-                    debug.log(f"Ticket number already set to: {current_value}")
-        except Exception as exc:
-            debug.log(f"Failed to check current selected value: {exc}")
+                    debug.log(f"[TIXCRAFT TICKET] Ticket number already set to: {current_value}")
+        except Exception:
+            debug.exception("[TIXCRAFT TICKET] Failed to check current selected value:")
 
     # 回傳結果：select_obj 和 select_id 用於後續操作
     return is_ticket_number_assigned, select_obj, select_id
@@ -2655,23 +2624,24 @@ async def nodriver_tixcraft_assign_ticket_number(tab, config_dict):
 async def nodriver_tixcraft_ticket_main_agree(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("Starting to check agreement checkbox")
+    debug.log("[TIXCRAFT AGREE] Starting to check agreement checkbox")
 
     for i in range(3):
         is_finish_checkbox_click = await nodriver_check_checkbox_enhanced(tab, '#TicketForm_agree', config_dict)
         if is_finish_checkbox_click:
-            debug.log("Agreement checkbox checked successfully")
+            debug.log("[TIXCRAFT AGREE] Agreement checkbox checked successfully")
             break
         else:
-            debug.log(f"Failed to check agreement, retry {i+1}/3")
+            debug.log(f"[TIXCRAFT AGREE] Failed to check agreement, retry {i+1}/3")
             # The page is often still rendering on the first pass; space the
             # retries so they do not all read the same unfinished DOM.
             await tab.sleep(0.3)
 
     if not is_finish_checkbox_click:
-        debug.log("Warning: Failed to check agreement checkbox")
+        debug.log("[TIXCRAFT AGREE] Warning: Failed to check agreement checkbox")
 
 async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, domain_name):
+    """Handle the TixCraft ticket page. Returns True when the ticket number is set."""
     # 函數開始時檢查暫停
     if await check_and_handle_pause(config_dict):
         return False
@@ -2685,11 +2655,11 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
 
     # Skip this iteration while a captcha submit is in flight (awaiting navigation).
     if _state.get("captcha_submit_until", 0) > time.time():
-        debug.log("[TIXCRAFT OCR] Submit in progress, waiting for navigation")
-        return
+        debug.log("[TIXCRAFT CAPTCHA] Submit in progress, waiting for navigation")
+        return True
 
     if ticket_state_key in _state and _state[ticket_state_key]:
-        debug.log(f"Ticket number already set ({ticket_number}), skipping")
+        debug.log(f"[TIXCRAFT] Ticket number already set ({ticket_number}), skipping")
 
         # Ensure agreement checkbox is checked (even if ticket number already set)
         await nodriver_tixcraft_ticket_main_agree(tab, config_dict)
@@ -2703,7 +2673,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
         is_force_submit = config_dict["ocr_captcha"]["force_submit"]
         if is_force_submit or _state.get("ocr_completed_url", "") != current_url:
             await nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Browser, domain_name)
-        return
+        return True
 
     # Always check agreement checkbox in NoDriver mode
     await nodriver_tixcraft_ticket_main_agree(tab, config_dict)
@@ -2715,7 +2685,7 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
     is_ticket_number_assigned, select_obj, select_id = await nodriver_tixcraft_assign_ticket_number(tab, config_dict)
 
     if not is_ticket_number_assigned:
-        debug.log(f"Setting ticket number: {ticket_number}")
+        debug.log(f"[TIXCRAFT] Setting ticket number: {ticket_number}")
         is_ticket_number_assigned = await nodriver_ticket_number_select_fill(
             tab,
             select_obj,
@@ -2727,20 +2697,30 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
     # Record state after successful setting
     if is_ticket_number_assigned:
         _state[ticket_state_key] = True
-        debug.log("Ticket number set successfully, starting OCR captcha processing")
+        debug.log("[TIXCRAFT] Ticket number set successfully, starting OCR captcha processing")
         await nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Browser, domain_name)
     else:
         # T026: Fix Issue #174 - reload page when ticket number cannot be set
         # This prevents infinite loop when desired ticket count is unavailable
-        debug.log("[TICKET SELECT] Ticket count unavailable, reloading page to retry...")
+        debug.log("[TIXCRAFT TICKET SELECT] Ticket count unavailable, reloading page to retry...")
         try:
             # Wait based on auto_reload_page_interval setting
             interval = util.get_reload_interval(config_dict)
-            if interval > 0:
-                await asyncio.sleep(interval)
+            try:
+                interval = float(interval or 0)
+            except (TypeError, ValueError):
+                interval = 0
+            # This recovery reload also runs at interval 0 (#174); a floor keeps
+            # it from reloading a still-loading page on every pass.
+            wait_seconds = interval if interval > 0 else CONST_RECOVERY_RELOAD_MIN_WAIT
+            if await wait_before_reload(wait_seconds, config_dict):
+                debug.log("[TIXCRAFT TICKET SELECT] Reload cancelled: pause or stop requested")
+                return False
             await tab.reload()
-        except Exception as reload_exc:
-            debug.log(f"[TICKET SELECT] Reload failed: {reload_exc}")
+        except Exception:
+            debug.exception("[TIXCRAFT TICKET SELECT] Reload failed:")
+
+    return is_ticket_number_assigned
 
 async def nodriver_tixcraft_keyin_captcha_code(tab, answer="", auto_submit=False, config_dict=None):
     """輸入驗證碼到表單"""
@@ -2761,7 +2741,7 @@ async def nodriver_tixcraft_keyin_captcha_code(tab, answer="", auto_submit=False
                     return element && !element.disabled && element.offsetParent !== null;
                 })();
             ''')
-        except Exception as exc:
+        except Exception:
             pass
 
         if is_visible:
@@ -2769,7 +2749,7 @@ async def nodriver_tixcraft_keyin_captcha_code(tab, answer="", auto_submit=False
             inputed_value = ""
             try:
                 inputed_value = await form_verifyCode.apply('function (element) { return element.value; }') or ""
-            except Exception as exc:
+            except Exception:
                 pass
 
             is_text_clicked = False
@@ -2780,14 +2760,14 @@ async def nodriver_tixcraft_keyin_captcha_code(tab, answer="", auto_submit=False
                     await form_verifyCode.click()
                     is_text_clicked = True
                     is_verifyCode_editing = True
-                except Exception as exc:
+                except Exception:
                     debug.log("[TIXCRAFT CAPTCHA] Failed to click captcha input, trying JavaScript")
                     try:
                         await tab.evaluate('''
                             document.getElementById("TicketForm_verifyCode").focus();
                         ''')
                         is_verifyCode_editing = True
-                    except Exception as exc:
+                    except Exception:
                         pass
 
             if answer:
@@ -2932,8 +2912,8 @@ async def nodriver_tixcraft_toast(tab, message):
                 }}
             }})();
         ''')
-    except Exception as exc:
-        pass
+    except Exception:
+        util.create_process_debug_logger().exception("[TIXCRAFT] showing the status message on the page failed:")
 
 async def nodriver_get_yii_captcha_hash(tab):
     """Read Yii2 captcha hash1 from body data (stored after refresh).
@@ -2973,7 +2953,7 @@ async def nodriver_tixcraft_reload_captcha(tab, domain_name, config_dict=None):
         return bool(result)
     except Exception as exc:
         debug = util.create_debug_logger(config_dict)
-        debug.log(f"[TIXCRAFT OCR] reload_captcha failed: {exc}")
+        debug.log(f"[TIXCRAFT CAPTCHA] reload_captcha failed: {exc}")
     return False
 
 async def nodriver_tixcraft_get_ocr_answer(tab, ocr, ocr_captcha_image_source, Captcha_Browser, domain_name):
@@ -3025,18 +3005,18 @@ async def nodriver_tixcraft_get_ocr_answer(tab, ocr, ocr_captcha_image_source, C
 
                 if img_base64 is None:
                     if not Captcha_Browser is None:
-                        debug.log("[TIXCRAFT OCR] Failed to get image from canvas, using fallback: NonBrowser")
+                        debug.log("[TIXCRAFT CAPTCHA] Failed to get image from canvas, using fallback: NonBrowser")
                         img_base64 = base64.b64decode(Captcha_Browser.request_captcha())
 
             except Exception as exc:
-                debug.log("[TIXCRAFT OCR] Canvas error:", str(exc))
+                debug.log("[TIXCRAFT CAPTCHA] Canvas error:", str(exc))
 
         # OCR 識別
         if not img_base64 is None:
             try:
                 ocr_answer = ocr.classification(img_base64)
             except Exception as exc:
-                debug.log("[TIXCRAFT OCR] Classification error:", str(exc))
+                debug.log("[TIXCRAFT CAPTCHA] Classification error:", str(exc))
 
     return ocr_answer
 
@@ -3057,21 +3037,21 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
             # would otherwise burn the whole retry budget.
             form_verifyCode = await tab.query_selector('#TicketForm_verifyCode')
             is_input_box_exist = form_verifyCode is not None
-        except Exception as exc:
+        except Exception:
             pass
     else:
-        debug.log("[TIXCRAFT OCR] ddddocr component unavailable, you may be running on ARM")
+        debug.log("[TIXCRAFT CAPTCHA] ddddocr component unavailable, you may be running on ARM")
 
     if is_input_box_exist:
-        debug.log("[TIXCRAFT OCR] away_from_keyboard_enable:", away_from_keyboard_enable)
-        debug.log("[TIXCRAFT OCR] previous_answer:", previous_answer)
-        debug.log("[TIXCRAFT OCR] ocr_captcha_image_source:", ocr_captcha_image_source)
+        debug.log("[TIXCRAFT CAPTCHA] away_from_keyboard_enable:", away_from_keyboard_enable)
+        debug.log("[TIXCRAFT CAPTCHA] previous_answer:", previous_answer)
+        debug.log("[TIXCRAFT CAPTCHA] ocr_captcha_image_source:", ocr_captcha_image_source)
 
         ocr_start_time = time.time()
         ocr_answer = await nodriver_tixcraft_get_ocr_answer(tab, ocr, ocr_captcha_image_source, Captcha_Browser, domain_name)
         ocr_done_time = time.time()
         ocr_elapsed_time = ocr_done_time - ocr_start_time
-        debug.log("[TIXCRAFT OCR] Processing time:", "{:.3f}".format(ocr_elapsed_time))
+        debug.log("[TIXCRAFT CAPTCHA] Processing time:", "{:.3f}".format(ocr_elapsed_time))
 
         if ocr_answer is None:
             if away_from_keyboard_enable:
@@ -3083,7 +3063,7 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                 await nodriver_tixcraft_keyin_captcha_code(tab, config_dict=config_dict)
         else:
             ocr_answer = ocr_answer.strip()
-            debug.log("[TIXCRAFT OCR] Result:", ocr_answer)
+            debug.log("[TIXCRAFT CAPTCHA] Result:", ocr_answer)
             if len(ocr_answer) == 4:
                 # Yii2 hash pre-validation (hash available after first reload, 0 on first load)
                 if away_from_keyboard_enable:
@@ -3093,14 +3073,14 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                             candidates = util.yii_captcha_edit1(ocr_answer, hash1)
                             if candidates:
                                 ocr_answer = candidates[0]
-                                debug.log(f"[TIXCRAFT OCR] Hash edit1 corrected to: {ocr_answer}")
+                                debug.log(f"[TIXCRAFT CAPTCHA] Hash edit1 corrected to: {ocr_answer}")
                             else:
-                                debug.log(f"[TIXCRAFT OCR] Hash mismatch, no edit1 solution, reloading")
+                                debug.log("[TIXCRAFT CAPTCHA] Hash mismatch, no edit1 solution, reloading")
                                 is_need_redo_ocr = True
                                 await nodriver_tixcraft_reload_captcha(tab, domain_name)
                                 ocr_answer = None
                         else:
-                            debug.log(f"[TIXCRAFT OCR] Hash verified ok: {ocr_answer}")
+                            debug.log(f"[TIXCRAFT CAPTCHA] Hash verified ok: {ocr_answer}")
                 if ocr_answer is not None:
                     who_care_var, is_form_submitted = await nodriver_tixcraft_keyin_captcha_code(tab, answer=ocr_answer, auto_submit=away_from_keyboard_enable, config_dict=config_dict)
             else:
@@ -3110,14 +3090,14 @@ async def nodriver_tixcraft_auto_ocr(tab, config_dict, ocr, away_from_keyboard_e
                     is_need_redo_ocr = True
                     if previous_answer != ocr_answer:
                         previous_answer = ocr_answer
-                        debug.log("[TIXCRAFT OCR] Reloading captcha")
+                        debug.log("[TIXCRAFT CAPTCHA] Reloading captcha")
 
                         await nodriver_tixcraft_reload_captcha(tab, domain_name)
 
                         if ocr_captcha_image_source == CONST_OCR_CAPTCH_IMAGE_SOURCE_CANVAS:
                             await asyncio.sleep(0.3)
     else:
-        debug.log("[TIXCRAFT OCR] Input box not found, exiting OCR...")
+        debug.log("[TIXCRAFT CAPTCHA] Input box not found, exiting OCR...")
 
     return is_need_redo_ocr, previous_answer, is_form_submitted
 
@@ -3264,7 +3244,7 @@ async def nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Brows
             )
 
             if is_form_submitted:
-                debug.log("[TIXCRAFT OCR] Form submitted")
+                debug.log("[TIXCRAFT CAPTCHA] Form submitted")
                 break
 
             if not away_from_keyboard_enable:
@@ -3278,22 +3258,22 @@ async def nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Brows
             if is_need_redo_ocr:
                 fail_count += 1
                 total_fail_count += 1
-                debug.log(f"[TIXCRAFT OCR] Fail count: {fail_count}, Total fails: {total_fail_count}")
+                debug.log(f"[TIXCRAFT CAPTCHA] Fail count: {fail_count}, Total fails: {total_fail_count}")
 
                 # Check if total failures reached 5, switch to manual input mode
                 if total_fail_count >= 5:
-                    print("[TIXCRAFT OCR] OCR failed 5 times. Please enter captcha manually.")
+                    print("[TIXCRAFT CAPTCHA] OCR failed 5 times. Please enter captcha manually.")
                     away_from_keyboard_enable = False
                     await nodriver_tixcraft_keyin_captcha_code(tab, config_dict=config_dict)
                     break
 
                 if fail_count >= 3:
-                    debug.log("[TIXCRAFT OCR] 3 consecutive failures reached")
+                    debug.log("[TIXCRAFT CAPTCHA] 3 consecutive failures reached")
 
                     # Try to dismiss any existing alert before continuing
                     try:
                         await tab.send(cdp.page.handle_java_script_dialog(accept=True))
-                        debug.log("[TIXCRAFT OCR] Dismissed existing alert")
+                        debug.log("[TIXCRAFT CAPTCHA] Dismissed existing alert")
                     except:
                         pass
 
@@ -3306,7 +3286,7 @@ async def nodriver_tixcraft_ticket_main_ocr(tab, config_dict, ocr, Captcha_Brows
             if new_url != current_url:
                 break
 
-            debug.log(f"[TIXCRAFT OCR] Retry {redo_ocr + 1}/5")
+            debug.log(f"[TIXCRAFT CAPTCHA] Retry {redo_ocr + 1}/5")
 
         # Mark OCR completed for this URL only when form was actually submitted
         if is_form_submitted:
@@ -3324,7 +3304,7 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
     block_until = _state.get("ip_block_until", 0)
     if block_until > 0 and time.time() < block_until:
         remaining = int(block_until - time.time())
-        debug.log(f"[EPS BLOCK] Still waiting for block to expire, {remaining}s remaining")
+        debug.log(f"[TIXCRAFT EPS BLOCK] Still waiting for block to expire, {remaining}s remaining")
         await sleep_with_pause_check(tab, 5, config_dict)
         return True
 
@@ -3358,11 +3338,11 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
 
         if is_custom_delay:
             debug.log(
-                f"[EPS BLOCK] IP blocked (IP: {client_ip}), using custom TixCraft soft-block delay: {wait_seconds}s"
+                f"[TIXCRAFT EPS BLOCK] IP blocked (IP: {client_ip}), using custom TixCraft soft-block delay: {wait_seconds}s"
             )
         else:
             debug.log(
-                f"[EPS BLOCK] IP blocked (IP: {client_ip}), using default delay: {wait_seconds}s before retry"
+                f"[TIXCRAFT EPS BLOCK] IP blocked (IP: {client_ip}), using default delay: {wait_seconds}s before retry"
             )
         _state["ip_block_until"] = time.time() + wait_seconds
 
@@ -3371,16 +3351,18 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
             if await check_and_handle_pause(config_dict):
                 return True
             chunk = min(10, wait_seconds - waited)
-            await asyncio.sleep(chunk)
+            # Checks pause and stop every 0.5 s instead of once per 10 s chunk.
+            if await wait_before_reload(chunk, config_dict):
+                return True
             waited += chunk
             remaining = wait_seconds - waited
             if remaining > 0 and waited % 60 == 0:
-                debug.log(f"[EPS BLOCK] Waiting for block to expire, {remaining}s remaining")
+                debug.log(f"[TIXCRAFT EPS BLOCK] Waiting for block to expire, {remaining}s remaining")
 
         _state["ip_block_until"] = 0
 
         if original_url:
-            debug.log(f"[EPS BLOCK] Block expired, navigating back to: {original_url}")
+            debug.log(f"[TIXCRAFT EPS BLOCK] Block expired, navigating back to: {original_url}")
             try:
                 await tab.get(original_url)
             except Exception:
@@ -3388,8 +3370,8 @@ async def nodriver_ticketmaster_check_ip_block(tab, config_dict, current_url="")
 
         return True
 
-    except Exception as exc:
-        debug.log(f"[EPS BLOCK] Error checking block status: {exc}")
+    except Exception:
+        debug.exception("[TIXCRAFT EPS BLOCK] Error checking block status:")
         return False
 
 
@@ -3412,10 +3394,10 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
         current_url = tab.target.url if hasattr(tab, 'target') and tab.target else ""
 
         if _should_leave_dialog_to_user(current_url):
-            debug.log(f"[GLOBAL ALERT] Alert on checkout page, NOT auto-dismissing: '{event.message}'")
+            debug.log(f"[TIXCRAFT GLOBAL ALERT] Alert on checkout page, NOT auto-dismissing: '{event.message}'")
             return
 
-        debug.log(f"[GLOBAL ALERT] Alert detected: '{event.message}'")
+        debug.log(f"[TIXCRAFT GLOBAL ALERT] Alert detected: '{event.message}'")
 
         # Track captcha error alerts for retry logic
         is_captcha_error = False
@@ -3436,7 +3418,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             _state["captcha_alert_detected"] = True
             # Wrong answer submitted: clear the submit guard so retry is immediate.
             _state["captcha_submit_until"] = 0
-            debug.log(f"[GLOBAL ALERT] Captcha error detected, flagging for retry")
+            debug.log("[TIXCRAFT GLOBAL ALERT] Captcha error detected, flagging for retry")
 
         # Issue #188: Detect sold out alerts to add cooldown delay
         sold_out_keywords = ['售完', '已售完', '選購一空', 'sold out', 'no tickets']
@@ -3448,19 +3430,19 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             try:
                 await tab.send(cdp.page.handle_java_script_dialog(accept=True))
                 dismiss_success = True
-                debug.log(f"[GLOBAL ALERT] Alert dismissed (attempt {attempt + 1})")
+                debug.log(f"[TIXCRAFT GLOBAL ALERT] Alert dismissed (attempt {attempt + 1})")
                 break
             except Exception as dismiss_exc:
                 error_msg = str(dismiss_exc)
                 # CDP -32602 means no dialog is showing (already dismissed by another handler or user)
                 if "No dialog is showing" in error_msg or "-32602" in error_msg:
                     dismiss_success = True  # Consider it handled
-                    debug.log("[GLOBAL ALERT] Dialog already dismissed")
+                    debug.log("[TIXCRAFT GLOBAL ALERT] Dialog already dismissed")
                     break  # No need to retry
                 if attempt < 2:
                     await asyncio.sleep(0.1)  # Small delay before retry
                 else:
-                    debug.log(f"[GLOBAL ALERT] Failed to dismiss alert: {dismiss_exc}")
+                    debug.log(f"[TIXCRAFT GLOBAL ALERT] Failed to dismiss alert: {dismiss_exc}")
 
         # Issue #188: Set cooldown timestamp instead of async sleep (event handler doesn't block main loop)
         if is_sold_out_alert and dismiss_success:
@@ -3468,7 +3450,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
             if interval > 0:
                 cooldown_until = time.time() + interval
                 _state["sold_out_cooldown_until"] = cooldown_until
-                debug.log(f"[GLOBAL ALERT] Sold out detected, setting cooldown for {interval}s")
+                debug.log(f"[TIXCRAFT GLOBAL ALERT] Sold out detected, setting cooldown for {interval}s")
 
     if not _state:
         _state.update({
@@ -3500,9 +3482,9 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
         try:
             tab.add_handler(cdp.page.JavascriptDialogOpening, handle_global_alert)
             _state["alert_handler_registered"] = True
-            debug.log(f"[GLOBAL ALERT] Global alert handler registered")
-        except Exception as handler_exc:
-            debug.log(f"[GLOBAL ALERT] Failed to register alert handler: {handler_exc}")
+            debug.log("[TIXCRAFT GLOBAL ALERT] Global alert handler registered")
+        except Exception:
+            debug.exception("[TIXCRAFT GLOBAL ALERT] Failed to register alert handler:")
 
     # Queue-it virtual waiting room detection (TixCraft + Ticketmaster SG)
     # Pattern: ported from platforms/ibon.py — URL-based, customerId-agnostic.
@@ -3542,7 +3524,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
                     _state["last_homepage_redirect_time"] = current_time
                     await tab.get(homepage)
                 except Exception:
-                    pass
+                    debug.exception("[TIXCRAFT] redirect to the homepage failed:")
 
     # Ticketmaster embeds the date list (#gameList) directly in the detail page
     # and has no /activity/game/ URL at all, so the TixCraft detail->game
@@ -3566,7 +3548,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
     # - /activity/game/{event_id} (event date listing page from /activity/detail redirect)
     is_ticketmaster_date_page = (
         'ticketmaster' in url and
-        (('/artist/' in url and len(url.split('/'))==6) or
+        (('/artist/' in url and len(url.rstrip('/').split('/'))==6) or
          ('/activity/game/' in url) or
          ('/activity/detail/' in url))
     )
@@ -3597,7 +3579,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
                 if _state["area_retry_count"] >= (60 * 15):
                     # Cool-down
                     _state["area_retry_count"] = 0
-                    await asyncio.sleep(5)
+                    await wait_before_reload(5, config_dict)  # ends early on pause or stop
             else:
                 # T013+T017: Ticketmaster area + ticket number (phase-based state machine)
                 # Ticketmaster uses AJAX on same URL: area selection -> ticketPriceList loads -> set ticket number
@@ -3639,7 +3621,7 @@ async def nodriver_tixcraft_main(tab, url, config_dict, ocr, Captcha_Browser):
                                     await sleep_with_pause_check(tab, reload_interval, config_dict)
                                 await tab.reload()
                             except Exception:
-                                pass
+                                debug.exception("[TIXCRAFT] auto reload failed:")
 
                 # phase == "done": no-op, wait for POST navigation to /ticket/ticket/
     else:

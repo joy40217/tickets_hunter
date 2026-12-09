@@ -4,6 +4,7 @@
 
 import asyncio
 import base64
+import json
 import re
 import time
 
@@ -14,6 +15,7 @@ except Exception:
 
 import util
 from nodriver_common import (
+    wait_before_reload,
     check_and_handle_pause,
     nodriver_current_url_safe,
     play_sound_while_ordering,
@@ -112,8 +114,8 @@ async def nodriver_funone_inject_cookie(tab, config_dict):
         debug.log("[FUNONE] Session cookie injected successfully")
         return True
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Cookie injection failed: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Cookie injection failed:")
         return False
 
 async def nodriver_funone_check_login_status(tab):
@@ -131,7 +133,8 @@ async def nodriver_funone_check_login_status(tab):
             return True
         return False
 
-    except Exception as exc:
+    except Exception:
+        util.create_process_debug_logger().exception("[FUNONE] reading the login cookie failed:")
         return False
 
 async def nodriver_funone_verify_login(tab, config_dict):
@@ -254,8 +257,8 @@ async def nodriver_funone_close_popup(tab):
         result = await tab.evaluate(close_popup_js)
         closed_any = result > 0
 
-    except Exception as exc:
-        pass
+    except Exception:
+        util.create_process_debug_logger().exception("[FUNONE] closing popups failed:")
 
     return closed_any
 
@@ -459,8 +462,8 @@ async def nodriver_funone_date_auto_select(tab, url, config_dict):
 
         return False
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Date selection error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Date selection error:")
         return False
 
 async def nodriver_funone_area_auto_select(tab, url, config_dict):
@@ -628,54 +631,37 @@ async def nodriver_funone_area_auto_select(tab, url, config_dict):
 
         debug.log(f"[FUNONE] Clicking area '{ticket_name}' (index: {original_index}, type: {ticket_type})")
 
+        # Stage 5: original_index counts every .zone_box, sold-out ones included, so
+        # click that same box and confirm it is still the chosen, enabled area. The
+        # list above only ever comes from .zone_box, so there is no other element to try.
         click_ticket_js = f'''
         (function() {{
-            // First try FunOne-specific zone_box elements
-            const zoneBoxes = document.querySelectorAll('.zone_box');
-            if (zoneBoxes.length > 0) {{
-                const availableBoxes = [];
-                for (const box of zoneBoxes) {{
-                    if (!box.classList.contains('disabled')) {{
-                        availableBoxes.push(box);
-                    }}
-                }}
-                if (availableBoxes.length > {original_index}) {{
-                    availableBoxes[{original_index}].click();
-                    return true;
-                }}
+            const box = document.querySelectorAll('.zone_box')[{int(original_index)}];
+            if (!box || box.classList.contains('disabled')) {{
+                return false;
             }}
-
-            // Fallback to generic button search
-            const items = document.querySelectorAll('button, [role="button"], .ticket-type, [class*="ticket"], [class*="area"]');
-            const tickets = [];
-
-            for (const item of items) {{
-                const text = item.textContent || '';
-                const isDisabled = item.disabled || item.classList.contains('disabled') || item.classList.contains('sold-out');
-
-                if (text.length > 2 && text.length < 300 && !isDisabled) {{
-                    if (/\\$|NT|TWD|\\d+元|區|票/.test(text) || text.includes('票種')) {{
-                        tickets.push(item);
-                    }}
-                }}
+            const expected = {json.dumps(ticket_name)};
+            const zoneName = box.querySelector('.zone_name');
+            const name = (zoneName ? (zoneName.innerText || zoneName.textContent || '') : '').trim();
+            const fullText = (box.innerText || box.textContent || '').trim().replace(/\\s+/g, ' ');
+            if (expected && name !== expected && !fullText.includes(expected)) {{
+                return false;
             }}
-
-            if (tickets.length > {original_index}) {{
-                tickets[{original_index}].click();
-                return true;
-            }}
-            return false;
+            box.click();
+            return true;
         }})()
         '''
         clicked = await tab.evaluate(click_ticket_js)
 
         if clicked:
             debug.log(f"[FUNONE] Ticket type {target_index} clicked")
+        else:
+            debug.log(f"[FUNONE] Area '{ticket_name}' changed or sold out before the click, trying again next pass")
 
         return clicked
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Area selection error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Area selection error:")
         return False
 
 async def nodriver_funone_check_sold_out(tab, config_dict):
@@ -851,8 +837,8 @@ async def nodriver_funone_check_sold_out(tab, config_dict):
 
         return (False, 0, [])
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Check sold out error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Check sold out error:")
         return (False, 0, [])
 
 async def nodriver_funone_click_refresh_button(tab, config_dict):
@@ -867,33 +853,28 @@ async def nodriver_funone_click_refresh_button(tab, config_dict):
     try:
         click_refresh_js = '''
         (function() {
-            // Find the refresh button - look for text containing "instant update" or similar
+            // FunOne's ticket status button carries the round_info_refresh class
+            // (nodriver_funone_check_sold_out relies on the same class).
+            const classed = document.querySelector('button.round_info_refresh:not(:disabled), .round_info_refresh button:not(:disabled)');
+            if (classed) {
+                classed.click();
+                return { success: true, buttonText: 'round_info_refresh' };
+            }
+
+            // Then by text, Chinese or English.
+            const words = ['即時更新', '更新票況', '重新整理', '刷新', 'instant', 'update', 'refresh', 'reload'];
             const buttons = document.querySelectorAll('button, div[role="button"], a[role="button"]');
-
             for (const btn of buttons) {
-                const text = btn.textContent || '';
-                // Match various refresh button patterns
-                if (text.includes('instant') || text.includes('Instant') ||
-                    text.includes('update') || text.includes('Update') ||
-                    text.includes('refresh') || text.includes('Refresh') ||
-                    text.includes('reload') || text.includes('Reload')) {
-                    if (!btn.disabled) {
-                        btn.click();
-                        return { success: true, buttonText: text.substring(0, 50) };
-                    }
-                }
-            }
-
-            // Fallback: look for button with refresh icon (SVG with certain classes)
-            const iconButtons = document.querySelectorAll('button svg, button i[class*="refresh"], button i[class*="sync"]');
-            for (const icon of iconButtons) {
-                const btn = icon.closest('button');
-                if (btn && !btn.disabled) {
+                const text = (btn.textContent || '').trim();
+                const lower = text.toLowerCase();
+                if (text && words.some(w => lower.includes(w)) && !btn.disabled) {
                     btn.click();
-                    return { success: true, buttonText: 'icon_button' };
+                    return { success: true, buttonText: text.substring(0, 50) };
                 }
             }
 
+            // No generic icon fallback: the first button holding an SVG can be a "+"
+            // quantity button of another ticket type. The caller reloads instead.
             return { success: false, reason: 'no_refresh_button_found' };
         })()
         '''
@@ -907,8 +888,8 @@ async def nodriver_funone_click_refresh_button(tab, config_dict):
             debug.log("[FUNONE] Refresh button not found")
             return False
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Click refresh button error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Click refresh button error:")
         return False
 
 async def nodriver_funone_assign_ticket_number(tab, config_dict):
@@ -974,7 +955,7 @@ async def nodriver_funone_assign_ticket_number(tab, config_dict):
                 while (container && depth < 5) {{
                     rowText = container.textContent || '';
                     // Check if this container has ticket info (price pattern)
-                    if (/TWD|NT\$|\d+元/.test(rowText)) {{
+                    if (/TWD|NT\\$|\\d+元/.test(rowText)) {{
                         break;
                     }}
                     container = container.parentElement;
@@ -1080,7 +1061,7 @@ async def nodriver_funone_assign_ticket_number(tab, config_dict):
                 let rowText = '';
                 while (container && depth < 5) {{
                     rowText = container.textContent || '';
-                    if (/TWD|NT\$|\d+\u5143/.test(rowText)) break;
+                    if (/TWD|NT\\$|\\d+\u5143/.test(rowText)) break;
                     container = container.parentElement;
                     depth++;
                 }}
@@ -1132,14 +1113,14 @@ async def nodriver_funone_assign_ticket_number(tab, config_dict):
                 if reason == 'sold_out':
                     debug.log(f"[FUNONE] Keyword '{result.get('keyword', '')}' ticket is sold out, will refresh")
                 elif reason == 'no_match':
-                    debug.log(f"[FUNONE] No ticket matching keyword found")
+                    debug.log("[FUNONE] No ticket matching keyword found")
                 else:
                     debug.log("[FUNONE] Could not find quantity selector")
                 _state["qty_selector_notfound"] = True
             return False
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Set quantity error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Set quantity error:")
         return False
 
 async def nodriver_funone_captcha_handler(tab, config_dict):
@@ -1255,12 +1236,12 @@ async def nodriver_funone_captcha_handler(tab, config_dict):
             while retry_count < max_retries:
                 retry_count += 1
                 _state["ocr_retry_count"] = retry_count
-                debug.log(f"[FUNONE OCR] Retry {retry_count}/{max_retries} - reloading captcha")
+                debug.log(f"[FUNONE CAPTCHA] Retry {retry_count}/{max_retries} - reloading captcha")
 
                 # Click reload button to get new captcha image
                 reload_ok = await nodriver_funone_reload_captcha(tab)
                 if not reload_ok:
-                    debug.log("[FUNONE OCR] Could not reload captcha")
+                    debug.log("[FUNONE CAPTCHA] Could not reload captcha")
                     break
 
                 # Wait for new image to load
@@ -1280,7 +1261,7 @@ async def nodriver_funone_captcha_handler(tab, config_dict):
                 new_info = util.parse_nodriver_result(new_info)
 
                 if not new_info or not isinstance(new_info, dict) or not new_info.get('base64Data'):
-                    debug.log("[FUNONE OCR] Could not get new captcha image")
+                    debug.log("[FUNONE CAPTCHA] Could not get new captcha image")
                     continue
 
                 # Retry OCR with new image
@@ -1291,7 +1272,7 @@ async def nodriver_funone_captcha_handler(tab, config_dict):
 
             # All retries exhausted
             if retry_count >= max_retries:
-                debug.log(f"[FUNONE OCR] Failed after {max_retries} retries, please enter manually")
+                debug.log(f"[FUNONE CAPTCHA] Failed after {max_retries} retries, please enter manually")
                 _state["ocr_exhausted"] = True
 
         # Only print waiting message once
@@ -1359,7 +1340,7 @@ async def nodriver_funone_ocr_captcha(tab, config_dict, base64_data):
         # Decode base64 to image bytes (use module-level import)
         img_bytes = base64.b64decode(base64_content)
 
-        debug.log(f"[FUNONE OCR] Image size: {len(img_bytes)} bytes")
+        debug.log(f"[FUNONE CAPTCHA] Image size: {len(img_bytes)} bytes")
 
         # Use cached OCR instance or create new one
         # IMPORTANT: beta=False required for set_ranges to work
@@ -1377,11 +1358,11 @@ async def nodriver_funone_ocr_captcha(tab, config_dict, base64_data):
             import re
             ocr_answer = re.sub(r'[^A-Za-z0-9]', '', ocr_answer).upper()
 
-            debug.log(f"[FUNONE OCR] Result: {ocr_answer} (length: {len(ocr_answer)})")
+            debug.log(f"[FUNONE CAPTCHA] Result: {ocr_answer} (length: {len(ocr_answer)})")
 
             # FunOne captcha is typically 5 characters
             if len(ocr_answer) < 4 or len(ocr_answer) > 6:
-                debug.log(f"[FUNONE OCR] Invalid length: {len(ocr_answer)}, expected 4-6 chars")
+                debug.log(f"[FUNONE CAPTCHA] Invalid length: {len(ocr_answer)}, expected 4-6 chars")
                 return False
 
             # Fill the captcha input
@@ -1404,11 +1385,11 @@ async def nodriver_funone_ocr_captcha(tab, config_dict, base64_data):
             fill_result = util.parse_nodriver_result(fill_result)
 
             if fill_result and isinstance(fill_result, dict) and fill_result.get('success'):
-                debug.log(f"[FUNONE OCR] Captcha filled: {ocr_answer}")
+                debug.log(f"[FUNONE CAPTCHA] Captcha filled: {ocr_answer}")
                 return True
 
     except Exception as exc:
-        debug.log(f"[FUNONE OCR] Error: {exc}")
+        debug.log(f"[FUNONE CAPTCHA] Error: {exc}")
 
     return False
 
@@ -1440,7 +1421,7 @@ async def nodriver_funone_detect_step(tab):
             }
 
             // Priority 2: Check URL for step parameter
-            const stepMatch = url.match(/[?&]step=(\d+)/);
+            const stepMatch = url.match(/[?&]step=(\\d+)/);
             if (stepMatch) {
                 return parseInt(stepMatch[1]);
             }
@@ -1497,7 +1478,8 @@ async def nodriver_funone_detect_step(tab):
         step = util.parse_nodriver_result(step)
         return int(step) if step else 0
 
-    except Exception as exc:
+    except Exception:
+        util.create_process_debug_logger().exception("[FUNONE] detecting the purchase step failed:")
         return 0
 
 async def nodriver_funone_ticket_agree(tab):
@@ -1577,7 +1559,8 @@ async def nodriver_funone_ticket_agree(tab):
         result = await tab.evaluate(check_agree_js)
         return result >= 0
 
-    except Exception as exc:
+    except Exception:
+        util.create_process_debug_logger().exception("[FUNONE] ticking the agreement checkbox failed:")
         return False
 
 async def nodriver_funone_order_submit(tab, config_dict):
@@ -1641,8 +1624,8 @@ async def nodriver_funone_order_submit(tab, config_dict):
                 _state["submit_notfound"] = True
             return False
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Order submit error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Order submit error:")
         return False
 
 async def nodriver_funone_auto_reload(tab, config_dict):
@@ -1660,7 +1643,7 @@ async def nodriver_funone_auto_reload(tab, config_dict):
         if '/purchase_waiting_jump/' in current_url or '/purchase_fill_form/' in current_url:
             return False
     except:
-        pass
+        debug.exception("[FUNONE] reading the tab address failed:")
 
     try:
         # Check for error pages or coming soon
@@ -1669,9 +1652,13 @@ async def nodriver_funone_auto_reload(tab, config_dict):
             const bodyText = document.body.textContent || '';
             const title = document.title || '';
 
-            // Error page patterns
-            if (bodyText.includes('503') || bodyText.includes('502') || bodyText.includes('500') ||
-                title.includes('Error') || bodyText.includes('Service Unavailable')) {
+            // Error page patterns. Only the title, or a short page, counts: a plain
+            // substring test on the whole body also matched prices such as 2,500 and
+            // numbers inside inline scripts, so a normal event page reloaded every pass.
+            const errorWords = /(?<![\\d,.$])50[0234](?![\\d,.])|Service Unavailable|Bad Gateway|Internal Server Error|Gateway Time-?out/i;
+            const visibleText = (document.body.innerText || '').trim();
+            if (errorWords.test(title) || title.includes('Error') ||
+                (visibleText.length < 600 && errorWords.test(visibleText))) {
                 return { status: 'error', reason: 'server_error' };
             }
 
@@ -1754,16 +1741,29 @@ async def nodriver_funone_auto_reload(tab, config_dict):
             page_status = status.get('status')
             reason = status.get('reason', '')
 
+            interval = util.get_reload_interval(config_dict)
+            if not isinstance(interval, (int, float)):
+                interval = 0
+
             if page_status == 'error':
+                # Stage 12: a recovery reload, so it runs even at interval 0, but
+                # waits at least 1 second and never while paused.
                 debug.log(f"[FUNONE] Error page detected: {reason}, reloading...")
+                if await wait_before_reload(max(interval, 1), config_dict):
+                    return False
                 await tab.reload()
                 return True
 
             elif page_status == 'coming_soon':
                 auto_reload_coming_soon = config_dict.get("tixcraft", {}).get("auto_reload_coming_soon_page", True)
                 if auto_reload_coming_soon:
-                    debug.log("[FUNONE] Coming soon page, auto-reloading...")
-                    await tab.sleep(1)
+                    # Stage 3: a polling reload; 0 means auto reload is off (#396).
+                    if interval <= 0:
+                        debug.log("[FUNONE] Coming soon page; auto reload is off (0)")
+                        return False
+                    debug.log(f"[FUNONE] Coming soon page, reloading in {interval}s...")
+                    if await wait_before_reload(interval, config_dict):
+                        return False
                     await tab.reload()
                     return True
 
@@ -1773,8 +1773,8 @@ async def nodriver_funone_auto_reload(tab, config_dict):
 
         return False
 
-    except Exception as exc:
-        debug.log(f"[FUNONE] Auto reload error: {exc}")
+    except Exception:
+        debug.exception("[FUNONE] Auto reload error:")
         return False
 
 async def nodriver_funone_error_handler(tab, error, config_dict):
@@ -1794,7 +1794,7 @@ async def nodriver_funone_error_handler(tab, error, config_dict):
             await tab.reload()
             return True
         except:
-            pass
+            debug.exception("[FUNONE] page reload failed:")
 
     if 'network' in error_str or 'connection' in error_str:
         debug.log("[FUNONE] Network error, waiting and retrying...")
@@ -1803,9 +1803,16 @@ async def nodriver_funone_error_handler(tab, error, config_dict):
             await tab.reload()
             return True
         except:
-            pass
+            debug.exception("[FUNONE] page reload failed:")
 
     return False
+
+def _log_sold_out_reload_off(debug):
+    if _state.get("reload_off_logged"):
+        return
+    _state["reload_off_logged"] = True
+    debug.log("[FUNONE] Sold out; auto reload is off (0), waiting for a manual refresh")
+
 
 async def nodriver_funone_main(tab, url, config_dict):
     """
@@ -1919,7 +1926,7 @@ async def nodriver_funone_main(tab, url, config_dict):
                     _state["last_homepage_redirect_time"] = current_time
                     await tab.get(homepage)
                 except Exception:
-                    pass
+                    debug.exception("[FUNONE] redirect to the homepage failed:")
 
     elif page_type == "ACTIVITY_DETAIL":
         # Activity detail page - select session and click next
@@ -1975,6 +1982,8 @@ async def nodriver_funone_main(tab, url, config_dict):
                 # Read here, not inside the no_map branch: the sold-out path in
                 # the non-no_map branch below uses it too.
                 auto_reload_interval = util.get_reload_interval(config_dict, default=2)
+                if not isinstance(auto_reload_interval, (int, float)):
+                    auto_reload_interval = 0
 
                 # Check if on purchase_choose_ticket_no_map page - apply sold-out detection
                 if '/purchase_choose_ticket_no_map/' in url:
@@ -2021,17 +2030,23 @@ async def nodriver_funone_main(tab, url, config_dict):
                         else:
                             debug.log(f"[FUNONE] Remaining {remaining} < needed {ticket_number}, refreshing...")
 
+                        # Stage 3: a polling refresh; 0 means auto reload is off (#396).
+                        if auto_reload_interval <= 0:
+                            _log_sold_out_reload_off(debug)
+                            return tab
+
                         # Click refresh button to trigger WebSocket update
                         refresh_clicked = await nodriver_funone_click_refresh_button(tab, config_dict)
 
                         if refresh_clicked:
                             # Wait for WebSocket response - use asyncio.sleep for reliable timing
                             debug.log(f"[FUNONE] Waiting {auto_reload_interval} seconds...")
-                            await asyncio.sleep(auto_reload_interval)
+                            await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                         else:
                             # Fallback: reload page if refresh button not found
                             debug.log("[FUNONE] Refresh button not found, reloading page...")
-                            await asyncio.sleep(auto_reload_interval)
+                            if await wait_before_reload(auto_reload_interval, config_dict):
+                                return tab  # paused or stopped: skip the reload
                             await tab.reload()
 
                         return tab  # Next iteration will re-check status
@@ -2039,6 +2054,7 @@ async def nodriver_funone_main(tab, url, config_dict):
                     # Tickets available - reset retry counter and proceed
                     _state["refresh_retry_count"] = 0
                     _state["last_sold_out_logged"] = False
+                    _state["reload_off_logged"] = False
 
                 # Try area selection first (for zone_box pages)
                 area_selected = await nodriver_funone_area_auto_select(tab, url, config_dict)
@@ -2052,14 +2068,19 @@ async def nodriver_funone_main(tab, url, config_dict):
                     if not qty_set:
                         # Keyword ticket is sold out - keep refreshing until available
                         if _state.get("qty_fail_reason") == "sold_out":
+                            # Stage 3: a polling refresh; 0 means auto reload is off (#396).
+                            if auto_reload_interval <= 0:
+                                _log_sold_out_reload_off(debug)
+                                return tab
                             refresh_clicked = await nodriver_funone_click_refresh_button(tab, config_dict)
                             if not _state.get("qty_sold_out_refreshing"):
                                 debug.log(f"[FUNONE] Keyword ticket sold out, auto-refreshing, next wait {auto_reload_interval}s...")
                                 _state["qty_sold_out_refreshing"] = True
                             if refresh_clicked:
-                                await asyncio.sleep(auto_reload_interval)
+                                await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
                             else:
-                                await asyncio.sleep(auto_reload_interval)
+                                if await wait_before_reload(auto_reload_interval, config_dict):
+                                    return tab  # paused or stopped: skip the reload
                                 # Never reload a POST result (see
                                 # _is_past_ticket_selection).
                                 live_url = await nodriver_current_url_safe(tab)
@@ -2071,6 +2092,7 @@ async def nodriver_funone_main(tab, url, config_dict):
                         return tab
 
                     _state["qty_sold_out_refreshing"] = False
+                    _state["reload_off_logged"] = False
                     await tab.sleep(0.3)
 
                     # Check agreements

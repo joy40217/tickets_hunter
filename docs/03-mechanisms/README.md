@@ -1,7 +1,7 @@
 # 12-Stage 搶票機制文件索引
 
 **文件說明**：提供 12 階段搶票自動化機制的完整索引與導覽，便於尋找相關文件
-**最後更新**：2026-06-10
+**最後更新**：2026-11-17
 
 ---
 
@@ -78,13 +78,13 @@ docs/03-mechanisms/
 
 ## 已完成的機制文件（4/12 + 2 跨階段）
 
-### ✅ Stage 4: 日期選擇機制
+### Stage 4: 日期選擇機制
 
 **文件**：[04-date-selection.md](./04-date-selection.md)
 
 **核心技術**：
-- Early Return Pattern（優先順序驅動關鍵字比對）
-- Conditional Fallback（條件回退機制）
+- 依序比對，第一個相符就停止（Early Return）：關鍵字的順序就是優先順序
+- Conditional Fallback（條件遞補機制）
 - Shadow DOM Penetration（iBon - DOMSnapshot）
 
 **主要範例平台**：TixCraft
@@ -95,19 +95,19 @@ docs/03-mechanisms/
 - 學習 Shadow DOM 處理技術
 
 **關鍵程式碼片段**：
-- Early Return Pattern（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_date_auto_select`）
+- 依序比對（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_date_auto_select`）
 - Conditional Fallback（TixCraft，`nodriver_tixcraft_date_auto_select`）
 - DOMSnapshot 日期選擇（iBon，`platforms/ibon.py` 的 `nodriver_ibon_date_auto_select` 系列）
 
 ---
 
-### ✅ Stage 5: 區域選擇機制
+### Stage 5: 區域選擇機制
 
 **文件**：[05-area-selection.md](./05-area-selection.md)
 
 **核心技術**：
-- Early Return Pattern（關鍵字優先比對）
-- Conditional Fallback（智慧回退）
+- 依序比對，第一個相符就停止（Early Return）
+- Conditional Fallback（條件遞補）
 - keyword_exclude（排除關鍵字過濾）
 - Ticket Availability Check（票數檢查）
 
@@ -119,14 +119,14 @@ docs/03-mechanisms/
 - 學習票數可用性檢查機制
 
 **關鍵程式碼片段**：
-- Early Return Pattern（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_area_auto_select`）
+- 依序比對（TixCraft，`platforms/tixcraft.py` 的 `nodriver_tixcraft_area_auto_select`）
 - Conditional Fallback（TixCraft，`nodriver_tixcraft_area_auto_select`）
 - keyword_exclude 過濾（TixCraft，`nodriver_get_tixcraft_target_area`）
 - AND 邏輯支援（TixCraft，`nodriver_get_tixcraft_target_area`）
 
 ---
 
-### ✅ Stage 7: 驗證碼處理機制
+### Stage 7: 驗證碼處理機制
 
 **文件**：[07-captcha-handling.md](./07-captcha-handling.md)
 
@@ -291,9 +291,9 @@ docs/03-mechanisms/
 
 所有機制文件遵循以下設計原則：
 
-### 1. Early Return Pattern（優先順序驅動）
+### 1. 依序比對，第一個相符就停止（Early Return）
 
-**核心理念**：關鍵字按優先順序排列,第一個比對立即停止。
+**核心理念**：關鍵字依優先順序排列，比對到第一個相符的就停止，後面的關鍵字不再比對。
 
 **應用階段**：Stage 4（日期選擇）、Stage 5（區域選擇）
 
@@ -306,21 +306,21 @@ docs/03-mechanisms/
 
 ---
 
-### 2. Conditional Fallback（條件回退）
+### 2. Conditional Fallback（條件遞補）
 
-**核心理念**：關鍵字失敗時,根據使用者設定決定是否回退到 auto_select_mode。
+**核心理念**：關鍵字失敗時,依「日期／區域自動遞補」設定決定是否遞補，改用 auto_select_mode 選擇。
 
 **設定開關**：
 - `date_auto_fallback`（日期選擇）
 - `area_auto_fallback`（區域選擇）
 
 **模式**：
-- **嚴格模式**（false, 預設）：不自動選擇,等待手動介入
-- **自動模式**（true）：回退到 auto_select_mode 選擇
+- **嚴格模式**（false, 預設）：不自動選擇，照「自動刷新頁面間隔(秒)」重新整理後再比對（間隔 0 時不重新整理）
+- **自動模式**（true）：遞補，改用 auto_select_mode 選擇
 
 **應用階段**：Stage 4（日期選擇）、Stage 5（區域選擇）
 
-**詳細說明**：各機制文件的「條件回退機制」章節
+**詳細說明**：[Stage 4 日期選擇](04-date-selection.md)、[Stage 5 區域選擇](05-area-selection.md)
 
 ---
 
@@ -451,97 +451,35 @@ else:
 
 ### 核心文件
 
-- 📖 [12-Stage 標準](../02-development/ticket_automation_standard.md) - 完整流程規範
-- 🏗️ [程式碼結構分析](../02-development/structure.md) - 函式索引
-- 📋 [開發指南](../02-development/development_guide.md) - 開發規範
-- 📋 [程式碼範本](../02-development/coding_templates.md) - 寫法範本
+- [12-Stage 標準](../02-development/ticket_automation_standard.md) - 完整流程規範
+- [程式碼結構分析](../02-development/structure.md) - 函式索引
+- [開發指南](../02-development/development_guide.md) - 開發規範
+- [程式碼範本](../02-development/coding_templates.md) - 寫法範本
 
 ### API 參考
 
-- 📖 [Zendriver API 指南](../06-api-reference/zendriver_api_guide.md) - 瀏覽器自動化主要參考
-- 📋 [CDP 協定參考](../06-api-reference/cdp_protocol_reference.md) - Chrome DevTools Protocol
-- 📋 [ddddocr API 指南](../06-api-reference/ddddocr_api_guide.md) - OCR 引擎
-- 📋 [NoDriver API 指南（已棄用）](../06-api-reference/nodriver_api_guide.md) - 遷移前參考，勿直接照抄
+- [Zendriver API 指南](../06-api-reference/zendriver_api_guide.md) - 瀏覽器自動化主要參考
+- [CDP 協定參考](../06-api-reference/cdp_protocol_reference.md) - Chrome DevTools Protocol
+- [ddddocr API 指南](../06-api-reference/ddddocr_api_guide.md) - OCR 引擎
+- [NoDriver API 指南（已棄用）](../06-api-reference/nodriver_api_guide.md) - 遷移前參考，勿直接照抄
 
 ### 測試與除錯
 
-- 🧪 [測試執行指南](../02-development/testing_execution_guide.md) - 標準測試流程
+- [測試執行指南](../02-development/testing_execution_guide.md) - 標準測試流程
 
 ### 疑難排解
 
-- 🔧 [使用者手冊](../../guide/README.md) - 安裝、設定與常見問題
-- 🔧 [ibon Queue-IT 常見問題](../../guide/ibon-queue-it-faq.md) - ibon 排隊說明
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2025-11 | 初版：建立機制文件索引 |
-| | | ✅ Stage 4: 日期選擇機制 |
-| | | ✅ Stage 5: 區域選擇機制 |
-| | | ✅ Stage 7: 驗證碼處理機制 |
-| | | ✅ KKTIX 參考實作 |
-| | | ✅ iBon 參考實作 |
-| v3.0 | 2026-09-08 | 15-cloudflare-turnstile 改寫驗證邏輯（嵌入式 widget 改以 token 為憑據，HTML 活躍指標對它恆為「已解決」）；02-authentication 補登入表單 Turnstile 的處理權轉移、CDP 送出與失敗冷卻 |
-| v2.9 | 2026-08-04 | 新增購票資格機制文件（19-purchase-qualification.md）；02-authentication 補 KKTIX 登入前置關卡與診斷；12-error-handling 補 WebSocket 靜默斷線計數 |
-| v2.8 | 2026-06-14 | 新增通用 OCR 模型選擇機制文件（18-universal-ocr-model.md） |
-| v2.7 | 2026-06-13 | 新增多開實例機制文件（17-multi-instance.md） |
-| v2.6 | 2026-06-10 | 平台模組化重構後更新：移除行號引用，程式碼位置改為 `platforms/*.py` / `nodriver_common.py` |
-| v2.5 | 2026-04-07 | 新增 Yii2 Captcha Hash 預驗證機制文件 |
-| v2.4 | 2026-02-15 | 新增 Cloudflare Turnstile 偵測與自動點擊機制文件 |
-| v2.3 | 2026-02-13 | 修正 Active Polling 狀態：區分 Simple Wait（已實作）與 Active Polling（設計中） |
-| v2.1 | 2026-02-03 | 新增 Hot Reload 機制文件 |
-| v2.0 | 2025-11-27 | 新增 v2.0 子功能說明 |
-| | | 🆕 Stage 3: 版面自動偵測（TicketPlus）|
-| | | 🆕 Stage 7: 自動答題機制（KKTIX）|
-| | | 🆕 Stage 8: 實名認證處理（FamiTicket, iBon）|
-
-**未來計畫**：
-- Stage 1-3: 前置階段機制文件
-- Stage 6, 8-12: 後續階段機制文件
-- TixCraft 參考實作
-- TicketPlus 參考實作
-- KHAM 參考實作
+- [使用者手冊](../../guide/README.md) - 安裝、設定與常見問題
+- [ibon Queue-IT 常見問題](../../guide/ibon-queue-it-faq.md) - ibon 排隊說明
 
 ---
 
 ## 貢獻指南
 
-### 撰寫新機制文件
+撰寫或修改機制文件時，格式依 [程式開發規範指南](../02-development/development_guide.md) 的「文件撰寫」一節：檔頭、章節順序、引用程式的方式，以及故障排除、相關程式、相關文件三個結尾區塊的固定寫法都在那裡。
 
-**文件範本**：參考 `04-date-selection.md` 的結構
+機制文件另外要注意：
 
-**必須包含的章節**：
-1. **概述**：目的、輸入、輸出、關鍵技術
-2. **核心流程**：ASCII 流程圖（5-6 步驟）
-3. **關鍵程式碼片段**：3-5 個片段（20-60 行）
-4. **平台實作差異**：對照表格（5 平台）
-5. **實作檢查清單**：6-8 大類,25+ 檢查項目
-6. **FAQ 常見問題**：4-6 個問題
-7. **相關文件**：交叉引用
-8. **版本歷史**：變更記錄
-
-**程式碼片段規範**：
-- 20-60 行（不超過一個螢幕）
-- 包含關鍵邏輯,省略細節
-- 標註函式名稱與所在檔案（不標註行號，避免重構後過時）
-- 中文註解說明關鍵步驟
-
-### 更新現有文件
-
-**小幅更新**（錯字修正、補充說明）：
-- 直接修改文件
-- 更新「版本歷史」區塊
-
-**重大變更**（新增功能、架構調整）：
-- 更新相關程式碼片段
-- 更新平台實作差異表
-- 新增 FAQ 問題（如適用）
-- 更新版本號（v1.x → v2.0）
-
----
-
-**最後更新**：2026-06-14（v2.8）
-**維護者**：Tickets Hunter 開發團隊
+- 不複製程式碼。流程用文字流程圖說明，並寫出負責的函式。
+- 逐步的日期、區域判斷流程集中在 [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md)，機制文件連過去即可，不要再寫一份。
+- 修改程式行為時，一併更新對應的機制文件與檔頭的「最後更新」。

@@ -1,0 +1,30 @@
+name: Static checks
+
+# Catches the class of bug that broad except blocks hide at run time:
+# undefined names, names redefined by mistake, locals used before
+# assignment, and syntax errors.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+
+      - name: Install ruff
+        # The selected rules have been stable for years; any 0.x release works.
+        run: python -m pip install "ruff>=0.5,<1"
+
+      - name: Undefined names, redefinitions and syntax errors
+        run: ruff check --no-cache --select F821,F811,F823,E9 --output-format github src/ build_scripts/

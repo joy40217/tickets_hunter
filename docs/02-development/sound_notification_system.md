@@ -1,7 +1,7 @@
 # 音效通知系統 (Sound Notification System)
 
 **文件說明**：說明 Tickets Hunter 的音效通知機制、兩階段音效設計、實作邏輯與程式碼範例
-**最後更新**：2026-09-16
+**最後更新**：2026-11-17
 
 ---
 
@@ -9,7 +9,7 @@
 
 ---
 
-## 📋 目錄
+## 目錄
 
 - [概述](#概述)
 - [設定參數說明](#設定參數說明)
@@ -141,7 +141,6 @@
 ```
 
 #### 程式碼位置
-
 
 ---
 
@@ -288,7 +287,7 @@ if click_ret:
             play_sound_while_ordering(config_dict)
             ibon_dict["played_sound_ticket"] = True
     if show_debug_message:
-        print("[NEW EVENTBUY] Purchase button clicked successfully")
+        print("[IBON NEW EVENTBUY] Purchase button clicked successfully")
 ```
 
 **關鍵點**：
@@ -426,9 +425,9 @@ else:
 
 ## 注意事項與最佳實踐
 
-### ⚠️ 常見錯誤
+### 常見錯誤
 
-#### ❌ 錯誤 1：沒有檢查設定
+#### 錯誤 1：沒有檢查設定
 
 ```python
 # ❌ 錯誤：無條件播放音效
@@ -447,7 +446,7 @@ if click_ret:
 
 ---
 
-#### ❌ 錯誤 2：共用防重複標記
+#### 錯誤 2：共用防重複標記
 
 ```python
 # ❌ 錯誤：階段 1 和階段 2 共用同一個標記
@@ -468,7 +467,7 @@ if click_ret:
 
 ---
 
-#### ❌ 錯誤 3：忘記重置狀態
+#### 錯誤 3：忘記重置狀態
 
 ```python
 # ❌ 錯誤：只重置 played_sound_order
@@ -487,7 +486,7 @@ else:
 
 ---
 
-### ✅ 最佳實踐
+### 最佳實踐
 
 #### 1. 使用 `.get()` 方法避免 KeyError
 
@@ -510,7 +509,7 @@ kktix_dict = {}
 "played_sound_order"   # 階段 2
 ```
 
-#### 3. 添加除錯訊息（可選）
+#### 3. 加入除錯訊息（可選）
 
 ```python
 if click_ret:
@@ -566,13 +565,7 @@ def validate_sound_file(config_dict):
 
 ## 相關文件
 
-- [開發規範 (development_guide.md)](./development_guide.md)
-- [程式碼範本 (coding_templates.md)](./coding_templates.md)
-- [函式結構分析 (structure.md)](./structure.md)
-- [邏輯流程圖 (logic_flowcharts.md)](./logic_flowcharts.md)
-
----
-
-**文件版本**：v1.0
-**最後更新**：2025-10-22
-**維護者**：MaxBot 開發團隊
+- [程式開發規範指南](development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
+- [搶票程式標準架構與範本](coding_templates.md) — 提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
+- [日期與區域選擇的判斷流程](logic_flowcharts.md) — 說明日期選擇（階段 4）與區域選擇（階段 5）的判斷流程、關鍵字格式、遞補與重新整理規則，並指出負責的函式

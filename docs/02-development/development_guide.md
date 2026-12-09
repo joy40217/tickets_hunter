@@ -1,7 +1,7 @@
 # 程式開發規範指南
 
 **文件說明**：定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
-**最後更新**：2026-10-19
+**最後更新**：2026-12-10
 
 ---
 
@@ -44,7 +44,7 @@
    - **技術方案**：`cdp.dom.perform_search()` + `include_user_agent_shadow_dom=True`
    - **Primary → Fallback 模式**：Pierce 失敗時回退 DOMSnapshot
    - **智慧等待**：輪詢檢查元素是否出現，找到即執行（vs 固定延遲）
-   - **參考實作**：`nodriver_ibon_date_auto_select_pierce()` (Line 6368-6700)
+   - **參考實作**：`src/platforms/ibon.py` 的 `nodriver_ibon_date_auto_select_pierce()`
    - **詳細文件**：`/docs/06-api-reference/shadow_dom_pierce_guide.md`
    - **效能對比**：
      ```
@@ -95,7 +95,7 @@
 
 #### 階段 4：日期選擇
 - `{platform}_date_auto_select()` - 自動選擇日期
-- 偵測版面型別 → 關鍵字比對 → mode 回退選擇
+- 偵測版面型別 → 關鍵字比對 → 自動遞補（依 mode）
 - 支援多關鍵字、排除過濾、售完狀態處理
 
 #### 階段 5：區域/座位選擇
@@ -175,10 +175,144 @@
 
 ### 文件撰寫
 
-- `docs/` 每個檔案開頭須有 `**文件說明**` 與 `**最後更新**`（README.md 除外）。
-- **引用程式碼一律以「檔案 + 函式名」定位，禁止寫行號** —— 行號會隨改動腐化，
-  幾次提交後就會指向不相干的地方。
-- 完成前確認：交叉引用指向現有檔案、程式碼範例無語法錯誤。
+適用於 `docs/` 底下的所有文件。
+
+#### 通用規則
+
+**檔頭**：每份文件（包含各資料夾的 README.md）開頭固定四行，之後接分隔線：
+
+```markdown
+# 文件標題
+
+**文件說明**：一句話說明這份文件涵蓋什麼
+**最後更新**：2026-11-15
+
+---
+```
+
+- 「最後更新」寫成 `YYYY-MM-DD`。文件內容有任何修改就更新日期。
+- 不設「版本歷史」「更新日期」這類章節，也不在文末重複寫一次日期或維護者。修改記錄以 git 為準。
+
+**閱讀方式提示**：說明程式行為的文件（機制文件、平台參考文件、流程類文件），檔頭之後加上固定的提示，路徑換成該文件對應的模組：
+
+```markdown
+> **閱讀方式**：本文件只說明流程、設計原因與容易踩到的陷阱，並指出負責的函式。
+> 實際的選擇器、等待時間與判斷條件以 `src/platforms/xxx.py` 內對應函式為準，本文件不複製程式碼，避免兩邊不一致。
+```
+
+**引用程式**：
+
+- 以「檔案＋函式名」定位，例如 `src/platforms/kham.py` 的 `nodriver_kham_main()`。**不寫行號**，行號會隨改動失效，幾次提交後就會指向不相干的地方。
+- 不複製程式碼，也不列選擇器表。流程用條列或文字流程圖說明，並寫出負責的函式。
+- 可以放進程式碼區塊的只有：設定檔範例（要是能解析的 JSON）、指令、檔頭這類格式範例、說明頁面結構所必需的 HTML 片段。每段盡量不超過 10 行。
+- 提到常數時寫常數名稱（例如 `CONST_TICKETPLUS_QUEUE_MONITOR_MAX`），需要時在括號內補上目前的值。
+
+**設定的寫法**：
+
+- 有介面欄位的設定用介面上的名稱，加上引號，例如「自動刷新頁面間隔(秒)」。
+- 介面上沒有欄位的設定用設定鍵，例如 `tixcraft.pass_date_is_sold_out`。
+- 需要讓開發者對得上程式時，第一次出現可以兩者並列：「日期自動遞補」（`date_auto_fallback`）。
+
+**設計原因與注意事項**：「為什麼這樣設計」「這裡容易寫錯什麼」「某個設定要怎麼寫」都寫在正文對應的段落，不另外放進問答。做法是在該段流程之後加一個「注意事項」小節，用條列，每一條先講結論、再講原因。最重要的一條可以用粗體開頭。
+
+**連結與符號**：
+
+- 連到其他文件一律用相對路徑的 Markdown 連結。
+- 標題與連結前都不加 emoji。
+- 表格內的狀態用文字表示（「已實作」「待實作」「部分實作」），不用勾選或打叉符號。
+
+#### 章節順序
+
+標示「可省」的章節沒有內容時就不設，不要為了格式完整硬湊。
+
+**機制文件**（`docs/03-mechanisms/`）：
+
+1. 檔頭、閱讀方式提示
+2. 概述：目的、輸入、輸出、關鍵設計
+3. 核心流程：文字流程圖，後接注意事項
+4. 主題章節：這個機制特有的規則，每節後接注意事項
+5. 平台實作差異：表格，欄位為平台、模組、負責函式、特點
+6. 實作檢查清單（可省）
+7. 故障排除（可省）
+8. 相關程式（可省）
+9. 相關文件
+
+**平台參考文件**（`docs/04-implementation/platform-examples/`）：
+
+1. 檔頭、閱讀方式提示
+2. 平台概述：網站、關聯網站、特點
+3. 核心函式索引：表格，欄位為階段、函式名稱、說明
+4. URL 路由：表格，網址特徵對應到函式
+5. 各項特殊設計：每項一節，內含流程與注意事項
+6. 設定範例
+7. 功能與負責函式對照
+8. 故障排除（可省）
+9. 相關文件
+
+**其他開發文件**：
+
+1. 檔頭（說明程式行為的文件加上閱讀方式提示）
+2. 概述
+3. 正文章節
+4. 故障排除（可省）
+5. 相關程式（可省）
+6. 相關文件
+
+#### 結尾區塊的固定寫法
+
+**故障排除**：只收「遇到某個現象該怎麼辦」。每一則用小標題寫現象，底下固定三行：
+
+```markdown
+## 故障排除
+
+### 區域頁每隔幾秒重新整理，但一直不選
+
+**症狀**：畫面停在區域頁，照間隔重新整理，記錄顯示沒有區域符合關鍵字
+**原因**：設定檔的區域關鍵字寫成分號或漏了引號，解析後是空清單
+**解法**：從設定介面重新儲存關鍵字，或改成每組加雙引號、以逗號分隔的寫法
+```
+
+- 小標題寫使用者看得到的現象，不寫成問句，也不編號。
+- 「原因」只寫一個主要原因；有多個可能時分成多則。
+- 「解法」寫可以照做的步驟；需要看程式時寫出函式名稱。
+- 不放設計說明、設定教學、名詞解釋。這些寫在正文。
+
+**相關程式**：列出這份文件涉及的程式檔與主要函式。用表格，不用連結：
+
+```markdown
+## 相關程式
+
+| 檔案 | 內容 |
+|------|------|
+| `src/nodriver_tixcraft.py` | 主迴圈與 URL 路由（`main()`、`reload_config()`） |
+| `src/nodriver_common.py` | 暫停與等待（`check_and_handle_pause()`、`wait_before_reload()`） |
+```
+
+正文已經有函式索引或平台差異表的文件不需要這一節。
+
+**相關文件**：固定是文件的最後一節。每一項是一個連結，後面用破折號接一句說明：
+
+```markdown
+## 相關文件
+
+- [日期與區域選擇的判斷流程](../02-development/logic_flowcharts.md) — 逐步流程、關鍵字格式、共用函式
+- [機制 05：區域選擇](05-area-selection.md) — 區域關鍵字與排除關鍵字
+```
+
+- 連結文字用對方文件的標題，不用檔名。
+- 只列讀者下一步真的會去看的文件，一般不超過 6 項。
+- 「延伸閱讀」「參考資料」都併入這一節。
+
+#### 完成前檢查
+
+- [ ] 檔頭有「文件說明」與「最後更新」，日期是這次修改的日期
+- [ ] 文中的函式、常數、設定鍵在 `src/` 內都找得到
+- [ ] 沒有行號，沒有複製的程式碼
+- [ ] 設定範例是能解析的 JSON
+- [ ] 連結都指向存在的檔案
+- [ ] 沒有「版本歷史」「更新日期」章節
+- [ ] 標題與連結前沒有 emoji，表格內的狀態用文字
+- [ ] 新增的中文內容是繁體（台灣用語）
 
 ---
 
@@ -186,10 +320,10 @@
 
 ### 必要元素
 ```python
-# 每個函數都必須使用 DebugLogger 管理除錯輸出
+# 每個函式都必須使用 DebugLogger 管理除錯輸出
 debug = util.create_debug_logger(config_dict)
 
-# 標準異常處理
+# 標準例外處理
 try:
     # 主要邏輯
 except Exception as exc:
@@ -253,7 +387,7 @@ for retry_count in range(max_retry):
 
 **`evaluate_with_pause_check(tab, javascript_code, config_dict)`**
 - JavaScript 執行前檢查暫停
-- 暫停時返回 None
+- 暫停時回傳 None
 
 **`with_pause_check(task_func, config_dict, *args, **kwargs)`**
 - 包裝長時間任務
@@ -272,7 +406,7 @@ for retry_count in range(max_retry):
 - [ ] 所有 `tab.sleep()` 改用 `sleep_with_pause_check()`
 - [ ] 所有 `asyncio.sleep()` 改用 `asyncio_sleep_with_pause_check()`
 - [ ] 長時間迴圈內加入暫停檢查
-- [ ] 暫停後返回適當的失敗值（通常是 `False`）
+- [ ] 暫停後回傳適當的失敗值（通常是 `False`）
 - [ ] 不要直接檢查 `CONST_MAXBOT_INT28_FILE`
 - [ ] 確保與 Chrome Driver 版本的功能區隔
 
@@ -281,12 +415,12 @@ for retry_count in range(max_retry):
 ```python
 async def nodriver_platform_function(tab, config_dict):
     """
-    標準 ZenDriver 函數範本
+    標準 ZenDriver 函式範本
     展示正確的暫停檢查位置
     """
     debug = util.create_debug_logger(config_dict)
 
-    # 1. 函數開始時檢查
+    # 1. 函式開始時檢查
     if await check_and_handle_pause(config_dict):
         return False
 
@@ -347,7 +481,7 @@ def platform_function(driver, config_dict):
 
 ### 相關文件
 
-- [暫停機制範本](./coding_templates.md#暫停機制標準範本) - 完整實作範例
+- [暫停機制範本](./coding_templates.md#暫停機制標準範本-zendriver-專用) - 完整實作範例
 - [程式結構](./structure.md) - 暫停輔助函式位置
 
 ---
@@ -424,7 +558,7 @@ def platform_function(driver, config_dict):
   - [ ] 偵測日期版面型別（按鈕/下拉/日曆）
   - [ ] 取得所有日期選項 `get_all_date_options()`
   - [ ] 關鍵字比對 `match_date_by_keyword()`（讀取 `date_keyword`）
-  - [ ] 回退策略：根據 `mode` 自動選擇（from top/bottom/center/random）
+  - [ ] 自動遞補：開啟「日期自動遞補」時根據 `mode` 自動選擇（from top/bottom/center/random）
   - [ ] 點擊日期元素 `click_date_element()`
   - [ ] 驗證選擇成功 `verify_date_selected()`
 
@@ -435,7 +569,7 @@ def platform_function(driver, config_dict):
   - [ ] 取得所有區域選項 `get_all_area_options()`
   - [ ] 套用排除關鍵字 `apply_exclude_keywords()`（讀取 `keyword_exclude`）
   - [ ] 關鍵字比對 `match_area_by_keyword()`（讀取 `area_keyword`）
-  - [ ] 回退策略：根據 `mode` 自動選擇
+  - [ ] 自動遞補：開啟「區域自動遞補」時根據 `mode` 自動選擇
   - [ ] 點擊區域元素 `click_area_element()`
   - [ ] 座位圖處理（若適用）`handle_seat_map()`
 
@@ -520,7 +654,7 @@ def platform_function(driver, config_dict):
 - [ ] **展開式面板** `{platform}_order_expansion_panel()`（如 TicketPlus）
 - [ ] **密碼輸入** `{platform}_date_password_input()`（如 HKTicketing）
 - [ ] **iframe 處理** `{platform}_travel_iframe()`（如 HKTicketing）
-- [ ] **問卷調查** `{platform}_auto_survey()`（如 Urbtix）
+- [ ] **問卷調查** `{platform}_auto_survey()`（Urbtix 待實作範例）
 - [ ] **座位圖選座** `{platform}_seat_auto_select()`（如 年代售票）
 - [ ] **最佳座位演算法** `{platform}_find_best_seats()`（如 年代售票）
 
@@ -554,7 +688,7 @@ def filter_sold_out_dates(dates, config_dict):
     return dates
 
 def match_date_by_keyword(dates, keyword):
-    """只負責關鍵字匹配"""
+    """只負責關鍵字比對"""
     for date in dates:
         if keyword in date.text:
             return date
@@ -564,7 +698,7 @@ def match_date_by_keyword(dates, keyword):
 **範例 ❌ 不良**：
 ```python
 def get_and_filter_and_match_dates(driver, config_dict, keyword):
-    """混合了三個職責：取得、過濾、匹配"""
+    """混合了三個職責：取得、過濾、比對"""
     dates = driver.find_elements(By.CSS_SELECTOR, ".date-option")
     if config_dict["tixcraft"]["pass_date_is_sold_out"]:
         dates = [d for d in dates if "售完" not in d.text]
@@ -595,11 +729,11 @@ def tixcraft_date_auto_select(driver, url, config_dict):
     # Step 2: 過濾售完日期
     dates = filter_sold_out_dates(dates, config_dict)
 
-    # Step 3: 優先用關鍵字匹配
+    # Step 3: 優先用關鍵字比對
     keyword = config_dict["date_auto_select"]["date_keyword"]
     target = match_date_by_keyword(dates, keyword)
 
-    # Step 4: 若未匹配，使用 mode 回退
+    # Step 4: 若未比對到，使用 mode 回退
     if not target:
         mode = config_dict["date_auto_select"]["mode"]
         target = fallback_select_by_mode(dates, mode)
@@ -624,15 +758,15 @@ def tixcraft_date_auto_select(driver, url, config_dict):
 ```python
 def match_date_by_keyword(dates: list, keyword: str) -> element:
     """
-    根據關鍵字匹配日期
+    根據關鍵字比對日期
 
     Args:
         dates (list): WebElement 列表，包含所有日期元素
-        keyword (str): 要匹配的關鍵字，例如 "10/03"
+        keyword (str): 要比對的關鍵字，例如 "10/03"
 
     Returns:
-        WebElement: 匹配到的日期元素
-        None: 若未匹配到任何日期
+        WebElement: 比對到的日期元素
+        None: 若未比對到任何日期
 
     Raises:
         ValueError: 若 dates 為空列表
@@ -650,7 +784,7 @@ def match_date_by_keyword(dates: list, keyword: str) -> element:
 - 功能描述（一句話說明）
 - 參數說明（型別、意義、範例）
 - 回傳值說明（型別、意義、特殊情況）
-- 異常說明（可能丟出的異常）
+- 例外說明（可能丟出的例外）
 
 ---
 
@@ -728,8 +862,8 @@ def click_element_safe(driver, element, config_dict):
 - [ ] 使用 try-except 包裹可能出錯的操作
 - [ ] 提供有意義的錯誤訊息（若 verbose=true）
 - [ ] 實作回退方案（多種嘗試方法）
-- [ ] 返回明確的成功/失敗狀態（bool 或 None）
-- [ ] 不要吞掉異常（至少記錄）
+- [ ] 回傳明確的成功/失敗狀態（bool 或 None）
+- [ ] 不要吞掉例外（至少記錄）
 
 ---
 
@@ -741,7 +875,7 @@ def click_element_safe(driver, element, config_dict):
 ```python
 def tixcraft_date_auto_select(driver, url, config_dict):
     """一個超過 200 行的巨大函式，混合了所有邏輯"""
-    # ... 100+ 行代碼混雜在一起 ...
+    # ... 100+ 行程式碼混雜在一起 ...
 ```
 
 **拆分後（良好）**：
@@ -886,5 +1020,9 @@ def tixcraft_captcha(driver, config_dict):
 
 ---
 
-**更新日期**: 2025-10-28
-**相關文件**: [標準功能定義](./ticket_automation_standard.md) | [專案概覽](../01-getting-started/project_overview.md) | [程式碼範本](./coding_templates.md) | [函式架構](./structure.md)
+## 相關文件
+
+- [搶票自動化標準功能定義](ticket_automation_standard.md) — 定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
+- [專案架構概覽](../01-getting-started/project_overview.md) — 介紹 Tickets Hunter 專案的整體架構、核心程式模組與檔案組織結構
+- [搶票程式標準架構與範本](coding_templates.md) — 提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態

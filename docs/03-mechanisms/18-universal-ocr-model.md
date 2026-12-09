@@ -1,7 +1,7 @@
 # 機制 18：通用 OCR 模型選擇（跨階段）
 
 **文件說明**：說明驗證碼 OCR 的雙模型（universal / tixcraft_tm）自訓練架構、依平台自動選模型的決策邏輯，以及找不到模型時回退官方 ddddocr 的機制
-**最後更新**：2026-06-14
+**最後更新**：2026-11-14
 
 ---
 
@@ -120,39 +120,25 @@ if config_dict["ocr_captcha"]["enable"]:
 
 **遷移**：舊鍵 `advanced.ocr_model_path` 由 `migrate_config()` 搬移為 `ocr_captcha.path`。
 
+### 使用自己訓練的模型
+
+把 `custom.onnx` 與 `charsets.json` 放到任意目錄，再把 `ocr_captcha.path` 指向該目錄（預設值以外的路徑）。此時不再依平台自動選模型，一律使用指定路徑的模型（見 `create_ocr_for_platform()` 的優先順序第 2 項）。
+
 ---
 
-## 常見問題
+## 故障排除
 
-### Q1：universal 與 tixcraft_tm 差在哪？
+### 辨識結果變成亂碼
 
-tixcraft_tm 是專為 TixCraft / Ticketmaster.sg 字型訓練的較大模型，這些平台會自動採用；其餘平台用涵蓋面較廣的 universal。兩者皆自訓練 ONNX，準確率均高於官方 ddddocr。
-
-### Q2：辨識結果變成亂碼怎麼辦？
-
-於設定頁關閉「自訓練模型」改回官方 ddddocr 測試。若官方模型正常而自訓練異常，可能是模型檔損毀或字元集不符，回報並附驗證碼樣本。
-
-### Q3：為什麼 FunOne 不用自訓練模型？
-
-FunOne 驗證碼為大寫英數，通用模型實測準確率不足，因此硬編為官方 ddddocr + `set_ranges(5)`，不受 `use_universal` 影響。
-
-### Q4：我可以用自己訓練的模型嗎？
-
-可以。把 `custom.onnx` + `charsets.json` 放到任意目錄，將 `ocr_captcha.path` 指向該目錄（非預設值）。此時自動挑模型停用，一律使用你的路徑（見 `create_ocr_for_platform` 第 2 條）。模型訓練流程見 `captcha-trainer` skill。
+**症狀**：OCR 的辨識結果是亂碼，或明顯與圖片不符
+**原因**：自訓練模型的檔案損毀，或模型的字元集與該平台的驗證碼不符
+**解法**：在設定頁關閉「自訓練模型」，改用官方 ddddocr 測試。官方模型正常而自訓練模型異常時，回報問題並附上驗證碼樣本
 
 ---
 
 ## 相關文件
 
-- [Stage 7：驗證碼處理](./07-captcha-handling.md) - OCR 在搶票流程中的使用
-- [16-yii2-captcha-hash.md](./16-yii2-captcha-hash.md) - TixCraft / Ticketmaster.sg 的答案預驗證（搭配 tixcraft_tm）
-- [ddddocr API 指南](../06-api-reference/ddddocr_api_guide.md) - ddddocr 用法
-- [程式碼結構分析](../02-development/structure.md) - 函式索引
-
----
-
-## 版本歷史
-
-| 版本 | 日期 | 變更內容 |
-|------|------|---------|
-| v1.0 | 2026-06-14 | 初版：補記通用 / tixcraft_tm 雙模型自動選擇機制（commit ee89ffbc、87f92a52） |
+- [Stage 7: 驗證碼處理](07-captcha-handling.md) — OCR 在搶票流程中的使用
+- [Yii2 Captcha Hash 預驗證機制](16-yii2-captcha-hash.md) — TixCraft / Ticketmaster.sg 的答案預驗證（搭配 tixcraft_tm）
+- [ddddocr API 使用指南](../06-api-reference/ddddocr_api_guide.md) — ddddocr 用法
+- [函式結構分析與平台索引](../02-development/structure.md) — 函式索引

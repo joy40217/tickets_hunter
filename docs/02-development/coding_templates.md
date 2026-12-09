@@ -1,13 +1,13 @@
 # 搶票程式標準架構與範本
 
 **文件說明**：提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段
-**最後更新**：2026-06-10
+**最後更新**：2026-11-17
 
 ---
 
 > Tickets Hunter 多平台搶票系統統一程式碼範本庫
 
-## 📚 **文件參考指南**
+## **文件參考指南**
 
 本文件專注於提供實際的程式碼範本和實作檢查清單。相關的架構和策略說明請參考：
 
@@ -17,16 +17,16 @@
 
 ---
 
-## 📖 **本文件包含的內容**
+## **本文件包含的內容**
 
 1. **標準範本庫** - 各功能模組的程式碼範本
-2. **實作完整度檢查表** - 平台認證標準
-3. **平台完成度評分** - 目前各平台的實作狀態
+2. **實作完整度檢查表** - 新平台完成條件
+3. **平台實作狀態** - 目前各平台的實作狀態
 4. **2025 開發建議** - ZenDriver First 優先策略
 
 ---
 
-## 🗂️ **快速導航**
+## **快速導航**
 
 ### 範本庫 (按功能分類)
 - **必要規範** → Debug 標準、暫停機制 (本檔案開頭)
@@ -37,57 +37,55 @@
 - **同意條款** → 條款勾選範本
 - **實名認證** → 身份驗證範本
 - **登入處理** → 自動登入範本
-- **OCR 驗證碼** → 驗證碼識別範本
+- **OCR 驗證碼** → 驗證碼辨識範本
 - **錯誤處理** → 重試機制範本
 - **Cloudflare 處理** → CF 驗證範本
 
-### 檢查清單與評分
-- **實作完整度檢查表** → 白金/金/銀級標準
-- **平台完成度總覽** → 目前各平台狀態
+### 檢查清單
+- **實作完整度檢查表** → 新平台完成條件
+- **平台實作狀態總覽** → 目前各平台狀態
 - **2025 開發建議** → ZenDriver First 策略
 
 ---
 
-
-
-## 🚨 **必要開發規範**
+## **必要開發規範**
 
 ### Debug 訊息標準格式
 
-#### 🏅 統一標準 - DebugLogger
+#### 統一標準 - DebugLogger
 
 所有新程式碼必須使用 `DebugLogger`，禁止手寫 `if show_debug_message: print()` 模式。
 
 ```python
 async def nodriver_platform_function_name(tab, config_dict, ...):
     """
-    ZenDriver 版本函數範本
+    ZenDriver 版本函式範本
     採用非同步架構，效能更好
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("[NoDriver] function_name: starting operation")
-    debug.log(f"[NoDriver] config value: {config_dict['key']}")
+    debug.log("[PLATFORM] function_name: starting operation")
+    debug.log(f"[PLATFORM] config value: {config_dict['key']}")
 
     try:
         # 主要業務邏輯
         result = await perform_async_operation()
 
-        debug.log(f"[NoDriver] operation result: {result}")
+        debug.log(f"[PLATFORM] operation result: {result}")
 
         return result
 
-    except Exception as exc:
-        debug.log(f"[NoDriver] Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] operation failed:")
         return False
 ```
 
 **DebugLogger 最佳實踐**：
 - ✅ 函式開頭建立 `debug = util.create_debug_logger(config_dict)`
 - ✅ 使用 `debug.log()` 取代 `if show_debug_message: print()`
-- ✅ 使用 `[NoDriver]` 字首區分引擎
+- ✅ 訊息開頭加平台標籤（例如 `[TIXCRAFT]`、`[KKTIX LOGIN]`），範本裡以 `[PLATFORM]` 代表
 - ✅ 詳細記錄非同步操作狀態
-- ✅ 捕捉並記錄所有異常
+- ✅ 攔到例外時用 `debug.exception("[TAG] 做什麼失敗:")`，不要用 `debug.log()` 印例外：程式本身的錯誤在除錯訊息關閉時也要看得到
 - ✅ 使用 f-string 格式化輸出
 
 **時間戳行為**：
@@ -97,7 +95,7 @@ async def nodriver_platform_function_name(tab, config_dict, ...):
 
 ---
 
-#### ❌ 舊模式（已棄用）
+#### 舊模式（已棄用）
 
 以下模式已棄用，不應出現在新程式碼中：
 
@@ -120,9 +118,9 @@ debug.log("message")
 
 ---
 
-## 📚 **標準範本庫**
+## **標準範本庫**
 
-### 🏅 **推薦範本 - ZenDriver 主程式架構**
+### **推薦範本 - ZenDriver 主程式架構**
 
 ```python
 # platforms/{platform}.py 模組層級狀態（檔案頂部宣告一次）
@@ -156,7 +154,7 @@ async def nodriver_{platform}_main(tab, url, config_dict, ocr=None):
             "played_sound_order": False,
         })
 
-    debug.log(f"[NoDriver] {platform}_main: processing URL: {url}")
+    debug.log(f"[PLATFORM] {platform}_main: processing URL: {url}")
 
     # URL 路由邏輯
     if '/login' in url or '/sign_in' in url:
@@ -191,9 +189,9 @@ async def nodriver_{platform}_main(tab, url, config_dict, ocr=None):
         # 成功頁面
         if _state["start_time"] and _state["done_time"]:
             elapsed = _state["done_time"] - _state["start_time"]
-            print(f"[NoDriver] 搶票完成！耗時: {elapsed:.3f} 秒")
+            print(f"搶票完成！耗時: {elapsed:.3f} 秒")
 
-    debug.log(f"[NoDriver] {platform}_main completed")
+    debug.log(f"[PLATFORM] {platform}_main completed")
 ```
 
 **ZenDriver 主程式設計重點**：
@@ -205,9 +203,9 @@ async def nodriver_{platform}_main(tab, url, config_dict, ocr=None):
 
 ---
 
-## 📅 **日期選擇範本**
+## **日期選擇範本**
 
-### 🏅 **推薦範本 - ZenDriver 日期選擇**
+### **推薦範本 - ZenDriver 日期選擇**
 
 ```python
 async def nodriver_{platform}_date_auto_select(tab, config_dict):
@@ -215,20 +213,20 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     ZenDriver 版本日期自動選擇 (推薦使用)
 
     特色:
-        - 非同步查找元素，效能優異
-        - 支援 AND/OR 邏輯關鍵字匹配
+        - 非同步尋找元素，效能優異
+        - 支援 AND/OR 邏輯關鍵字比對
         - 自動過濾售罄日期
         - 支援多種日期格式
     """
     debug = util.create_debug_logger(config_dict)
     date_keyword = config_dict["date_auto_select"]["date_keyword"].strip()
 
-    debug.log(f"[NoDriver] date_keyword: {date_keyword}")
+    debug.log(f"[PLATFORM] date_keyword: {date_keyword}")
 
     is_date_assigned = False
     matched_blocks = []
 
-    # 查找日期元素 (非同步)
+    # 尋找日期元素 (非同步)
     date_list = None
     try:
         # 多種選擇器策略
@@ -245,8 +243,8 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
             if date_list and len(date_list) > 0:
                 break
 
-    except Exception as exc:
-        debug.log(f"[NoDriver] find date elements Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] find date elements failed:")
 
     if date_list:
         # 關鍵字解析 (支援 AND/OR 邏輯)
@@ -255,31 +253,31 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
         for date_row in date_list:
             date_text = ""
             try:
-                # 非同步獲取文本
+                # 非同步取得文字
                 date_text = await date_row.get_property("innerText")
                 if not date_text:
                     date_text = await date_row.get_property("textContent")
 
-            except Exception as exc:
-                debug.log(f"[NoDriver] get date text Exception: {exc}")
+            except Exception:
+                debug.exception("[PLATFORM] get date text failed:")
                 continue
 
             if date_text:
                 date_text = util.format_keyword_string(date_text)
 
-                debug.log(f"[NoDriver] date_text: {date_text}")
+                debug.log(f"[PLATFORM] date_text: {date_text}")
 
                 # 檢查是否售罄
                 is_sold_out = any(keyword in date_text.lower() for keyword in
                     ['sold out', '售完', '已售完', '選購一空', '無票'])
 
                 if is_sold_out:
-                    debug.log(f"[NoDriver] skip sold out date: {date_text}")
+                    debug.log(f"[PLATFORM] skip sold out date: {date_text}")
                     continue
 
                 # 關鍵字比對 (AND 邏輯)
                 if date_keyword_array:
-                    is_match_date = util.is_matched_by_keyword(date_text, date_keyword_array)
+                    is_match_date = util.is_text_match_keyword(date_keyword_array, date_text)
                     if is_match_date:
                         matched_blocks.append(date_row)
                 else:
@@ -297,12 +295,13 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
             if target_date:
                 try:
                     await target_date.click()
+                    # click() 不會拋例外：這裡只代表已送出點選，是否真的換頁由主迴圈下一輪依網址判斷
                     is_date_assigned = True
 
-                    debug.log("[NoDriver] date auto select success")
+                    debug.log("[PLATFORM] date auto select success")
 
-                except Exception as exc:
-                    debug.log(f"[NoDriver] date click Exception: {exc}")
+                except Exception:
+                    debug.exception("[PLATFORM] date click failed:")
 
     return is_date_assigned
 ```
@@ -316,7 +315,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 
 ---
 
-### 🥈 **銀級 - ZenDriver 日期選擇** (簡化版範本)
+### **簡化版範本 - ZenDriver 日期選擇**
 
 ```python
 async def nodriver_{platform}_date_auto_select(tab, config_dict):
@@ -331,12 +330,12 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
     is_date_assigned = False
     matched_blocks = []
 
-    # 查找日期元素
+    # 尋找日期元素
     date_list = None
     try:
         date_list = await tab.query_selector_all('div.date-item, .date-option, .performance-date')
-    except Exception as exc:
-        debug.log(f"find date elements Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] find date elements failed:")
 
     if date_list:
         date_keyword_array = date_keyword.split(' ')
@@ -347,8 +346,8 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
                 date_text = await date_row.get_property("innerText")
                 if not date_text:
                     date_text = await date_row.get_property("textContent")
-            except Exception as exc:
-                debug.log(f"get date text Exception: {exc}")
+            except Exception:
+                debug.exception("[PLATFORM] get date text failed:")
                 continue
 
             if date_text:
@@ -356,7 +355,7 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
                 debug.log(f"date_text: {date_text}")
 
                 # 關鍵字比對
-                is_match_date = util.is_matched_by_keyword(date_text, date_keyword_array)
+                is_match_date = util.is_text_match_keyword(date_keyword_array, date_text)
                 if is_match_date:
                     matched_blocks.append(date_row)
 
@@ -366,17 +365,18 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
             if target_date:
                 try:
                     await target_date.click()
+                    # click() 不會拋例外：這裡只代表已送出點選，是否真的換頁由主迴圈下一輪依網址判斷
                     is_date_assigned = True
                     debug.log("date auto select success")
-                except Exception as exc:
-                    debug.log(f"date click Exception: {exc}")
+                except Exception:
+                    debug.exception("[PLATFORM] date click failed:")
 
     return is_date_assigned
 ```
 
 ---
 
-## 🎭 **區域座位選擇範本**
+## **區域座位選擇範本**
 
 ### 關鍵字處理標準規範
 
@@ -410,9 +410,9 @@ async def nodriver_{platform}_date_auto_select(tab, config_dict):
 - 建議關鍵字越精確越好，避免誤選
 
 #### 關鍵字解析規範
-## 🎟️ **票券數量選擇範本**
+## **票券數量選擇範本**
 
-## ✅ **同意條款處理範本**
+## **同意條款處理範本**
 
 ### ZenDriver 版本 【推薦使用】
 ```python
@@ -426,7 +426,7 @@ async def nodriver_{platform}_ticket_agree(tab, config_dict):
 
     is_agree_success = False
 
-    # 查找同意條款選項
+    # 尋找同意條款選項
     selectors = [
         'input[type="checkbox"]',
         'input#agree',
@@ -444,22 +444,24 @@ async def nodriver_{platform}_ticket_agree(tab, config_dict):
                         is_checked = await checkbox.get_property("checked")
                         if not is_checked:
                             await checkbox.click()
-                            is_agree_success = True
+                            # click() 不會拋例外，點完要確認真的勾上
+                            if await checkbox.get_property("checked"):
+                                is_agree_success = True
 
                             debug.log("agreement checkbox checked")
 
-                    except Exception as exc:
-                        debug.log(f"checkbox click Exception: {exc}")
+                    except Exception:
+                        debug.exception("[PLATFORM] checkbox click failed:")
                 break
-        except Exception as exc:
-            debug.log(f"find checkboxes with {selector} Exception: {exc}")
+        except Exception:
+            debug.exception(f"[PLATFORM] find checkboxes with {selector} failed:")
 
     return is_agree_success
 ```
 
 ---
 
-## 🆔 **實名認證處理範本**
+## **實名認證處理範本**
 
 ### ZenDriver 版本 【推薦使用】
 ```python
@@ -478,7 +480,7 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
 
     if len(real_name) > 0 and len(id_number) > 0:
         try:
-            # 查找並填寫姓名
+            # 尋找並填寫姓名
             name_selectors = [
                 'input[name="real_name"]',
                 'input[name="name"]',
@@ -495,7 +497,7 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
                 except:
                     continue
 
-            # 查找並填寫身分證號
+            # 尋找並填寫身分證號
             id_selectors = [
                 'input[name="id_number"]',
                 'input[name="identity"]',
@@ -521,30 +523,31 @@ async def nodriver_{platform}_real_name_verify(tab, config_dict):
                 await id_input.click()
                 await id_input.send_keys(id_number)
 
+            # 範本為了簡短沒有讀回欄位的值；實作時要確認填入成功才設為 True
             if name_input and id_input:
                 is_real_name_filled = True
 
                 debug.log("real name verification filled")
 
-        except Exception as exc:
-            debug.log(f"real name verification Exception: {exc}")
+        except Exception:
+            debug.exception("[PLATFORM] real name verification failed:")
 
     return is_real_name_filled
 ```
 
 ---
 
-## 🔐 **登入處理範本**
+## **登入處理範本**
 
-## 🎨 **OCR 驗證碼處理範本**
+## **OCR 驗證碼處理範本**
 
-## 📝 **錯誤處理與重試機制**
+## **錯誤處理與重試機制**
 
 ### 標準錯誤處理
 ```python
-def {platform}_function_with_retry(driver, config_dict, max_retry=3):
+async def nodriver_{platform}_function_with_retry(tab, config_dict, max_retry=3):
     """
-    帶重試機制的函數範本
+    帶重試機制的函式範本
     """
     debug = util.create_debug_logger(config_dict)
 
@@ -552,27 +555,27 @@ def {platform}_function_with_retry(driver, config_dict, max_retry=3):
         try:
             if retry_count > 0:
                 debug.log(f"retry attempt {retry_count}/{max_retry-1}")
-                time.sleep(1)  # 重試間隔
+                await sleep_with_pause_check(tab, 1, config_dict)  # 重試間隔，等待期間可暫停
 
             # 主要邏輯
-            result = perform_main_logic()
+            result = await perform_main_logic()
 
             if result:
                 debug.log(f"operation success on attempt {retry_count + 1}")
                 return True
 
-        except Exception as exc:
-            debug.log(f"attempt {retry_count + 1} failed: {exc}")
+        except Exception:
+            debug.exception(f"[PLATFORM] attempt {retry_count + 1} failed:")
 
             if retry_count == max_retry - 1:
-                print("all retry attempts failed")
+                debug.error("[PLATFORM] all retry attempts failed")
 
     return False
 ```
 
 ---
 
-## 🛑 **暫停機制標準範本** (ZenDriver 專用)
+## **暫停機制標準範本** (ZenDriver 專用)
 
 > 統一的暫停檢查機制，確保使用者可隨時中斷執行
 
@@ -597,10 +600,10 @@ def {platform}_function_with_retry(driver, config_dict, max_retry=3):
 **範本**：
 ```python
 async def nodriver_platform_function(tab, config_dict):
-    """平台功能函數範本"""
+    """平台功能函式範本"""
     debug = util.create_debug_logger(config_dict)
 
-    # 函數開始時檢查暫停
+    # 函式開始時檢查暫停
     if await check_and_handle_pause(config_dict):
         return False
 
@@ -714,18 +717,18 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
     debug = util.create_debug_logger(config_dict)
     date_keyword = config_dict["date_auto_select"]["date_keyword"].strip()
 
-    # 1. 函數開始時檢查
+    # 1. 函式開始時檢查
     if await check_and_handle_pause(config_dict):
         return False
 
-    debug.log(f"[NoDriver] date_keyword: {date_keyword}")
+    debug.log(f"[PLATFORM] date_keyword: {date_keyword}")
 
     is_date_assigned = False
     matched_blocks = []
 
     # 2. 等待頁面載入（支援暫停）
     if await sleep_with_pause_check(tab, 0.6, config_dict):
-        debug.log("[NoDriver] Paused during page load")
+        debug.log("[PLATFORM] Paused during page load")
         return False
 
     # 3. JavaScript 執行前檢查
@@ -745,12 +748,12 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
     if not result.get('found', False):
         return False
 
-    # 4. 查找日期元素
+    # 4. 尋找日期元素
     date_list = None
     try:
         date_list = await tab.query_selector_all('.date-item, .date-option')
-    except Exception as exc:
-        debug.log(f"[NoDriver] find date elements Exception: {exc}")
+    except Exception:
+        debug.exception("[PLATFORM] find date elements failed:")
 
     if not date_list:
         return False
@@ -764,10 +767,10 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
         try:
             date_text = await date_row.get_property("innerText")
             if date_text:
-                # 處理日期文本...
+                # 處理日期文字...
                 matched_blocks.append(date_row)
-        except Exception as exc:
-            debug.log(f"[NoDriver] get date text Exception: {exc}")
+        except Exception:
+            debug.exception("[PLATFORM] get date text failed:")
             continue
 
     # 6. 選擇並點擊日期
@@ -775,11 +778,12 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
         target_date = matched_blocks[0]
         try:
             await target_date.click()
+            # click() 不會拋例外：這裡只代表已送出點選，是否真的換頁由主迴圈下一輪依網址判斷
             is_date_assigned = True
 
-            debug.log("[NoDriver] date auto select success")
-        except Exception as exc:
-            debug.log(f"[NoDriver] date click Exception: {exc}")
+            debug.log("[PLATFORM] date auto select success")
+        except Exception:
+            debug.exception("[PLATFORM] date click failed:")
 
     return is_date_assigned
 ```
@@ -831,12 +835,12 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 - [ ] 所有 `tab.sleep()` 改用 `sleep_with_pause_check()`
 - [ ] 所有 `asyncio.sleep()` 改用 `asyncio_sleep_with_pause_check()`
 - [ ] 長時間迴圈內加入暫停檢查
-- [ ] 暫停後返回適當的失敗值（通常是 `False`）
+- [ ] 暫停後回傳適當的失敗值（通常是 `False`）
 - [ ] 不要直接檢查 `CONST_MAXBOT_INT28_FILE`
 
 ---
 
-## 🏗️ **搶票系統核心架構分析**
+## **搶票系統核心架構分析**
 
 > 基於 TixCraft 和 KKTIX 完整實作分析
 
@@ -862,7 +866,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 - **關鍵字比對**: JSON 陣列格式支援 AND/OR 邏輯
 - **售罄偵測**: 過濾 "選購一空"、"已售完"、"Sold out" 等狀態
 - **即將開賣**: 偵測 "開賣倒數" 並自動重載頁面
-- **多語言支援**: 繁中、英文、日文介面適配
+- **多語言支援**: 繁中、英文、日文介面支援
 - **選擇模式**: from top to bottom, center, random
 
 #### 3. 座位區域選擇模組 (Area Selection)
@@ -889,7 +893,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 #### 5. 驗證碼處理模組 (CAPTCHA/OCR)
 ```python
-# 功能: 自動識別並填入驗證碼
+# 功能: 自動辨識並填入驗證碼
 {platform}_auto_ocr(driver, ocr, config_dict, Captcha_Browser)
 {platform}_get_ocr_answer(driver, ocr, image_source, Captcha_Browser)
 ```
@@ -906,7 +910,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 {platform}_login(driver, config_dict)
 ```
 **認證流程**:
-- **多平台適配**: 不同表單選擇器
+- **多平台支援**: 不同表單選擇器
 - **密碼解密**: 支援加密密碼儲存
 - **登入狀態檢查**: Cookie 驗證
 - **Cloudflare 處理**: 針對 ZenDriver 版本
@@ -932,7 +936,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 - **錯誤頁面**: 自動回退或重新整理
 - **效能追蹤**: 計算搶票耗時
 
-## 🎯 **實作檢查清單**
+## **實作檢查清單**
 
 ### 必備核心功能 (8/8)
 - [x] **主程式控制**: `{platform}_main()` / `nodriver_{platform}_main()`
@@ -946,7 +950,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 ### 進階功能模組 (6/6)
 - [x] **智慧重試**: 自動重新整理與重試機制
-- [x] **多語言支援**: 繁中/英文/日文介面適配
+- [x] **多語言支援**: 繁中/英文/日文介面支援
 - [x] **效能最佳化**: DOM 尋找快取與最小化等待
 - [x] **音效提醒**: 搶票成功與失敗音效
 - [x] **除錯模式**: 完整的 debug 輸出系統
@@ -963,7 +967,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 #### 編碼規範檢查
 - [x] **命名一致性**: `platform_function_name` 格式
 - [x] **Debug 標準**: `debug = util.create_debug_logger(config_dict)`
-- [x] **異常處理**: 所有 DOM 操作包覆 try-catch
+- [x] **例外處理**: 所有 DOM 操作包覆 try-catch
 - [x] **狀態追蹤**: 模組層級 `_state` dict 管理
 - [x] **註解完整**: 函式用途、參數說明、回傳值說明
 
@@ -976,7 +980,7 @@ async def nodriver_platform_date_auto_select(tab, config_dict):
 
 ---
 
-## 🛡️ **Cloudflare 驗證處理**
+## **Cloudflare 驗證處理**
 
 ### ZenDriver Cloudflare 處理
 **官方文件**: https://zendriver.dev/
@@ -993,7 +997,7 @@ async def handle_cloudflare_verification(tab, config_dict):
         await tab.verify_cf()
         debug.log("Cloudflare 驗證處理完成")
     except AttributeError:
-        # 如果方法不存在，使用手動檢測
+        # 如果方法不存在，使用手動偵測
         try:
             current_url = tab.url
             page_content = await tab.get_content()
@@ -1006,12 +1010,12 @@ async def handle_cloudflare_verification(tab, config_dict):
 
                 # 等待驗證完成
                 await tab.wait_for(cdp.page.load_event_fired)
-                time.sleep(5)
+                await sleep_with_pause_check(tab, 5, config_dict)
 
-        except Exception as manual_cf_e:
-            debug.log(f"Manual Cloudflare verification check: {manual_cf_e}")
-    except Exception as cf_e:
-        debug.log(f"Cloudflare verification error: {cf_e}")
+        except Exception:
+            debug.exception("[PLATFORM] Manual Cloudflare verification failed:")
+    except Exception:
+        debug.exception("[PLATFORM] Cloudflare verification failed:")
 ```
 
 ### 登入後 Cloudflare 處理範本
@@ -1026,7 +1030,7 @@ async def nodriver_{platform}_login(tab, config_dict):
     await submit_login_form(tab, config_dict)
 
     # 等待頁面響應，可能出現 Cloudflare 驗證
-    time.sleep(3)
+    await sleep_with_pause_check(tab, 3, config_dict)
 
     # 處理 Cloudflare 驗證
     await handle_cloudflare_verification(tab, config_dict)
@@ -1035,11 +1039,11 @@ async def nodriver_{platform}_login(tab, config_dict):
 **注意事項**:
 - 需安裝 `opencv-python` 套件
 - 目前僅支援英文介面驗證
-- 建議在登入、頁面跳轉後呼叫
+- 建議在登入、換頁後呼叫
 
 ---
 
-## 🎫 **TicketPlus 平台特殊實作**
+## **TicketPlus 平台特殊實作**
 
 ### 登入處理
 ```python
@@ -1069,7 +1073,7 @@ TicketPlus 的實作與 12 階段標準有三處刻意偏離：
 
 ---
 
-## 🔍 **除錯技巧**
+## **除錯技巧**
 
 ### Debug 輸出標準格式
 ```python
@@ -1089,17 +1093,17 @@ debug.log(f"element exists: {element is not None}")
 debug.log(f"element text: {element.text if element else 'None'}")
 
 # 狀態追蹤
-debug.log(f"current URL: {driver.current_url}")
-debug.log(f"page title: {driver.title}")
+debug.log(f"current URL: {tab.url}")
+debug.log(f"page title: {await tab.evaluate('document.title')}")
 ```
 
 ---
 
-## 🚀 **完整平台實作範例**
+## **完整平台實作範例**
 
 ### 基於實際 TixCraft/KKTIX 分析的標準模版
 
-### 🔧 **關鍵設計模式**
+### **關鍵設計模式**
 
 #### 1. **狀態管理模式**
 ```python
@@ -1121,7 +1125,7 @@ if "fail_list" not in _state:
 
 #### 2. **模組化設計模式**
 ```python
-# 每個功能獨立函數，可單獨測試與維護
+# 每個功能獨立函式，可單獨測試與維護
 {platform}_date_auto_select()    # 日期選擇模組
 {platform}_area_auto_select()    # 區域選擇模組
 {platform}_assign_ticket_number() # 票數分配模組
@@ -1137,10 +1141,10 @@ for retry_count in range(max_retry):
         result = perform_operation()
         if result:
             break
-    except Exception as exc:
-        debug.log(f"attempt {retry_count + 1} failed: {exc}")
+    except Exception:
+        debug.exception(f"[PLATFORM] attempt {retry_count + 1} failed:")
         if retry_count == max_retry - 1:
-            print("all attempts failed")
+            debug.error("[PLATFORM] all attempts failed")
 ```
 
 #### 4. **效能監控模式**
@@ -1153,12 +1157,15 @@ elapsed_time = done_time - start_time
 print("elapsed time:", "{:.3f}".format(elapsed_time))
 ```
 
-## ✅ **實作完整度檢查表**
+## **實作完整度檢查表**
 
-### 🎯 **平台實作評分標準**
+### **新平台完成條件**
 
-#### 🏅 **白金級認證標準** (95%+)
-- [ ] **8個核心函式完整實作**
+實作程度不分等級，也不計分。各階段的狀態依
+[實作狀態標示](ticket_automation_standard.md#實作狀態標示) 填在
+[structure.md 的平台實作狀態表](structure.md#平台實作狀態)；下面是提交前要確認的項目。
+
+- [ ] **核心函式**
   - [ ] `{platform}_main()` - 主流程控制
   - [ ] `{platform}_date_auto_select()` - 日期選擇
   - [ ] `{platform}_area_auto_select()` - 區域選擇
@@ -1167,41 +1174,21 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
   - [ ] `{platform}_login()` - 登入處理
   - [ ] `{platform}_ticket_agree()` - 同意條款
   - [ ] `{platform}_check_status()` - 狀態監控
+  - [ ] 平台沒有的步驟，在狀態表標「不適用」
 
-- [ ] **程式碼品質標準**
+- [ ] **程式碼品質**
   - [ ] 無 TODO 標記
-  - [ ] 完整異常處理
+  - [ ] 完整例外處理
   - [ ] 統一 debug 輸出格式
   - [ ] 完整函式註解
 
-- [ ] **功能驗證標準**
-  - [ ] 實戰測試通過
+- [ ] **功能驗證**
+  - [ ] 實戰測試通過，並在狀態表記下驗證日期
   - [ ] 支援多語言介面
   - [ ] 智慧重試機制
   - [ ] 效能追蹤機制
 
-#### 🥇 **金級認證標準** (80-95%)
-- [ ] **6個主要函式實作**
-  - [ ] 核心購票流程完整
-  - [ ] 基本錯誤處理機制
-  - [ ] 平台特殊功能支援
-
-- [ ] **程式碼品質標準**
-  - [ ] 少量 TODO (≤3個)
-  - [ ] 基本異常處理
-  - [ ] debug 輸出規範
-
-#### 🥈 **銀級認證標準** (60-80%)
-- [ ] **基本架構完整**
-  - [ ] 主要流程可執行
-  - [ ] 基本功能實作
-
-- [ ] **需要改善項目**
-  - [ ] TODO 標記較多 (4-10個)
-  - [ ] 部分功能未完成
-  - [ ] 錯誤處理需強化
-
-### 🚨 **開發檢查清單**
+### **開發檢查清單**
 
 #### **開始新平台開發前**
 - [ ] 選擇參考範本（建議 `platforms/tixcraft.py`，見 `docs/04-implementation/platform-examples/tixcraft-reference.md`）
@@ -1212,23 +1199,23 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 #### **開發過程中**
 - [ ] 遵循標準函式命名
 - [ ] 實作標準 debug 輸出
-- [ ] 每個函式加入異常處理
+- [ ] 每個函式加入例外處理
 - [ ] 定期執行實戰測試
 
 #### **完成開發後**
-- [ ] 使用完整度檢查表評分
+- [ ] 在 structure.md 的平台實作狀態表填上各階段的狀態
 - [ ] 清理所有 TODO 標記
 - [ ] 更新 platforms.md 函式對照
 - [ ] 執行完整功能測試
 
-### 📊 **平台完成度總覽**
+### **平台實作狀態總覽**
 
-平台完成度以 `docs/02-development/structure.md` 的「平台實作狀態」表為單一真相源，
+各平台的實作狀態以 `docs/02-development/structure.md` 的「平台實作狀態」表為單一真相源，
 本文件不重複維護一份，避免兩邊數字互相矛盾。
 
 ---
 
-### ⭐ **開發建議**
+### **開發建議**
 
 #### **優先採用策略**
 
@@ -1243,7 +1230,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 
 ---
 
-### 🚀 **ZenDriver 開發優勢**
+### **ZenDriver 開發優勢**
 
 #### 技術優勢
 - ✅ **反偵測**: 通過 Cloudflare、reCAPTCHA 等防護
@@ -1258,7 +1245,7 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 
 ---
 
-### 🎯 **平台選擇建議**
+### **平台選擇建議**
 
 | 需求情境 | 推薦方案 | 理由 |
 |---------|---------|------|
@@ -1273,6 +1260,3 @@ print("elapsed time:", "{:.3f}".format(elapsed_time))
 - ✅ 遵循 ZenDriver First 策略
 - ✅ 建立一致的程式碼品質標準
 - ✅ 提升整體系統可維護性
----
-
-**最後更新**: 2026-09-16

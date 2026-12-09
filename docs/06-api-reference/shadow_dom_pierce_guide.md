@@ -1,7 +1,7 @@
 # Shadow DOM Pierce Method - 完整技術指南
 
 **文件說明**：Shadow DOM 穿透的完整技術指南，涵蓋 CDP DOMSnapshot 與 perform_search() 方法、效能最佳化策略與實作案例。
-**最後更新**：2025-11-12
+**最後更新**：2026-11-15
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## 📋 目錄
+## 目錄
 
 1. [問題背景](#問題背景)
 2. [突破性發現](#突破性發現)
@@ -20,7 +20,7 @@
 5. [核心技術要點](#核心技術要點)
 6. [效能對比](#效能對比)
 7. [最佳實踐](#最佳實踐)
-8. [常見問題 FAQ](#常見問題-faq)
+8. [注意事項](#注意事項)
 
 ---
 
@@ -49,7 +49,7 @@
 snapshot = await tab.send(cdp.dom_snapshot.capture_snapshot(
     computed_styles=[]
 ))
-# 處理 6000+ 節點的巨大數據結構...
+# 處理 6000+ 節點的巨大資料結構...
 ```
 
 **效能問題**：
@@ -95,13 +95,13 @@ search_id, result_count = await tab.send(cdp.dom.perform_search(
 
 ```
 # 第一次執行（優化前）
-Line 29: [IBON DATE PIERCE] No buttons found after 6.6s
-Line 32: [IBON DATE PIERCE] No purchase buttons found
+Line 29: [IBON DATE] No buttons found after 6.6s
+Line 32: [IBON DATE] No purchase buttons found
 Line 33: [IBON DATE] pierce method failed, trying DOMSnapshot fallback...
 
 # 第二次執行（優化後 - 智慧等待）
-Line 59: [IBON DATE PIERCE] Found 1 button(s) after 1.2s ✓
-Line 70: [IBON DATE PIERCE] Button clicked successfully ✓
+Line 59: [IBON DATE] Found 1 button(s) after 1.2s ✓
+Line 70: [IBON DATE] Button clicked successfully ✓
 ```
 
 ---
@@ -114,7 +114,7 @@ Line 70: [IBON DATE PIERCE] Button clicked successfully ✓
 
 ```python
 cdp.dom.perform_search(
-    query: str,  # CSS selector、XPath 或純文本
+    query: str,  # CSS selector、XPath 或純文字
     include_user_agent_shadow_dom: Optional[bool] = None
 )
 ```
@@ -126,7 +126,7 @@ cdp.dom.perform_search(
 **回傳值**：
 ```python
 (search_id, result_count)
-# search_id: 搜尋會話識別碼（用於後續獲取結果）
+# search_id: 搜尋會話識別碼（用於後續取得結果）
 # result_count: 找到的結果數量
 ```
 
@@ -139,7 +139,7 @@ search_id, result_count = await tab.send(cdp.dom.perform_search(
     include_user_agent_shadow_dom=True
 ))
 
-# Step 2: 獲取搜尋結果（node IDs）
+# Step 2: 取得搜尋結果（node IDs）
 node_ids = await tab.send(cdp.dom.get_search_results(
     search_id=search_id,
     from_index=0,
@@ -171,7 +171,7 @@ await tab.send(cdp.dom.discard_search_results(search_id=search_id))
 
 ### ibon 日期選擇 - Pierce Method 完整流程
 
-**檔案位置**：`src/nodriver_tixcraft.py` Line 6368-6700
+**檔案位置**：`src/platforms/ibon.py` 的 `nodriver_ibon_date_auto_select_pierce()`
 
 #### 階段 1：智慧等待（輪詢檢查 Shadow DOM）
 
@@ -220,16 +220,16 @@ for attempt in range(max_attempts):
 - ✅ **適應網速**：快速網路 1.2 秒執行，慢速網路最多等 6.2 秒
 - ✅ **提升成功率**：從 20% → 95%+
 
-#### 階段 2：獲取文件根節點
+#### 階段 2：取得文件根節點
 
 ```python
-# 獲取文檔根節點（使用 depth=0 避免 CBOR 錯誤）
+# 取得文件根節點（使用 depth=0 避免 CBOR 錯誤）
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 root_node_id = doc_result.node_id
 ```
 
 **技術要點**：
-- `depth=0`：只獲取根節點，避免 CBOR stack overflow
+- `depth=0`：只取得根節點，避免 CBOR stack overflow
 - `pierce=False`：不需要在此階段穿透（`perform_search` 已處理）
 
 #### 階段 3：搜尋購票按鈕
@@ -245,7 +245,7 @@ if result_count == 0:
     await tab.send(cdp.dom.discard_search_results(search_id=search_id))
     return False  # 觸發回退到 DOMSnapshot
 
-# 獲取搜尋結果（node IDs）
+# 取得搜尋結果（node IDs）
 button_node_ids = await tab.send(cdp.dom.get_search_results(
     search_id=search_id,
     from_index=0,
@@ -262,7 +262,7 @@ await tab.send(cdp.dom.discard_search_results(search_id=search_id))
 purchase_buttons = []
 
 for node_id in button_node_ids:
-    # 獲取節點詳細資訊
+    # 取得節點詳細資訊
     node_desc = await tab.send(cdp.dom.describe_node(node_id=node_id))
     node = node_desc if hasattr(node_desc, 'attributes') else node_desc.node
 
@@ -276,10 +276,10 @@ for node_id in button_node_ids:
     button_class = attrs.get('class', '')
     button_disabled = 'disabled' in attrs
 
-    # 向上遍歷父元素，查找包含日期的 .tr 容器
+    # 向上遍歷父元素，尋找包含日期的 .tr 容器
     date_context = ''
 
-    # 獲取按鈕的父元素（從父元素開始遍歷，不是按鈕本身）
+    # 取得按鈕的父元素（從父元素開始遍歷，不是按鈕本身）
     button_desc = await tab.send(cdp.dom.describe_node(node_id=node_id))
     button_node = button_desc if hasattr(button_desc, 'attributes') else button_desc.node
 
@@ -301,7 +301,7 @@ for node_id in button_node_ids:
 
                 parent_class = parent_attrs.get('class', '')
 
-                # 檢查是否為 .tr 容器（靈活匹配）
+                # 檢查是否為 .tr 容器（靈活比對）
                 is_tr_container = (
                     ' tr ' in f' {parent_class} ' or
                     parent_class.endswith(' tr') or
@@ -312,8 +312,8 @@ for node_id in button_node_ids:
                 if is_tr_container:
                     # 找到容器，提取 HTML 作為日期上下文
                     outer_html = await tab.send(cdp.dom.get_outer_html(node_id=current_node_id))
-                    # 使用 HTML 文本作為上下文，支援任意日期格式匹配
-                    # 例如：用戶輸入 "11/30" 可匹配 "2025/11/30"、"2025.11.30"、"2025-11-30"
+                    # 使用 HTML 文字作為上下文，支援任意日期格式比對
+                    # 例如：使用者輸入 "11/30" 可比對到 "2025/11/30"、"2025.11.30"、"2025-11-30"
                     date_context = outer_html[:200]  # 取前 200 字元
                     break
 
@@ -389,7 +389,7 @@ try:
     # 將元素捲動到可視範圍
     await tab.send(cdp.dom.scroll_into_view_if_needed(node_id=target_button['node_id']))
 
-    # 獲取元素位置
+    # 取得元素位置
     box_model = await tab.send(cdp.dom.get_box_model(node_id=target_button['node_id']))
 
     # 計算點擊座標（元素中心）
@@ -413,7 +413,7 @@ try:
     return True
 
 except Exception as e:
-    print(f"[IBON DATE PIERCE] Click failed: {e}")
+    print(f"[IBON DATE] Click failed: {e}")
     return False  # 觸發回退到 DOMSnapshot
 ```
 
@@ -423,23 +423,23 @@ except Exception as e:
 
 ### 1. 避免 CBOR Stack Overflow
 
-**問題**：`get_document(depth=-1, pierce=True)` 會遞迴獲取整個 DOM 樹，導致：
+**問題**：`get_document(depth=-1, pierce=True)` 會遞迴取得整個 DOM 樹，導致：
 ```
 Failed to convert response to JSON: CBOR: stack limit exceeded at position 237314
 ```
 
 **解決方案**：
 ```python
-# ❌ 錯誤：遞歸獲取整個樹
+# ❌ 錯誤：遞迴取得整個樹
 doc_result = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 
-# ✅ 正確：只獲取根節點
+# ✅ 正確：只取得根節點
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 ```
 
 ### 2. 節點屬性解析（Defensive Programming）
 
-CDP 的 `describe_node()` 返回結構可能不一致：
+CDP 的 `describe_node()` 回傳結構可能不一致：
 
 ```python
 # Defensive checks
@@ -531,12 +531,12 @@ if hasattr(button_node, 'parent_id') and button_node.parent_id:
 
 **最佳化前（第一次執行，Line 24-53）**：
 ```
-[IBON DATE PIERCE] Waiting for Angular to initialize...
-[IBON DATE PIERCE] Scrolled to bottom
-[IBON DATE PIERCE] No buttons found after 6.6s, proceeding with search anyway...
-[IBON DATE PIERCE] Got document root: NodeId(56)
-[IBON DATE PIERCE] Found 0 button(s) via search
-[IBON DATE PIERCE] No purchase buttons found
+[IBON DATE] Waiting for Angular to initialize...
+[IBON DATE] Scrolled to bottom
+[IBON DATE] No buttons found after 6.6s, proceeding with search anyway...
+[IBON DATE] Got document root: NodeId(56)
+[IBON DATE] Found 0 button(s) via search
+[IBON DATE] No purchase buttons found
 [IBON DATE] pierce method failed, trying DOMSnapshot fallback...  ← 失敗，回退
 [IBON DATE] Waiting 1.42 seconds for Angular to load...
 [IBON DATE] Waiting for date content to render...
@@ -548,16 +548,16 @@ if hasattr(button_node, 'parent_id') and button_node.parent_id:
 
 **最佳化後（第二次執行，Line 54-70）**：
 ```
-[IBON DATE PIERCE] Waiting for Angular to initialize...
-[IBON DATE PIERCE] Scrolled to bottom
-[IBON DATE PIERCE] Found 1 button(s) after 1.2s  ← 智慧等待成功！
-[IBON DATE PIERCE] Got document root: NodeId(57)
-[IBON DATE PIERCE] Found 1 button(s) via search
-[IBON DATE PIERCE] Button class: btn btn-pink btn-buy ng-tns-c58-1 ng-star-inserted
+[IBON DATE] Waiting for Angular to initialize...
+[IBON DATE] Scrolled to bottom
+[IBON DATE] Found 1 button(s) after 1.2s  ← 智慧等待成功！
+[IBON DATE] Got document root: NodeId(57)
+[IBON DATE] Found 1 button(s) via search
+[IBON DATE] Button class: btn btn-pink btn-buy ng-tns-c58-1 ng-star-inserted
 [IBON DATE PIERCE DEBUG] Level 1, parent class: ...
-[IBON DATE PIERCE] Button: disabled=False, date='...'
-[IBON DATE PIERCE] Selected: date='...'
-[IBON DATE PIERCE] Button clicked successfully  ← 一次成功！
+[IBON DATE] Button: disabled=False, date='...'
+[IBON DATE] Selected: date='...'
+[IBON DATE] Button clicked successfully  ← 一次成功！
 ```
 
 **關鍵差異**：
@@ -595,7 +595,7 @@ async def nodriver_ibon_date_auto_select(tab, config_dict):
 1. `perform_search()` 找到 0 個按鈕 → `return False`
 2. 所有按鈕都被 disabled → `return False`
 3. 關鍵字比對後沒有符合的按鈕 → `return False`
-4. 丟出異常（CDP 呼叫失敗、點擊失敗等） → `Exception`
+4. 丟出例外（CDP 呼叫失敗、點擊失敗等） → `Exception`
 
 ### 2. 智慧等待實作模式
 
@@ -652,11 +652,11 @@ async def intelligent_wait_for_element(tab, selector, max_wait=5, check_interval
 ```python
 # 分層錯誤處理
 try:
-    # 外層：捕獲整個 Pierce Method 的錯誤
+    # 外層：捕捉整個 Pierce Method 的錯誤
     search_id, count = await tab.send(cdp.dom.perform_search(...))
 
     if count == 0:
-        # 清理後返回 False，觸發回退
+        # 清理後回傳 False，觸發回退
         await tab.send(cdp.dom.discard_search_results(search_id=search_id))
         return False
 
@@ -685,7 +685,7 @@ except Exception as e:
 ### 4. 程式碼組織建議
 
 ```python
-# 推薦結構：分離三個函數
+# 推薦結構：分離三個函式
 async def platform_feature_auto_select(tab, config_dict):
     """主入口：Primary → Fallback"""
     try:
@@ -707,11 +707,11 @@ async def platform_feature_auto_select_domsnapshot(tab, config_dict):
 
 ---
 
-## 常見問題 FAQ
+## 注意事項
 
-### Q1: 為何不用 `query_selector_all(pierce=True)`？
+### `query_selector_all()` 不支援 `pierce` 參數
 
-**A**: 目前 ZenDriver 版本不支援 `pierce` 參數在 `query_selector_all()` 中。
+目前 ZenDriver 版本不支援 `pierce` 參數在 `query_selector_all()` 中。
 
 **錯誤示例**：
 ```python
@@ -732,14 +732,12 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 ))
 ```
 
----
+### 回退到 DOMSnapshot 的時機
 
-### Q2: 何時應該回退到 DOMSnapshot？
-
-**A**: 以下情況 Pierce Method 會失敗並觸發回退：
+以下情況 Pierce Method 會失敗並觸發回退：
 
 1. **找不到元素**：
-   - `perform_search()` 返回 `result_count = 0`
+   - `perform_search()` 回傳 `result_count = 0`
    - 可能原因：Angular 未完成渲染、元素尚未插入 DOM
 
 2. **所有元素都不可用**：
@@ -747,7 +745,7 @@ search_id, count = await tab.send(cdp.dom.perform_search(
    - 關鍵字比對後沒有符合的結果
 
 3. **CDP 呼叫失敗**：
-   - `perform_search()` 丟出異常
+   - `perform_search()` 丟出例外
    - `describe_node()` 失敗（節點已從 DOM 移除）
    - `get_box_model()` 失敗（元素不可見）
 
@@ -759,11 +757,9 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 - ✅ Primary 失敗時，Fallback 仍有 DOMSnapshot 的穩定性
 - ✅ 雙層保險，確保高成功率
 
----
+### 避免 CBOR Stack Overflow 錯誤
 
-### Q3: 如何避免 CBOR Stack Overflow 錯誤？
-
-**A**: CBOR 錯誤發生在 `get_document()` 遞迴獲取整個 DOM 樹時。
+CBOR 錯誤發生在 `get_document()` 遞迴取得整個 DOM 樹時。
 
 **錯誤訊息**：
 ```
@@ -773,31 +769,29 @@ Failed to convert response to JSON: CBOR: stack limit exceeded at position 23731
 **解決方案**：
 
 ```python
-# ❌ 錯誤：遞歸獲取整個樹（depth=-1）
+# ❌ 錯誤：遞迴取得整個樹（depth=-1）
 doc_result = await tab.send(cdp.dom.get_document(depth=-1, pierce=True))
 # 會導致 CBOR 錯誤，因為 DOM 樹太大（6000+ 節點）
 
-# ✅ 正確：只獲取根節點（depth=0）
+# ✅ 正確：只取得根節點（depth=0）
 doc_result = await tab.send(cdp.dom.get_document(depth=0, pierce=False))
 root_node_id = doc_result.node_id
 # 後續使用 perform_search() 搜尋目標元素，無需完整樹結構
 ```
 
 **原理**：
-- `depth=0`：只獲取根節點自身，不遞迴子節點
-- `depth=-1`：遞迴獲取所有子孫節點（會導致巨大資料量）
+- `depth=0`：只取得根節點自身，不遞迴子節點
+- `depth=-1`：遞迴取得所有子孫節點（會導致巨大資料量）
 - Pierce Method 使用搜尋，不需要完整的樹結構
 
----
+### JavaScript 的 `querySelectorAll()` 無法穿透 Shadow DOM
 
-### Q4: JavaScript 的 `querySelectorAll()` 為何無法穿透 Shadow DOM？
-
-**A**: JavaScript 的 DOM API 受限於 Shadow DOM 封裝機制。
+JavaScript 的 DOM API 受限於 Shadow DOM 封裝機制。
 
 **問題示例**：
 ```javascript
 // ❌ 無法穿透 closed Shadow DOM
-document.querySelectorAll('button.btn-buy')  // 返回 []
+document.querySelectorAll('button.btn-buy')  // 回傳 []
 
 // Shadow DOM 結構
 <app-root>
@@ -813,16 +807,14 @@ document.querySelectorAll('button.btn-buy')  // 返回 []
 **對比**：
 | 方法 | Shadow DOM 支援 | 權限等級 |
 |------|----------------|---------|
-| JavaScript `querySelectorAll()` | ❌ 無法穿透 closed | 頁面腳本 |
-| ZenDriver `tab.find()` | ❌ 基於 JavaScript | 頁面腳本 |
-| CDP `perform_search()` | ✅ 原生穿透 | 瀏覽器內部 |
-| CDP `dom_snapshot.capture_snapshot()` | ✅ 平坦化存取 | 瀏覽器內部 |
+| JavaScript `querySelectorAll()` | 無法穿透 closed | 頁面腳本 |
+| ZenDriver `tab.find()` | 基於 JavaScript | 頁面腳本 |
+| CDP `perform_search()` | 原生穿透 | 瀏覽器內部 |
+| CDP `dom_snapshot.capture_snapshot()` | 平坦化存取 | 瀏覽器內部 |
 
----
+### 智慧等待優於固定延遲
 
-### Q5: 智慧等待為何比固定延遲更好？
-
-**A**: 智慧等待適應不同的網路速度和頁面渲染時間。
+智慧等待適應不同的網路速度和頁面渲染時間。
 
 **固定延遲問題**：
 ```python
@@ -850,11 +842,9 @@ for attempt in range(max_attempts):
 - 第一次執行（Angular 未載入）：6.6 秒後發現 0 個按鈕 → 回退
 - 第二次執行（Angular 已載入）：1.2 秒找到按鈕 → 立即執行
 
----
+### 搜尋後要清理搜尋會話（`discard_search_results`）
 
-### Q6: 為何需要清理搜尋會話（`discard_search_results`）？
-
-**A**: CDP 會維護搜尋會話狀態，不清理會浪費瀏覽器資源。
+CDP 會維護搜尋會話狀態，不清理會浪費瀏覽器資源。
 
 **清理的重要性**：
 ```python
@@ -878,11 +868,9 @@ except:
     pass  # 清理失敗不影響主流程
 ```
 
----
+### 處理多層 Shadow DOM
 
-### Q7: 如何處理多個 Shadow DOM 層級？
-
-**A**: `include_user_agent_shadow_dom=True` 會自動走訪所有 Shadow DOM 層級。
+`include_user_agent_shadow_dom=True` 會自動走訪所有 Shadow DOM 層級。
 
 **多層 Shadow DOM 結構**：
 ```html
@@ -941,16 +929,11 @@ search_id, count = await tab.send(cdp.dom.perform_search(
 4. **錯誤處理**：分層處理，防禦性程式設計
 5. **靈活比對**：不強制格式，直接使用文字比對
 
-### 參考資源
-
-- **ZenDriver 官方文件**：https://ultrafunkamsterdam.github.io/nodriver/nodriver/cdp/dom.html
-- **實作範例**：`src/nodriver_tixcraft.py` Line 6368-6724
-- **測試驗證**：`.temp/manual_logs.txt` Line 24-70
-- **API 參考**：`docs/06-api-reference/nodriver_api_guide.md`
-- **開發規範**：`docs/02-development/development_guide.md`
-
 ---
 
-**文件版本**：2025-10-26
-**作者**：Tickets Hunter Development Team
-**最後更新**：ibon 日期選擇 Pierce Method 完整實作
+## 相關文件
+
+- [ZenDriver 的 CDP DOM 文件](https://ultrafunkamsterdam.github.io/nodriver/nodriver/cdp/dom.html) — `perform_search()` 等 CDP 方法的說明
+- [NoDriver API 使用指南](nodriver_api_guide.md) — NoDriver 的完整 API 使用指南，涵蓋 CDP 原生方法、JavaScript 輔助、Shadow DOM 處理等核心概念與最佳實踐
+- [程式開發規範指南](../02-development/development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
+- [機制 04：日期選擇 (Stage 4)](../03-mechanisms/04-date-selection.md) — 說明搶票系統的日期選擇機制、關鍵字比對與自動遞補規則，並指出各平台負責的函式

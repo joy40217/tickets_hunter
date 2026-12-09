@@ -263,7 +263,7 @@
                     <h6><strong>台灣地區</strong></h6>
                     <div class="mb-3">
                       <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://tixcraft.com')">Tixcraft 拓元售票</button>
-                      <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.teamear.com')">添翼 Teamear</button>
+                      <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://teamear.tixcraft.com/')">添翼 Teamear</button>
                       <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.indievox.com')">Indievox 獨立音樂</button>
                       <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://kktix.com')">KKTIX</button>
                       <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://ticket.ibon.com.tw')">iBon</button>
@@ -402,11 +402,11 @@
                 </h2>
                 <div id="collapseDateLogic" class="accordion-collapse collapse">
                   <div class="accordion-body">
-                    <p><strong>OR 邏輯 (任一匹配)</strong>：<code>9/11;9/22;3/3</code><br>
-                    依序嘗試，找到第一個匹配就選取（分號分隔）</p>
+                    <p><strong>OR 邏輯 (任一相符)</strong>：<code>9/11;9/22;3/3</code><br>
+                    依序嘗試，找到第一個相符就選取（分號分隔）</p>
 
-                    <p><strong>AND 邏輯 (全部匹配)</strong>：<code>9/11 週末;9/22 平日</code><br>
-                    空格分隔的關鍵字需全部匹配</p>
+                    <p><strong>AND 邏輯 (全部相符)</strong>：<code>9/11 週末;9/22 平日</code><br>
+                    空格分隔的關鍵字需全部相符</p>
 
                     <p><strong>實用範例</strong>：<br>
                     <code>2024/12/25 晚上;2024/12/26 下午;週末場次</code></p>
@@ -458,12 +458,12 @@
                 </h2>
                 <div id="collapseAreaLogic" class="accordion-collapse collapse">
                   <div class="accordion-body">
-                    <p><strong>OR 邏輯 (任一匹配)</strong>：<code>搖滾區;VIP;前排</code><br>
-                    任一區域匹配即選取（分號分隔）</p>
+                    <p><strong>OR 邏輯 (任一相符)</strong>：<code>搖滾區;VIP;前排</code><br>
+                    任一區域相符即選取（分號分隔）</p>
 
                     <p><strong>AND 邏輯 (組合條件)</strong>：<code>搖滾區 前排;VIP 中央</code><br>
                     區域 + 位置組合（空格表示 AND）<br>
-                    例如「<code>搖滾區 前排</code>」表示必須同時包含「搖滾區」且「前排」才匹配</p>
+                    例如「<code>搖滾區 前排</code>」表示必須同時包含「搖滾區」且「前排」才相符</p>
                   </div>
                 </div>
               </div>
@@ -956,14 +956,14 @@
           </div>
         </div>
 
-        <div class="row mb-3" data-under="tixcraft kktix">
+        <div class="row mb-3" data-under="tixcraft">
           <label for="facebook_account" class="col-sm-2 col-form-label">Facebook</label>
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="facebook_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="facebook_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -975,9 +975,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="kktix_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="kktix_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -989,9 +989,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="fami_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="fami_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1003,9 +1003,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="kham_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="kham_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1040,9 +1040,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="ticket_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="ticket_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1054,9 +1054,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="udn_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="udn_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1068,9 +1068,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="ticketplus_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="ticketplus_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1081,7 +1081,7 @@
           <label for="cityline_account" class="col-sm-2 col-form-label">cityline</label>
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="cityline_account" value="" class="form-control" placeholder="請輸入 Email 帳號">
             </div>
           </div>
@@ -1105,9 +1105,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="urbtix_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="urbtix_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1119,9 +1119,9 @@
           <div class="col-sm-10 col-lg-8 col-xl-6">
             <form autocomplete="off">
             <div class="input-group">
-              <span class="input-group-text" id="inputGroup-sizing-default">帳號</span>
+              <span class="input-group-text">帳號</span>
               <input type="text" id="hkticketing_account" value="" class="form-control" autocomplete="username">
-              <span class="input-group-text" id="inputGroup-sizing-default">密碼</span>
+              <span class="input-group-text">密碼</span>
               <input type="password" id="hkticketing_password" value="" class="form-control" autocomplete="current-password">
             </div>
             </form>
@@ -1253,7 +1253,7 @@
                       <strong>注意事項：</strong>
                       <ul class="mb-0">
                         <li>時間格式必須精確，格式錯誤會導致功能失效</li>
-                        <li>程式會持續檢查系統時間，匹配到設定時間會立即執行對應動作</li>
+                        <li>程式會持續檢查系統時間，到達設定時間會立即執行對應動作</li>
                         <li>建議搭配暫停與繼續關鍵字使用，避免程式一直處於暫停狀態</li>
                         <li>秒數關鍵字會在每分鐘的指定秒數觸發，適合做週期性控制</li>
                       </ul>

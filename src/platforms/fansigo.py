@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote
 from zendriver import cdp
 
 import util
-from nodriver_common import check_and_handle_pause, play_sound_while_ordering, sleep_with_pause_check
+from nodriver_common import check_and_handle_pause, play_sound_while_ordering, wait_before_reload
 from nodriver_common import send_discord_notification, send_telegram_notification
 from nodriver_common import CONST_FROM_TOP_TO_BOTTOM
 
@@ -45,6 +45,12 @@ __all__ = [
 
 # Module-level state (replaces global fansigo_dict)
 _state = {}
+
+# Stage 2: the login page stays on /login while a reload is loading, and a failed
+# Cognito login can clear the form, so both would repeat on every main-loop pass.
+CONST_FANSIGO_MAX_COOKIE_RELOADS = 2
+CONST_FANSIGO_MAX_COGNITO_SUBMITS = 2
+CONST_FANSIGO_LOGIN_RETRY_GAP_SECONDS = 10
 
 # FANSI GO URL patterns
 FANSIGO_URL_PATTERNS = {
@@ -325,8 +331,8 @@ async def nodriver_fansigo_inject_cookie(tab, config_dict):
         debug.log("[FANSIGO] Cookie injected successfully")
         return True
 
-    except Exception as e:
-        debug.log(f"[FANSIGO] Cookie injection failed: {e}")
+    except Exception:
+        debug.exception("[FANSIGO] Cookie injection failed:")
         return False
 
 
@@ -427,8 +433,8 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
             else:
                 debug.log("[FANSIGO] 'Other login method' button not found")
             return True
-        except Exception as e:
-            debug.log(f"[FANSIGO] Failed to click other login: {e}")
+        except Exception:
+            debug.exception("[FANSIGO] Failed to click other login:")
             return False
 
     # On Cognito hosted UI: fill email/password and submit
@@ -471,15 +477,27 @@ async def nodriver_fansigo_signin(tab, url, config_dict):
 
             await asyncio.sleep(0.3)
 
-            # Submit
+            # Submit, a limited number of times: a wrong password must not turn into
+            # a failed login on every pass, which can lock the account.
+            submits = _state.get("cognito_submits", 0)
+            if submits >= CONST_FANSIGO_MAX_COGNITO_SUBMITS:
+                if not _state.get("cognito_warned"):
+                    _state["cognito_warned"] = True
+                    debug.warn(f"[FANSIGO LOGIN] login was submitted {submits} times without success; "
+                               "please log in by hand")
+                return False
+            if time.time() - _state.get("cognito_last_submit", 0) < CONST_FANSIGO_LOGIN_RETRY_GAP_SECONDS:
+                return False
             submit_el = await tab.query_selector('input[name="signInSubmitButton"]')
             if submit_el:
+                _state["cognito_submits"] = submits + 1
+                _state["cognito_last_submit"] = time.time()
                 await submit_el.click()
                 debug.log("[FANSIGO] Cognito login submitted")
 
             return True
-        except Exception as e:
-            debug.log(f"[FANSIGO] Cognito login failed: {e}")
+        except Exception:
+            debug.exception("[FANSIGO] Cognito login failed:")
             return False
 
     return False
@@ -565,8 +583,8 @@ async def nodriver_fansigo_get_shows(tab, config_dict) -> list:
 
         debug.log(f"[FANSIGO] Found {len(shows)} shows")
 
-    except Exception as e:
-        debug.log(f"[FANSIGO] Error getting shows: {e}")
+    except Exception:
+        debug.exception("[FANSIGO] Error getting shows:")
 
     return shows
 
@@ -668,8 +686,8 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
         try:
             await nodriver_fansigo_click_show(tab, shows[0], config_dict)
             return True
-        except Exception as e:
-            debug.log(f"[FANSIGO] Error clicking show: {e}")
+        except Exception:
+            debug.exception("[FANSIGO] Error clicking show:")
             return False
 
     # Multiple shows - use keyword matching
@@ -690,8 +708,8 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
         try:
             await nodriver_fansigo_click_show(tab, matched, config_dict)
             return True
-        except Exception as e:
-            debug.log(f"[FANSIGO] Error clicking matched show: {e}")
+        except Exception:
+            debug.exception("[FANSIGO] Error clicking matched show:")
             return False
 
     if not date_keyword:
@@ -703,8 +721,8 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
             try:
                 await nodriver_fansigo_click_show(tab, target, config_dict)
                 return True
-            except Exception as e:
-                debug.log(f"[FANSIGO] Error clicking show: {e}")
+            except Exception:
+                debug.exception("[FANSIGO] Error clicking show:")
                 return False
         return False
 
@@ -718,8 +736,8 @@ async def nodriver_fansigo_date_auto_select(tab, url, config_dict) -> bool:
             try:
                 await nodriver_fansigo_click_show(tab, target, config_dict)
                 return True
-            except Exception as e:
-                debug.log(f"[FANSIGO] Error clicking fallback show: {e}")
+            except Exception:
+                debug.exception("[FANSIGO] Error clicking fallback show:")
                 return False
         return False
 
@@ -770,8 +788,8 @@ async def nodriver_fansigo_get_sections(tab, config_dict) -> list:
             available = [s for s in sections if s["status"] == "on_sale"]
             debug.log(f"[FANSIGO] Found {len(sections)} sections, {len(available)} available")
 
-    except Exception as e:
-        debug.log(f"[FANSIGO] Error getting sections: {e}")
+    except Exception:
+        debug.exception("[FANSIGO] Error getting sections:")
 
     return sections
 
@@ -865,8 +883,8 @@ async def nodriver_fansigo_area_auto_select(tab, url, config_dict) -> int:
             ''' % (section_index, section_index))
             await asyncio.sleep(0.3)
             return section_index
-        except Exception as e:
-            debug.log(f"[FANSIGO] Error clicking section: {e}")
+        except Exception:
+            debug.exception("[FANSIGO] Error clicking section:")
             return -1
 
     return -1
@@ -983,8 +1001,8 @@ async def nodriver_fansigo_assign_ticket_number(tab, config_dict, section_index=
         debug.log(f"[FANSIGO] Ticket quantity {qty} (set {target_count}) for section {section_index}")
         return True
 
-    except Exception as e:
-        debug.log(f"[FANSIGO] Error setting ticket quantity: {e}")
+    except Exception:
+        debug.exception("[FANSIGO] Error setting ticket quantity:")
         return False
 
 async def nodriver_fansigo_click_checkout(tab, config_dict) -> bool:
@@ -1011,8 +1029,8 @@ async def nodriver_fansigo_click_checkout(tab, config_dict) -> bool:
         debug.log("[FANSIGO] Checkout button not found")
         return False
 
-    except Exception as e:
-        debug.log(f"[FANSIGO] Error clicking checkout: {e}")
+    except Exception:
+        debug.exception("[FANSIGO] Error clicking checkout:")
         return False
 
 async def _fansigo_can_reload_show_page(tab, debug) -> bool:
@@ -1061,13 +1079,13 @@ async def _fansigo_wait_and_reload(tab, config_dict, debug, page_label):
 
     debug.log(f"[FANSIGO] Nothing to select on the {page_label} page, "
               f"waiting {interval}s before reload...")
-    if await sleep_with_pause_check(tab, interval, config_dict):
+    if await wait_before_reload(interval, config_dict):
         return
 
     try:
         await tab.reload()
-    except Exception as exc:
-        debug.log(f"[FANSIGO] Error reloading {page_label} page: {exc}")
+    except Exception:
+        debug.exception(f"[FANSIGO] Reloading the {page_label} page failed:")
 
 
 async def _fansigo_reload_show_page(tab, config_dict, debug):
@@ -1089,8 +1107,8 @@ async def _fansigo_reload_event_page(tab, config_dict, debug):
         return
     try:
         rendered = await tab.evaluate(_fansigo_text_check_js(CONST_FANSIGO_SHOW_LIST_HEADINGS))
-    except Exception as exc:
-        debug.log(f"[FANSIGO] Error reading event page state: {exc}")
+    except Exception:
+        debug.exception("[FANSIGO] Reading the event page state failed:")
         return
     if rendered is not True:
         return
@@ -1187,20 +1205,30 @@ async def nodriver_fansigo_main(tab, url, config_dict):
     page_type = get_fansigo_page_type(url)
 
     # Log page type change
-    if page_type != _state.get("last_page_type"):
+    previous_page_type = _state.get("last_page_type")
+    if page_type != previous_page_type:
         debug.log(f"[FANSIGO] Page type: {page_type}")
         _state["last_page_type"] = page_type
 
+    # Back on a page past login: a later trip to the login page starts fresh.
+    if page_type not in ("login", "unknown"):
+        _state["cookie_reloads"] = 0
+        _state["cognito_submits"] = 0
+        _state["cognito_warned"] = False
+        _state["login_warned"] = False
+
     # Handle login page - try account login or cookie + reload
     if page_type == "login":
-        # If cookie was already injected but we're back on login page, cookie may be expired
-        if _state["is_cookie_injected"]:
-            debug.log("[FANSIGO] Cookie was injected but login page detected, cookie may be expired")
-            _state["is_cookie_injected"] = False
-        # Reset signin flag so retry is possible if Cognito redirected back
-        if _state.get("is_signin_submitted"):
-            debug.log("[FANSIGO] Login page revisited, resetting signin flag for retry")
-            _state["is_signin_submitted"] = False
+        # Only when the login page is entered again from another page, not on every
+        # pass while it is loading: resetting here each pass reloaded it forever.
+        if previous_page_type != "login":
+            if _state["is_cookie_injected"]:
+                debug.log("[FANSIGO] Cookie was injected but login page detected, cookie may be expired")
+                _state["is_cookie_injected"] = False
+            # Reset signin flag so retry is possible if Cognito redirected back
+            if _state.get("is_signin_submitted"):
+                debug.log("[FANSIGO] Login page revisited, resetting signin flag for retry")
+                _state["is_signin_submitted"] = False
 
         fansigo_account = config_dict.get("accounts", {}).get("fansigo_account", "").strip()
         fansigo_password = config_dict.get("accounts", {}).get("fansigo_password", "").strip()
@@ -1210,10 +1238,17 @@ async def nodriver_fansigo_main(tab, url, config_dict):
                 await nodriver_fansigo_signin(tab, url, config_dict)
                 _state["is_signin_submitted"] = True
         elif not _state["is_cookie_injected"]:
+            if _state.get("cookie_reloads", 0) >= CONST_FANSIGO_MAX_COOKIE_RELOADS:
+                if not _state.get("login_warned"):
+                    _state["login_warned"] = True
+                    debug.warn("[FANSIGO LOGIN] still on the login page after setting the cookie; "
+                               "it may be expired, please log in by hand or paste a new cookie")
+                return tab
             # Try cookie injection then reload
             injected = await nodriver_fansigo_inject_cookie(tab, config_dict)
             _state["is_cookie_injected"] = True
             if injected:
+                _state["cookie_reloads"] = _state.get("cookie_reloads", 0) + 1
                 debug.log("[FANSIGO] Cookie injected on login page, reloading")
                 await tab.reload()
             else:

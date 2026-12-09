@@ -58,16 +58,16 @@
 
 ### 關鍵字設定相關
 
-- **日期關鍵字怎麼設？** → [關鍵字機制 - 日期關鍵字](keyword-mechanism.md#日期關鍵字)
-- **區域關鍵字怎麼設？** → [關鍵字機制 - 區域關鍵字](keyword-mechanism.md#區域關鍵字)
-- **AND 邏輯是什麼？** → [關鍵字機制 - AND 邏輯](keyword-mechanism.md#and-邏輯多條件組合)
-- **回退機制怎麼運作？** → [關鍵字機制 - 回退機制](keyword-mechanism.md#回退機制)
+- **日期關鍵字怎麼設？** → [關鍵字機制 - 日期關鍵字](keyword-mechanism.md#日期關鍵字機制)
+- **區域關鍵字怎麼設？** → [關鍵字機制 - 區域關鍵字](keyword-mechanism.md#區域關鍵字機制)
+- **AND 邏輯是什麼？** → [關鍵字機制 - AND 還是 OR](keyword-mechanism.md#q2-多組關鍵字是-and-還是-or)
+- **自動遞補怎麼運作？** → [關鍵字機制 - 自動遞補策略](keyword-mechanism.md#自動遞補策略)
 
 ### 設定相關
 
-- **搶票中可以改設定嗎？** → [設定說明 - 即時修改設定](settings-guide.md#搶票中即時修改設定--v202602-新增)
-- **驗證碼怎麼處理？** → [設定說明 - OCR 設定](settings-guide.md#ocr-設定)
-- **票數怎麼設定？** → [設定說明 - 票券設定](settings-guide.md#票券設定)
+- **搶票中可以改設定嗎？** → [設定說明 - 即時修改設定](settings-guide.md#搶票中即時修改設定)
+- **驗證碼怎麼處理？** → [設定說明 - 驗證碼設定](settings-guide.md#驗證碼設定)
+- **票數怎麼設定？** → [設定說明 - 門票張數](settings-guide.md#門票張數ticket_number)
 - **Cookie 登入怎麼用？** → [設定說明 - 進階設定](settings-guide.md#進階設定)
 
 ### ibon 等候室相關

@@ -433,7 +433,7 @@ function renderBasicTabTranslations() {
 <h6><strong>Taiwan</strong></h6>
 <div class="mb-3">
   <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://tixcraft.com')">Tixcraft</button>
-  <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.teamear.com')">Teamear</button>
+  <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://teamear.tixcraft.com/')">Teamear</button>
   <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.indievox.com')">Indievox</button>
   <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://kktix.com')">KKTIX</button>
   <button type="button" class="btn btn-outline-primary btn-sm me-2 mb-2" onclick="fillHomepage('https://ticket.ibon.com.tw')">iBon</button>
@@ -453,7 +453,7 @@ function renderBasicTabTranslations() {
 
 <h6><strong>International</strong></h6>
 <div class="mb-0">
-  <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://ticket.urbtix.hk')">Urbtix</button>
+  <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://ticket.urbtix.hk')">Urbtix（待實作）</button>
   <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.cityline.com')">Cityline</button>
   <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://hotshow.hkticketing.com/')">HKTicketing</button>
   <button type="button" class="btn btn-outline-secondary btn-sm me-2 mb-2" onclick="fillHomepage('https://www.galaxymacau.com')">Galaxy Macau</button>
@@ -836,7 +836,7 @@ function uiText(key, extra = '') {
         'instance_offline': { 'zh-TW': '離線', en: 'Offline' },
         'instance_busy': { 'zh-TW': `忙碌 ${extra} 秒`, en: `Busy ${extra}s` },
         'instance_paused': { 'zh-TW': '暫停', en: 'Paused' },
-        'instance_running': { 'zh-TW': '運行中', en: 'Running' },
+        'instance_running': { 'zh-TW': '執行中', en: 'Running' },
         'btn_pause': { 'zh-TW': '暫停', en: 'Pause' },
         'btn_resume': { 'zh-TW': '繼續', en: 'Resume' },
         'btn_stop': { 'zh-TW': '停止', en: 'Stop' },
@@ -872,7 +872,7 @@ const PROFILE_PLATFORMS = [
     { slug: 'funone',       label: 'FunOne',           homepage: 'https://tickets.funone.io' },
     { slug: 'fansigo',      label: 'FANSI GO',         homepage: 'https://go.fansi.me' },
     { slug: 'cityline',     label: 'Cityline',         homepage: 'https://www.cityline.com' },
-    { slug: 'urbtix',       label: 'Urbtix',           homepage: 'https://ticket.urbtix.hk' },
+    { slug: 'urbtix',       label: 'Urbtix（待實作）',  homepage: 'https://ticket.urbtix.hk' },
     { slug: 'hkticketing',  label: 'HKTicketing',      homepage: 'https://hotshow.hkticketing.com/' },
     { slug: 'ticketmaster', label: 'TicketMaster SG',  homepage: 'https://www.ticketmaster.sg' },
     { slug: 'ticketmaster-ph', label: 'TicketMaster PH', homepage: 'https://www.ticketmaster.ph' },
@@ -1022,7 +1022,7 @@ function create_profile(name, homepage) {
 }
 
 function delete_profile(name) {
-    if (!window.confirm('刪除設定檔「' + name + '」？運行中的實例不會被停止，但設定將無法再熱更新。')) return;
+    if (!window.confirm('刪除設定檔「' + name + '」？執行中的實例不會被停止，但設定將無法再熱更新。')) return;
     $.ajax({
         url: '/profiles?profile=' + encodeURIComponent(name),
         method: 'DELETE'

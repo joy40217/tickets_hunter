@@ -1,13 +1,13 @@
 # 搶票自動化標準功能定義
 
 **文件說明**：定義完整搶票程式的 12 階段標準架構、功能模組拆分規範與開發評估標準
-**最後更新**：2026-11-04
+**最後更新**：2026-12-10
 
 ---
 
 > **目的**：定義完整的搶票程式應包含的功能模組與函式拆分規範，作為開發新平台或評估現有實作的標準
 
-## 📋 核心設計原則
+## 核心設計原則
 
 ### 設定驅動 (Configuration-Driven)
 所有功能行為由 `settings.json` 控制，使用者無需修改程式碼即可調整行為。
@@ -71,7 +71,7 @@ main() while True:
 
 ---
 
-## 🎯 完整功能架構（12 階段）
+## 完整功能架構（12 階段）
 
 ### 階段 1：環境初始化
 
@@ -84,7 +84,7 @@ main() while True:
 config_dict["advanced"]["headless"]            # 無頭模式
 config_dict["advanced"]["window_size"]         # 視窗大小
 config_dict["advanced"]["proxy_server_port"]   # 代理伺服器
-config_dict["advanced"]["homepage"]            # 起始頁
+config_dict["homepage"]                        # 起始頁（最上層設定鍵）
 config_dict["advanced"]["auto_reload_page_interval"]  # 自動刷新間隔
 ```
 
@@ -140,7 +140,7 @@ config_dict["accounts"]["cpbl_cookie"]                 # Cookie（中職售票�
 │   ├── 判斷使用 Cookie 注入（優先）
 │   └── 判斷使用帳號密碼登入
 ├── inject_cookies(driver, sid: str, qware: str) -> bool
-│   └── 注入 Cookie 實現快速登入
+│   └── 注入 Cookie 做到快速登入
 ├── fill_credentials(driver, account: str, password: str) -> bool
 │   ├── input_username(driver, account: str)
 │   └── input_password(driver, password: str)
@@ -168,7 +168,7 @@ config_dict["accounts"]["cpbl_cookie"]                 # Cookie（中職售票�
 **設定來源**：
 ```python
 config_dict["advanced"]["auto_reload_page_interval"]    # 重載間隔（秒）
-config_dict["advanced"]["reset_browser_interval"]       # 重置瀏覽器間隔（分鐘）
+config_dict["advanced"]["reset_browser_interval"]       # 重置瀏覽器間隔（秒，尚未實作）
 config_dict["tixcraft"]["auto_reload_coming_soon_page"] # 是否重載即將開賣頁面
 ```
 
@@ -191,8 +191,6 @@ auto_reload_page(driver, config_dict, state_dict) -> bool
 **回退策略**：
 1. **優先**：按 `auto_reload_page_interval` 定期重載
 2. **回退**：若 `auto_reload_coming_soon_page=false`，不重載即將開賣頁面
-
-> 過熱保護（`auto_reload_overheat_count` / `auto_reload_overheat_cd`）僅存在於舊版 Chrome 擴充功能，2026-02-10 隨擴充功能移除；zendriver 版未實作，設定鍵已於 2026-08-17 移除。
 
 **函式命名規範**：
 - 通用功能：`auto_reload_page()`
@@ -260,8 +258,8 @@ config_dict["tixcraft"]["pass_date_is_sold_out"]  # 是否跳過售完日期
 └── verify_date_selected(driver, selected_text: str) -> bool
 ```
 
-**回退策略** (v1.2 更新為條件式遞補)：
-1. **優先策略**：使用 `date_keyword` 比對（早期返回模式）
+**遞補策略**（v1.2 起依「日期自動遞補」設定）：
+1. **優先策略**：使用 `date_keyword` 比對（依序比對，第一個相符就停止）
    - 支援多關鍵字：`"10/03;10/04;10/05"`（分號分隔）
    - 依序嘗試每個關鍵字，**第一個比對成功即停止**
    - 支援精確與模糊比對
@@ -326,7 +324,7 @@ config_dict["advanced"]["disable_adjacent_seat"]    # 是否禁用相鄰座位
 │   ├── parse_area_name(element) -> str
 │   ├── parse_area_price(element) -> int
 │   ├── parse_area_status(element) -> dict
-│   │   └── 返回 {"status": "available"/"sold_out", "remaining": int}
+│   │   └── 回傳 {"status": "available"/"sold_out", "remaining": int}
 │   └── filter_sold_out_areas(areas: list) -> list
 ├── apply_exclude_keywords(areas: list, exclude_keywords: str) -> list
 │   └── filter_by_exclude_list(areas: list, keywords: list) -> list
@@ -350,8 +348,8 @@ config_dict["advanced"]["disable_adjacent_seat"]    # 是否禁用相鄰座位
 └── verify_area_selected(driver, selected_text: str) -> bool
 ```
 
-**回退策略** (v1.2 更新為條件式遞補)：
-1. **優先策略**：使用 `area_keyword` 比對（早期返回模式）
+**遞補策略**（v1.2 起依「區域自動遞補」設定）：
+1. **優先策略**：使用 `area_keyword` 比對（依序比對，第一個相符就停止）
    - 先套用 `keyword_exclude` 排除不要的區域（輪椅、身障、視線不良等）
    - 支援多關鍵字：`"搖滾A;搖滾B;VIP"`（分號分隔）
    - 依序嘗試每個關鍵字，**第一個比對成功即停止**
@@ -549,7 +547,7 @@ config_dict["advanced"]["auto_guess_options"]   # 是否自動猜測答案
 ├── handle_special_dialogs(driver, config_dict) -> bool
 │   ├── accept_realname_card(driver)          # TicketPlus 專用
 │   ├── accept_other_activity(driver)         # TicketPlus 專用
-│   └── accept_survey(driver)                 # Urbtix 專用
+│   └── accept_survey(driver)                 # Urbtix 預留，平台尚待實作
 └── verify_agreements_checked(driver, elements: list) -> bool
 ```
 
@@ -680,7 +678,7 @@ global_error_handler(driver, error, config_dict) -> bool
 
 ---
 
-## 🔧 跨階段通用工具函式
+## 跨階段通用工具函式
 
 ### 工具模組 1：元素尋找與操作
 
@@ -726,7 +724,7 @@ keyword_matcher
 │   ├── fuzzy_match(text: str, keyword: str) -> float
 │   │   └── 計算相似度分數
 │   └── score_matches(matches: list) -> list
-│       └── 根據匹配度排序
+│       └── 根據相符度排序
 ├── apply_exclude_filter(items: list, exclude_keywords: str) -> list
 │   └── read_keyword_exclude(config_dict) -> list
 └── select_by_priority(items: list, priority_rules: dict) -> element
@@ -789,7 +787,7 @@ state_manager
 
 ---
 
-## 📊 完整設定項目索引表
+## 完整設定項目索引表
 
 ### 基礎設定
 
@@ -880,7 +878,9 @@ state_manager
 | {platform}_account | `config_dict["accounts"]["{platform}_account"]` | str | 平台帳號 |
 | {platform}_password | `config_dict["accounts"]["{platform}_password"]` | str | 密碼 |
 
-**支援平台**：facebook, kktix, fami, cityline, urbtix, hkticketing, kham, ticket, udn, cpbl, ticketplus, fansigo
+**已實作平台**：facebook, kktix, fami, cityline, hkticketing, kham, ticket, udn, cpbl, ticketplus, fansigo
+
+**待實作平台**：urbtix（目前僅保留設定入口與 URL 路由佔位）
 
 #### Cookie 設定
 
@@ -906,10 +906,10 @@ state_manager
 
 | 設定項目 | 設定路徑 | 型別 | 預設值 | 說明 |
 |---------|---------|------|--------|------|
-| auto_reload_page_interval | `config_dict["advanced"]["auto_reload_page_interval"]` | float | 3.0 | 自動重載間隔（秒）；等待時用 `util.get_reload_interval(config_dict)` 取值 |
-| auto_reload_page_interval_range | `config_dict["advanced"]["auto_reload_page_interval_range"]` | bool | False | 區間刷新開關，開啟時上一列為下限 |
-| auto_reload_page_interval_max | `config_dict["advanced"]["auto_reload_page_interval_max"]` | float | 0 | 區間刷新上限（秒），必須大於下限 |
-| reset_browser_interval | `config_dict["advanced"]["reset_browser_interval"]` | int | 0 | 重置瀏覽器間隔（分鐘，0=不重置） |
+| auto_reload_page_interval | `config_dict["advanced"]["auto_reload_page_interval"]` | float | 5 | 自動重載間隔（秒，0=不自動重載）；等待時用 `util.get_reload_interval(config_dict, 預設值)` 取值 |
+| auto_reload_page_interval_range | `config_dict["advanced"]["auto_reload_page_interval_range"]` | bool | False | 區間刷新開關，開啟時上一列為下限，每次重載前在下限與上限之間隨機取秒數 |
+| auto_reload_page_interval_max | `config_dict["advanced"]["auto_reload_page_interval_max"]` | float | 0 | 區間刷新上限（秒），必須大於下限，否則照固定間隔 |
+| reset_browser_interval | `config_dict["advanced"]["reset_browser_interval"]` | int | 0 | 重置瀏覽器間隔（秒，0=不重置；尚未實作） |
 
 #### 除錯設定
 
@@ -941,7 +941,7 @@ state_manager
 
 ---
 
-## 📝 函式命名規範總結
+## 函式命名規範總結
 
 ### 命名模式
 
@@ -986,7 +986,7 @@ state_manager
 
 ---
 
-## 🎯 函式設計原則
+## 函式設計原則
 
 ### 1. 單一職責原則 (Single Responsibility)
 每個函式只負責一個明確的任務。
@@ -1038,14 +1038,14 @@ def tixcraft_date_auto_select(driver, url, config_dict):
 ```python
 def match_date_by_keyword(dates: list, config_dict: dict) -> element:
     """
-    根據關鍵字匹配日期
+    根據關鍵字比對日期
 
     Args:
         dates (list): 日期元素列表
         config_dict (dict): 設定字典
 
     Returns:
-        element: 匹配到的日期元素，若未匹配則返回 None
+        element: 比對到的日期元素，若未比對到則回傳 None
     """
     keyword = config_dict["date_auto_select"]["date_keyword"]
     for date in dates:
@@ -1100,7 +1100,7 @@ def select_item(items):
 
 ---
 
-## 📐 實作檢查清單
+## 實作檢查清單
 
 開發新平台時，應確保實作以下功能模組：
 
@@ -1132,39 +1132,32 @@ def select_item(items):
 
 ---
 
-## 🔍 功能完整度評分標準
+## 實作狀態標示
 
-### 評分方式
+平台的實作程度以「階段 × 狀態」標示，不計總分，也不分等級。
+各平台的現況見 [函式結構分析與平台索引](structure.md#平台實作狀態)。
 
-**滿分：100 分**
+### 五種狀態
 
-| 功能模組 | 權重 | 說明 |
-|---------|------|------|
-| 主流程控制 | 10 分 | 必須有 `{platform}_main()` |
-| 日期選擇 | 15 分 | 支援關鍵字 + mode 回退 |
-| 區域選擇 | 15 分 | 支援關鍵字 + mode 回退 + 排除關鍵字 |
-| 票數設定 | 10 分 | 能正確設定票數 |
-| 驗證碼處理 | 10 分 | 支援 OCR + 手動輸入回退 |
-| 同意條款 | 5 分 | 能自動勾選條款 |
-| 訂單送出 | 10 分 | 能找到並點擊送出按鈕 |
-| 登入功能 | 10 分 | 支援帳密或 Cookie 登入 |
-| 錯誤處理 | 5 分 | 有完整的 try-except 和錯誤記錄 |
-| 彈出視窗處理 | 5 分 | 能處理常見彈出視窗 |
-| 頁面重載 | 5 分 | 支援自動重載 |
+| 狀態 | 意思 |
+|------|------|
+| 已驗證（日期） | 在實際活動上跑過這個階段，行為正確。括號內寫驗證日期 |
+| 已實作 | 程式有對應的處理，主流程也會呼叫，但沒有留下實測記錄 |
+| 部分實作 | 只處理了部分情況，或函式存在但主流程沒有呼叫 |
+| 待實作 | 程式沒有對應的處理。平台是否有這個步驟還沒確認時，也用這個狀態 |
+| 不適用 | 已確認平台沒有這個步驟 |
 
-### 評分等級
+### 填寫規則
 
-- **90-100 分**：白金級 - 功能完整，可直接使用
-- **80-89 分**：金級 - 核心功能完整，部分功能待補強
-- **60-79 分**：銀級 - 基本可用，需要補充多個功能
-- **40-59 分**：銅級 - 僅有框架，不建議使用
-- **0-39 分**：未完成 - 需要重新實作
+- 每個平台一列、每個階段一格，一格只填一個狀態。
+- 「已驗證」一定要附日期。平台改版後舊的驗證可能失效，日期讓讀的人自己判斷還能不能相信。
+- 改了某個階段的程式，該格退回「已實作」，重新跑過再改回「已驗證」。
+- 平台層級只寫一句摘要，說明最需要知道的限制，不寫百分比或分數。
 
 ---
 
-**文件版本**：v1.1
-**最後更新**：2026-03-09
-**相關文件**：
-- [程式結構索引](./structure.md)
-- [開發規範指南](./development_guide.md)
-- [程式碼範本](./coding_templates.md)
+## 相關文件
+
+- [函式結構分析與平台索引](structure.md) — 提供 Tickets Hunter 專案的模組結構、核心函式索引、平台實作分析與各階段的實作狀態
+- [程式開發規範指南](development_guide.md) — 定義 Tickets Hunter 專案的開發規範、WebDriver 除錯流程、程式碼風格標準與最佳實踐
+- [搶票程式標準架構與範本](coding_templates.md) — 提供 Tickets Hunter 專案的程式碼範本、12 階段實作檢查清單與跨平台可重用程式碼片段

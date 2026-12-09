@@ -1,6 +1,6 @@
 **文件說明**：Tickets Hunter 公開技術文件導覽與索引
 
-**最後更新**：2026-09-16
+**最後更新**：2026-11-14
 
 ---
 
@@ -30,7 +30,7 @@ docs/
 ├── 02-development/                                    <- 開發指南
 │   ├── code-boundaries.md                             <- 程式碼邊界（模組職責、依賴 DAG、命名）
 │   ├── ticket_automation_standard.md                  <- 標準功能定義 (12 階段)
-│   ├── structure.md                                   <- 程式架構與函數索引
+│   ├── structure.md                                   <- 程式架構與函式索引
 │   ├── development_guide.md                           <- 開發規範與檢查清單
 │   ├── coding_templates.md                            <- 程式寫法範本
 │   ├── logic_flowcharts.md                            <- 邏輯判斷範本
@@ -70,7 +70,7 @@ docs/
 │   ├── zendriver_api_guide.md                         <- Zendriver API 指南（主要參考）
 │   ├── cdp_protocol_reference.md                      <- CDP 完整參考
 │   ├── shadow_dom_pierce_guide.md                     <- Shadow DOM 穿透指南
-│   ├── ddddocr_api_guide.md                           <- 驗證碼識別 API
+│   ├── ddddocr_api_guide.md                           <- 驗證碼辨識 API
 │   ├── nodriver_api_guide.md                          <- NoDriver API 指南（已棄用）
 │   ├── nodriver_selector_analysis.md                  <- NoDriver Selector 分析（已棄用）
 │   └── chrome-nodriver-compatibility-research.md      <- Chrome 相容性研究（歷史參考）
@@ -92,7 +92,7 @@ ticket_automation_standard.md -> structure.md -> development_guide.md -> API 指
 ```
 
 1. 閱讀 [ticket_automation_standard.md](02-development/ticket_automation_standard.md) 了解標準流程 (12 階段)
-2. 檢視 [structure.md](02-development/structure.md) 參考現有平台實作 (含完成度評分)
+2. 檢視 [structure.md](02-development/structure.md) 參考現有平台實作 (含各階段的實作狀態)
 3. 檢視對應的 [API 指南](06-api-reference/)：
    - **Zendriver (主要參考)** → [zendriver_api_guide.md](06-api-reference/zendriver_api_guide.md)
    - **CDP 協定 (深入)** → [cdp_protocol_reference.md](06-api-reference/cdp_protocol_reference.md)
@@ -118,7 +118,7 @@ ticket_automation_standard.md -> structure.md -> development_guide.md -> API 指
 | 文件 | 用途 | 適用對象 |
 |------|------|----------|
 | [ticket_automation_standard.md](02-development/ticket_automation_standard.md) | 標準功能定義 (12 階段) | 開發者 |
-| [structure.md](02-development/structure.md) | 程式架構索引與完成度評分 | 所有人 |
+| [structure.md](02-development/structure.md) | 程式架構索引與平台實作狀態 | 所有人 |
 | [zendriver_api_guide.md](06-api-reference/zendriver_api_guide.md) | Zendriver API 指南（主要參考） | 開發者 |
 | [cdp_protocol_reference.md](06-api-reference/cdp_protocol_reference.md) | CDP 協定完整參考 | Zendriver 開發者 |
 | [nodriver_api_guide.md](06-api-reference/nodriver_api_guide.md) | NoDriver API 指南（已棄用） | 遷移前參考 |
@@ -150,7 +150,3 @@ ticket_automation_standard.md -> structure.md -> development_guide.md -> API 指
 ## 文件維護
 
 每份文件的檔頭標註「文件說明」與「最後更新」。修改程式碼行為時，一併更新對應的機制文件，讓文件與程式碼保持同步。
-
----
-
-**最後更新：** 2026-06-14

@@ -10,6 +10,7 @@ import time
 
 import util
 from nodriver_common import (
+    wait_before_reload,
     CONST_FROM_TOP_TO_BOTTOM,
     CONST_MAXBOT_ANSWER_ONLINE_FILE,
     play_sound_while_ordering,
@@ -130,11 +131,11 @@ async def _fami_redirect_home_throttled(tab, homepage, config_dict, debug):
     if now - _state.get("last_homepage_redirect_time", 0) <= interval:
         return False
     _state["last_homepage_redirect_time"] = now
-    debug.log(f"[FAMITICKET MAIN] Redirecting to activity: {homepage[:60]}...")
+    debug.log(f"[FAMI MAIN] Redirecting to activity: {homepage[:60]}...")
     try:
         await tab.get(homepage)
-    except Exception as exc:
-        debug.log(f"[FAMITICKET MAIN] Redirect failed: {exc}")
+    except Exception:
+        debug.exception("[FAMI MAIN] Redirect failed:")
         return False
     return True
 
@@ -142,8 +143,8 @@ async def _fami_redirect_home_throttled(tab, homepage, config_dict, debug):
 async def _fami_read_activity_state(tab, debug):
     try:
         page_state = await tab.evaluate(_fami_activity_state_js())
-    except Exception as exc:
-        debug.log(f"[FAMI ACTIVITY] Error reading page state: {exc}")
+    except Exception:
+        debug.exception("[FAMI ACTIVITY] Reading the page state failed:")
         return None
     return page_state if isinstance(page_state, dict) else None
 
@@ -218,8 +219,8 @@ async def nodriver_fami_login(tab, config_dict):
             else:
                 debug.log("[FAMI LOGIN] URL did not change after 10 seconds")
 
-    except Exception as exc:
-        debug.log(f"[FAMI LOGIN] Error: {str(exc)}")
+    except Exception:
+        debug.exception("[FAMI LOGIN] Error:")
 
     return is_login_success
 
@@ -265,8 +266,8 @@ async def nodriver_fami_activity(tab, config_dict):
                 return false;
             })()
         ''')
-    except Exception as exc:
-        debug.log(f"[FAMI ACTIVITY] Error: {exc}")
+    except Exception:
+        debug.exception("[FAMI ACTIVITY] Clicking the buy button failed:")
         return False
 
     if clicked is True:
@@ -346,6 +347,7 @@ async def _fami_wait_answer_result(tab, config_dict, fields):
         try:
             result = await tab.evaluate(script)
         except Exception:
+            util.create_debug_logger(config_dict).exception("[FAMI VERIFY] Reading the answer result failed:")
             return None
         if isinstance(result, dict) and not result.get("pending"):
             return result
@@ -396,8 +398,8 @@ async def nodriver_fami_verify(tab, config_dict, fail_list=None):
     try:
         await _fami_dismiss_alert(tab)
         submitted = await tab.evaluate(_fami_submit_answer_js(fields, answer))
-    except Exception as exc:
-        debug.log(f"[FAMI VERIFY] Error: {exc}")
+    except Exception:
+        debug.exception("[FAMI VERIFY] Submitting the answer failed:")
         return False, fail_list
     if submitted is not True:
         return False, fail_list
@@ -611,7 +613,6 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
                             debug.log(f"[FAMI DATE KEYWORD] Matched keyword '{keyword}' in: {item_text[:50]}...")
                             break
 
-                debug.log(f"[FAMI DATE] Matched dates: {len(matched_rows)}")
 
         if len(matched_rows) == 0 and len(formated_area_list) > 0:
             if date_auto_fallback:
@@ -648,8 +649,8 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
                     debug.log(f"[FAMI DATE SELECT] Selected date: {target_text[:50]}...")
                 else:
                     debug.log("[FAMI DATE] Button not found in target row")
-            except Exception as click_exc:
-                debug.log(f"[FAMI DATE] Click error: {str(click_exc)}")
+            except Exception:
+                debug.exception("[FAMI DATE] Click error:")
 
         if len(formated_area_list) == 0:
             await asyncio.sleep(0.5)
@@ -683,31 +684,37 @@ async def nodriver_fami_date_auto_select(tab, config_dict, last_activity_url):
             if auto_reload_coming_soon_page_enable:
                 debug.log("[FAMI DATE] Date list is empty, triggering auto-reload")
 
+                # Stage 3: a polling reload; 0 means auto reload is off (#396), and a
+                # wait cut short by pause or stop must not navigate either.
                 auto_reload_page_interval = util.get_reload_interval(config_dict)
-                if auto_reload_page_interval > 0:
-                    await asyncio.sleep(auto_reload_page_interval)
+                if not isinstance(auto_reload_page_interval, (int, float)) or auto_reload_page_interval <= 0:
+                    debug.log("[FAMI DATE] Auto reload is off (interval 0)")
+                    return is_date_selected
+                if await wait_before_reload(auto_reload_page_interval, config_dict):
+                    return is_date_selected
 
                 if last_activity_url:
                     await tab.get(last_activity_url)
                     await asyncio.sleep(0.3)
 
-    except Exception as exc:
-        debug.log(f"[FAMI DATE] Error: {str(exc)}")
+    except Exception:
+        debug.exception("[FAMI DATE] Error:")
 
     return is_date_selected
 
-async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
+async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item, allow_fallback=True):
     """
     FamiTicket area auto selection
+
+    allow_fallback=False keeps a missed keyword from falling back to any area,
+    so a caller trying several keyword groups can defer the fallback to the last one.
     """
     debug = util.create_debug_logger(config_dict)
 
     auto_select_mode = config_dict["area_auto_select"].get("mode", CONST_FROM_TOP_TO_BOTTOM)
-    area_auto_fallback = config_dict.get('area_auto_fallback', False)
+    area_auto_fallback = config_dict.get('area_auto_fallback', False) and allow_fallback
+    fallback_deferred = config_dict.get('area_auto_fallback', False) and not allow_fallback
 
-    debug.log(f"[FAMI AREA] area_keyword_item: {area_keyword_item}")
-    debug.log(f"[FAMI AREA] auto_select_mode: {auto_select_mode}")
-    debug.log(f"[FAMI AREA] area_auto_fallback: {area_auto_fallback}")
 
     is_area_selected = False
     is_need_refresh = False
@@ -775,12 +782,14 @@ async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
                         if auto_select_mode == CONST_FROM_TOP_TO_BOTTOM:
                             break
 
-                debug.log(f"[FAMI AREA] Matched areas: {len(matched_areas)}")
 
         if len(matched_areas) == 0 and len(formated_area_list) > 0:
             if area_auto_fallback:
                 debug.log("[AREA FALLBACK] area_auto_fallback=true, triggering auto fallback")
                 matched_areas = formated_area_list
+            elif fallback_deferred:
+                debug.log(f"[FAMI AREA] no area matched '{area_keyword_item}', trying the next keyword group")
+                return True, False
             else:
                 debug.log("[AREA FALLBACK] area_auto_fallback=false, fallback is disabled")
                 return True, False
@@ -807,15 +816,15 @@ async def nodriver_fami_area_auto_select(tab, config_dict, area_keyword_item):
                     debug.log(f"[FAMI AREA SELECT] Selected area: {target_text[:50]}...")
                 else:
                     debug.log("[FAMI AREA] Area element not found")
-            except Exception as click_exc:
-                debug.log(f"[FAMI AREA] Click error: {str(click_exc)}")
+            except Exception:
+                debug.exception("[FAMI AREA] Click error:")
 
         if len(matched_areas) == 0:
             is_need_refresh = True
             debug.log("[FAMI AREA] No matched areas, need refresh")
 
-    except Exception as exc:
-        debug.log(f"[FAMI AREA] Error: {str(exc)}")
+    except Exception:
+        debug.exception("[FAMI AREA] Error:")
 
     return is_need_refresh, is_area_selected
 
@@ -825,7 +834,6 @@ async def nodriver_fami_date_to_area(tab, config_dict, last_activity_url):
     """
     debug = util.create_debug_logger(config_dict)
 
-    debug.log("[FAMI DATE TO AREA] Starting date to area flow")
 
     area_keyword = config_dict["area_auto_select"].get("area_keyword", "").strip()
     area_keyword_and = config_dict["area_auto_select"].get("area_keyword_and", [])
@@ -848,20 +856,18 @@ async def nodriver_fami_date_to_area(tab, config_dict, last_activity_url):
     if len(keyword_groups) == 0:
         keyword_groups.append("")
 
-    debug.log(f"[FAMI DATE TO AREA] ========================================")
-    debug.log(f"[FAMI DATE TO AREA] Raw area_keyword: '{area_keyword}'")
-    debug.log(f"[FAMI DATE TO AREA] Raw area_keyword_and: {area_keyword_and}")
     debug.log(f"[FAMI DATE TO AREA] Parsed keyword_groups: {keyword_groups}")
-    debug.log(f"[FAMI DATE TO AREA] Total groups to try: {len(keyword_groups)}")
-    debug.log(f"[FAMI DATE TO AREA] ========================================")
 
     is_area_selected = False
 
-    for keyword_item in keyword_groups:
+    for keyword_index, keyword_item in enumerate(keyword_groups):
         debug.log(f"[FAMI DATE TO AREA] Trying keyword group: '{keyword_item}'")
 
+        # Stage 5: fall back only after the last keyword group, otherwise a miss on
+        # the first group picks any area before the later groups are ever tried.
         is_need_refresh, is_area_selected = await nodriver_fami_area_auto_select(
-            tab, config_dict, keyword_item
+            tab, config_dict, keyword_item,
+            allow_fallback=(keyword_index == len(keyword_groups) - 1)
         )
 
         if is_area_selected:
@@ -895,8 +901,8 @@ async def nodriver_fami_ticket_agree(tab, config_dict):
                 return count;
             })()
         ''')
-    except Exception as exc:
-        debug.log(f"[FAMI AGREE] Error: {exc}")
+    except Exception:
+        debug.exception("[FAMI AGREE] Ticking the terms checkboxes failed:")
         return 0
     ticked = ticked if isinstance(ticked, int) else 0
     debug.log(f"[FAMI AGREE] Ticked {ticked} terms checkbox(es)")
@@ -987,8 +993,8 @@ async def nodriver_fami_ticket_select(tab, config_dict):
         else:
             debug.log("[FAMI TICKET] Submit button not available or disabled")
 
-    except Exception as exc:
-        debug.log(f"[FAMI TICKET] Error: {str(exc)}")
+    except Exception:
+        debug.exception("[FAMI TICKET] Error:")
 
     return result
 
@@ -1015,7 +1021,7 @@ async def nodriver_fami_home_auto_select(tab, config_dict, last_activity_url):
 
     if debug.enabled and is_new_page_type:
         debug.log("[FAMI HOME] Processing home/sales page")
-        debug.log(f"[FAMI HOME DEBUG] Page type detected: '{page_type}'")
+        debug.log(f"[FAMI HOME] Page type detected: '{page_type}'")
         debug_selectors = await tab.evaluate('''
             (function() {
                 return {
@@ -1026,8 +1032,8 @@ async def nodriver_fami_home_auto_select(tab, config_dict, last_activity_url):
                 };
             })()
         ''')
-        debug.log(f"[FAMI HOME DEBUG] Selector check: {debug_selectors}")
-        debug.log(f"[FAMI HOME DEBUG] area_auto_select.enable: {config_dict['area_auto_select'].get('enable', True)}")
+        debug.log(f"[FAMI HOME] Selector check: {debug_selectors}")
+        debug.log(f"[FAMI HOME] area_auto_select.enable: {config_dict['area_auto_select'].get('enable', True)}")
 
     # 1. Cart page
     if page_type == 'cart':
@@ -1065,9 +1071,9 @@ async def nodriver_fami_home_auto_select(tab, config_dict, last_activity_url):
 
             if not is_area_selected:
                 auto_reload_interval = util.get_reload_interval(config_dict, default=5)
-                if auto_reload_interval > 0:
+                if isinstance(auto_reload_interval, (int, float)) and auto_reload_interval > 0:
                     debug.log(f"[FAMI HOME] No area selected, waiting {auto_reload_interval}s before retry...")
-                    await tab.sleep(auto_reload_interval)
+                    await wait_before_reload(auto_reload_interval, config_dict)  # ends early on pause or stop
 
             return is_area_selected
         return False
@@ -1090,6 +1096,7 @@ async def _fami_order_step(tab):
             "document.querySelector('.purchase-detail') ? 'cart'"
             " : (document.querySelector('.ticket__title') ? 'ticket' : '')")
     except Exception:
+        util.create_process_debug_logger().exception("[FAMI MAIN] Reading the order step failed:")
         return None
     return step if step in ('cart', 'ticket', '') else None
 
@@ -1105,7 +1112,7 @@ def _fami_notify_order(config_dict, debug):
     if _state.get("played_sound_order"):
         return
     _state["played_sound_order"] = True
-    debug.log("[FAMITICKET] Tickets held in the cart - pay within 10 minutes")
+    debug.log("[FAMI ORDER] Tickets held in the cart - pay within 10 minutes")
     if config_dict.get("advanced", {}).get("play_sound", {}).get("order", True):
         play_sound_while_ordering(config_dict)
     send_discord_notification(config_dict, "order", "FamiTicket")
@@ -1129,7 +1136,7 @@ async def nodriver_famiticket_main(tab, url, config_dict):
     is_new_url = _state.get("last_logged_url") != url
     if is_new_url:
         _state["last_logged_url"] = url
-        debug.log(f"[FAMITICKET MAIN] Processing URL: {url[:80]}...")
+        debug.log(f"[FAMI MAIN] Processing URL: {url[:80]}...")
 
     result = False
 
@@ -1137,7 +1144,7 @@ async def nodriver_famiticket_main(tab, url, config_dict):
         if '/Payment/' in url:
             _fami_notify_order(config_dict, debug)
             if not _state.get("payment_logged", False):
-                debug.log("[FAMITICKET MAIN] Payment page detected - waiting for user to complete payment")
+                debug.log("[FAMI MAIN] Payment page detected - waiting for user to complete payment")
                 _state["payment_logged"] = True
             return True
 
@@ -1146,8 +1153,8 @@ async def nodriver_famiticket_main(tab, url, config_dict):
             _state["last_page_type"] = ""
 
         if '/Home/User/SignIn' in url and '/SignInCheck' not in url:
-            fami_account = config_dict["accounts"].get("fami_account", "")
-            if len(fami_account) > 4:
+            fami_account = config_dict["accounts"].get("fami_account", "").strip()
+            if len(fami_account) >= 4:
                 result = await nodriver_fami_login(tab, config_dict)
 
         elif '/Home/Activity/Info/' in url:
@@ -1185,16 +1192,16 @@ async def nodriver_famiticket_main(tab, url, config_dict):
                 if not _state.get("sales_homepage_warned"):
                     _state["sales_homepage_warned"] = True
                     print(CONST_FAMI_SALES_HOMEPAGE_REMINDER)
-                    debug.log("[FAMITICKET MAIN] homepage is a Sales session link and bounces to /Home")
+                    debug.log("[FAMI MAIN] homepage is a Sales session link and bounces to /Home")
             elif is_new_url:
-                debug.log("[FAMITICKET MAIN] On homepage, no redirect needed")
+                debug.log("[FAMI MAIN] On homepage, no redirect needed")
 
         else:
             if is_new_url:
-                debug.log("[FAMITICKET MAIN] Unknown URL pattern, clearing fail_list")
+                debug.log("[FAMI MAIN] Unknown URL pattern, clearing fail_list")
             _state["fail_list"] = []
 
-    except Exception as exc:
-        debug.log(f"[FAMITICKET MAIN] Error: {str(exc)}")
+    except Exception:
+        debug.exception("[FAMI MAIN] Error:")
 
     return result

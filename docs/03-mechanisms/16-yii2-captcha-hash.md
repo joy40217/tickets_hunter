@@ -1,7 +1,7 @@
 # Yii2 Captcha Hash 預驗證機制
 
 **文件說明**：說明 TixCraft / TicketMaster.sg 驗證碼答案預驗證的運作方式，以及本次更新帶來的改善
-**最後更新**：2026-04-07
+**最後更新**：2026-11-14
 
 ---
 
@@ -20,7 +20,10 @@
 
 ## 使用者須知
 
-此功能自動運作，**不需要任何設定**。
+此功能沒有獨立的開關，但**只在以下條件都成立時才會執行**：
+
+- OCR 的「自動送出」已開啟（`ocr_captcha.force_submit`）。關閉自動送出時，程式只把辨識結果填入欄位，不做預驗證，由使用者自己確認後送出。
+- OCR 辨識結果剛好是 4 個字元。長度不對時不預驗證，直接換一張驗證碼重新辨識。
 
 | 情境 | 行為 |
 |------|------|
@@ -53,6 +56,8 @@ Bot 流程（`nodriver_tixcraft_auto_ocr` 內）：
 ```
 OCR 辨識 answer
     ↓
+未開「自動送出」，或 answer 不是 4 個字元 → 不預驗證
+    ↓
 取得 hash1（nodriver_get_yii_captcha_hash）
     ├─ hash1 == 0（首次載入）→ 直接送出
     ├─ yii_captcha_verify(answer, hash1) 吻合 → 送出
@@ -72,7 +77,7 @@ OCR 辨識 answer
 | `nodriver_get_yii_captcha_hash` | `src/platforms/tixcraft.py` | 從 DOM 讀取 hash1 |
 | 預驗證流程 | `src/platforms/tixcraft.py` | `nodriver_tixcraft_auto_ocr` 內 |
 
-單元測試：`tests/unit/test_util_yii_hash.py`（13 個測試）
+單元測試：`tests/unit/test_util_yii_hash.py`（13 個測試）（測試由維護者另行維護，公開庫不含 `tests/`）
 
 ---
 
