@@ -1575,8 +1575,9 @@ class OutputRouter:
     def __call__(self, *args, **kwargs):
         if kwargs:
             # end= / sep= / file= / flush=: a caller that formats its own
-            # output; pass it through with the prefix only.
-            self._write(*self._prefix(), *args, **kwargs)
+            # output; pass it through with the prefix only, still masked.
+            masked = tuple(self._mask(str(a)) for a in args)
+            self._write(*self._prefix(), *masked, **kwargs)
             return
         text = self._mask(" ".join(str(a) for a in args))
         with self._lock:
