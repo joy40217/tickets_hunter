@@ -1004,9 +1004,10 @@ async def nodriver_ibon_event_area_auto_select(tab, config_dict, area_keyword_it
             ''')
             if row_count and row_count > 0:
                 break
-            await tab.sleep(area_check_interval)
-    except:
-        pass
+            if await asyncio_sleep_with_pause_check(area_check_interval, config_dict):
+                return is_need_refresh, is_price_assign_by_bot
+    except Exception:
+        debug.exception("[IBON NEW EVENT] waiting for the area table failed:")
 
     # Phase 1: Extract all area data using DOMSnapshot (to pierce Shadow DOM if present)
     try:
