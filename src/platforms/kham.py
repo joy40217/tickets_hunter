@@ -5548,7 +5548,10 @@ async def nodriver_ticket_seat_auto_select(tab, config_dict):
         # earlier pass (or a retry after "seat taken") do not push the total over.
         selected_before = await _count_selected_era_seats(tab)
         if selected_before is None:
-            selected_before = 0
+            # Unknown count: picking a full set could exceed the ticket number,
+            # so wait for the next pass to read it again.
+            debug.log("[ERA TICKET SEAT] could not count the selected seats, retrying next pass")
+            return False
         need = ticket_number - selected_before
         if need <= 0:
             if need < 0:
