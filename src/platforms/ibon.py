@@ -104,6 +104,13 @@ def _get_ibon_auto_reload_interval(config_dict, default=0.0):
         return default
 
 
+# Floor for waits that poll until the page renders. They end as soon as the
+# content shows up, but a timeout leads to a reload, so cutting them down to a
+# short reload interval would reload a slow page before it ever finishes.
+CONST_IBON_RENDER_WAIT_FLOOR = 1.0
+CONST_IBON_AREA_TABLE_WAIT_FLOOR = 2.0
+
+
 def _ibon_cap_wait_by_reload_interval(config_dict, normal_wait, minimum_wait=0.3):
     auto_reload_interval = _get_ibon_auto_reload_interval(config_dict)
     if auto_reload_interval > 0 and auto_reload_interval < normal_wait:
@@ -311,7 +318,7 @@ async def nodriver_ibon_date_auto_select_pierce(tab, config_dict):
 
     # Auto-detect: fast polling until buttons found or timeout
     import time
-    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 3.0, minimum_wait=0.3)
+    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 3.0, minimum_wait=CONST_IBON_RENDER_WAIT_FLOOR)
     check_interval = _ibon_poll_interval(max_wait)  # Fast polling for quick response
     start_time = time.time()
     button_found = False
@@ -636,7 +643,7 @@ async def nodriver_ibon_date_auto_select_domsnapshot(tab, config_dict):
         debug.exception("[IBON DATE] refreshing the DOM tree failed:")
 
     import time
-    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 3.0, minimum_wait=0.3)
+    max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 3.0, minimum_wait=CONST_IBON_RENDER_WAIT_FLOOR)
     check_interval = _ibon_poll_interval(max_wait)  # Fast polling for quick response
     start_time = time.time()
     content_appeared = False
@@ -1521,7 +1528,7 @@ async def nodriver_ibon_area_auto_select(tab, config_dict, area_keyword_item="",
             debug.exception("[IBON AREA] refreshing the DOM tree failed:")
 
         import time
-        max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 5.0, minimum_wait=0.4)
+        max_wait = _ibon_cap_wait_by_reload_interval(config_dict, 5.0, minimum_wait=CONST_IBON_AREA_TABLE_WAIT_FLOOR)
         # #322: 0.05 polling so detection reacts to render as soon as the table settles.
         # Keep the stability guard below to avoid reading a half-rendered area table.
         check_interval = 0.05  # Polling interval
@@ -2917,7 +2924,7 @@ async def nodriver_ibon_wait_for_select_elements(tab, config_dict, max_wait_time
         int: Number of select elements found (0 if none found after timeout)
     """
     debug = util.create_debug_logger(config_dict)
-    max_wait_time = _ibon_cap_wait_by_reload_interval(config_dict, max_wait_time, minimum_wait=0.3)
+    max_wait_time = _ibon_cap_wait_by_reload_interval(config_dict, max_wait_time, minimum_wait=CONST_IBON_RENDER_WAIT_FLOOR)
     wait_interval = _ibon_poll_interval(max_wait_time, normal_interval=0.2)
     start_time = time.time()
 
