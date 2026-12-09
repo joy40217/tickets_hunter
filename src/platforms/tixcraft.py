@@ -202,6 +202,12 @@ def _process_queue_it_state(url, state, current_time):
     return False, None
 
 
+# Recovery reloads keep running when the interval is 0, but wait at least this
+# long first, so a ticket page that is still loading is not reloaded on every
+# main-loop pass.
+CONST_RECOVERY_RELOAD_MIN_WAIT = 1.0
+
+
 def _is_page_reload_enabled(config_dict, debug, log_tag):
     """True when auto_reload_page_interval allows a polling reload (issue #396).
 
@@ -211,7 +217,8 @@ def _is_page_reload_enabled(config_dict, debug, log_tag):
     on most of them once per 50ms main-loop pass. A value <= 0 now skips
     those polling reloads. Recovery reloads (TixCraft ticket page, issue
     #174; Ticketmaster after 30 retries, issue #378) do not use this check
-    and keep their original behavior.
+    and still reload at 0; the TixCraft ticket page then waits
+    CONST_RECOVERY_RELOAD_MIN_WAIT first.
     The skip is logged once per call site. A site's mark is cleared the next
     time that same site runs with an interval above 0, so a change between
     two values <= 0 is not logged again. The mark is only set while verbose
@@ -2670,7 +2677,14 @@ async def nodriver_tixcraft_ticket_main(tab, config_dict, ocr, Captcha_Browser, 
         try:
             # Wait based on auto_reload_page_interval setting
             interval = config_dict["advanced"].get("auto_reload_page_interval", 0)
-            if interval > 0 and await wait_before_reload(interval, config_dict):
+            try:
+                interval = float(interval or 0)
+            except (TypeError, ValueError):
+                interval = 0
+            # This recovery reload also runs at interval 0 (#174); a floor keeps
+            # it from reloading a still-loading page on every pass.
+            wait_seconds = interval if interval > 0 else CONST_RECOVERY_RELOAD_MIN_WAIT
+            if await wait_before_reload(wait_seconds, config_dict):
                 debug.log("[TIXCRAFT TICKET SELECT] Reload cancelled: pause or stop requested")
                 return False
             await tab.reload()
